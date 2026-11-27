@@ -2,6 +2,21 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## Controller support
+
+- Bind **Select next player** and **Select previous player** to two D-pad
+  directions. With three or more players listed, press them and check that the
+  highlight moves and wraps, and that **Cast next buff** and the action-bar
+  macro buff the highlighted player. Enter combat and check the selection
+  can't change. Check the highlight returns to the top when that player leaves.
+- Switch between keyboard and controller and check the settings key lines and
+  the targeted row's tooltip show the device you're using.
+- With a controller in use, open settings and drive it with the D-pad and face
+  buttons; check the help line names your controller's buttons.
+- Turn on **Controller rumble alert** (`/br rumble on`) and check a new player
+  appearing gives a short rumble and light flash, and none in combat. Record
+  the controller model; the rumble type name is not documented by the game.
+
 ## 1.21.0 Rank caps
 
 - On a character with two or more ranks of a buff, run

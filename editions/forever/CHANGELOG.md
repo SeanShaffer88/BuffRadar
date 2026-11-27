@@ -2,6 +2,29 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## Unreleased
+
+- Pick who to buff with a controller. Bind **Select next player** and
+  **Select previous player** (for example to the D-pad), then press your
+  **Cast next buff** button to buff the highlighted player instead of the one
+  at the top. The action-bar macro follows your choice too. `/br select next`,
+  `/br select prev` and `/br select clear` do the same from chat.
+- The selected player's row is highlighted, and the list scrolls to show it.
+  You can't change the selection during combat.
+- While you play with a controller, BuffRadar shows your controller buttons
+  instead of keyboard keys, and switches back when you use the keyboard.
+  Hovering the row that **Cast next buff** will hit shows its button.
+- Use the settings window with a controller. With a controller in use,
+  opening settings lets you move with the D-pad up and down, change values
+  with left and right, select with the bottom button and go back with the
+  right button.
+- New, off by default: **Controller rumble alert** makes your controller
+  rumble and light up briefly when a new player needs your buff. Turn it on in
+  settings or with `/br rumble on`. It never fires in combat.
+- Behind the scenes: settings format 27 adds the controller alert option.
+
+None of this has been tried in the game yet.
+
 ## 1.21.1 — WoW: Forever
 
 - With `/br throttle` on, the first cooldown check after combat runs right away
