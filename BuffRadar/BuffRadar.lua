@@ -5040,6 +5040,7 @@ else
     "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_FAILED",
     "UNIT_SPELLCAST_FAILED_QUIET", "UNIT_SPELLCAST_INTERRUPTED", "UI_ERROR_MESSAGE",
     "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "CVAR_UPDATE", "UPDATE_BINDINGS", "UPDATE_MACROS",
+    "GAME_PAD_ACTIVE_CHANGED",
     "PLAYER_LEAVING_WORLD", "PLAYER_LOGOUT",
     "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS",
     "SPELL_DATA_LOAD_RESULT", "UNIT_PORTRAIT_UPDATE", "BAG_UPDATE_DELAYED",
@@ -5177,6 +5178,11 @@ driver:SetScript("OnEvent", function(self, event, arg1, ...)
     if X.InvalidateCastMacro() and db then Soon() end
     return
   elseif event == "UPDATE_BINDINGS" then
+    if X.RefreshConfig then X.RefreshConfig() end
+    return
+  elseif event == "GAME_PAD_ACTIVE_CHANGED" then
+    -- Show controller buttons or keyboard keys for the device in use.
+    X.gamepadActive = arg1 == true
     if X.RefreshConfig then X.RefreshConfig() end
     return
   elseif event == "PARTY_LEADER_CHANGED" then
@@ -5642,12 +5648,31 @@ function X.RecordBarMacroClick()
   X.EndCastClick(nextBtn, "LeftButton", false, "bar macro")
 end
 
+-- Is a controller the device in use? GAME_PAD_ACTIVE_CHANGED decides once
+-- it has fired; before that, the client's gamepad mode does.
+function X.GamepadActive()
+  if X.gamepadActive ~= nil then return X.gamepadActive end
+  local pad = _G.C_GamePad
+  return pad and X.ReadUnitBool(pad.IsEnabled) == true or false
+end
+
+-- Bound keys for one binding: controller buttons while a gamepad is active,
+-- keyboard keys otherwise, and whichever kind exists when only one is bound.
+-- Controller keys end in a PAD* name (modifiers may precede it); NUMPAD is not one.
 function KeybindText(binding)
-  local k1, k2 = nil, nil
-  if GetBindingKey then k1, k2 = GetBindingKey(binding or NEXT_BINDING) end
-  if not k1 then return "|cff888888" .. L["not bound"] .. "|r" end
+  local pads, keys = {}, {}
+  if GetBindingKey then
+    for _, k in ipairs({ GetBindingKey(binding or NEXT_BINDING) }) do
+      if type(k) == "string" and k ~= "" then
+        local last = k:match("[^%-]+$") or k
+        if last:sub(1, 3) == "PAD" then pads[#pads + 1] = k else keys[#keys + 1] = k end
+      end
+    end
+  end
+  local list = (X.GamepadActive() and #pads > 0) and pads or (#keys > 0 and keys or pads)
+  if #list == 0 then return "|cff888888" .. L["not bound"] .. "|r" end
   local function nice(k) return (GetBindingText and GetBindingText(k)) or k end
-  return "|cffffd100" .. nice(k1) .. (k2 and (", " .. nice(k2)) or "") .. "|r"
+  return "|cffffd100" .. nice(list[1]) .. (list[2] and (", " .. nice(list[2])) or "") .. "|r"
 end
 
 function OpenKeybinds()

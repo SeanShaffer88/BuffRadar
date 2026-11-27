@@ -6329,6 +6329,62 @@ step("gamepad: select next/previous player steers Cast next buff and the bar mac
   refresh()
   assert(ok, err)
 end)
+step("gamepad: key names follow the active device and the target row shows its prompt", function()
+  local X, O, db = NS.X, env.__over, env.BuffRadarDB
+  local KeybindText = X.Core.KeybindText
+  local oldKey, oldText, oldPad, oldActive = env.GetBindingKey, env.GetBindingText, env.C_GamePad, X.gamepadActive
+  local cleanup = twoTanks()
+  local oldSelf, oldSort = db.includeSelf, db.sortMode
+  local lines = {}
+  local oldAdd = env.GameTooltip.AddLine
+  local keys = {}
+  local ok, err = pcall(function()
+    env.GetBindingKey = function(b) return unpack(keys[b] or {}) end
+    env.GetBindingText = function(k) return "<" .. k .. ">" end
+    env.C_GamePad = { IsEnabled = function() return false end }
+    X.gamepadActive = nil
+    local NEXT = "CLICK BuffRadarNextButton:LeftButton"
+    keys[NEXT] = { "F", "NUMPAD1", "PAD1", "PADLSHOULDER-PAD2" }
+    assert(KeybindText(NEXT):find("<F>, <NUMPAD1>", 1, true) and not KeybindText(NEXT):find("<PAD1>", 1, true),
+      "keyboard mode showed controller buttons or treated NUMPAD as a controller")
+    fire("GAME_PAD_ACTIVE_CHANGED", true)
+    assert(KeybindText(NEXT):find("<PAD1>, <PADLSHOULDER-PAD2>", 1, true) and not KeybindText(NEXT):find("<F>", 1, true),
+      "an active gamepad did not switch to controller buttons")
+    keys[NEXT] = { "F" }
+    assert(KeybindText(NEXT):find("<F>", 1, true), "a keyboard-only binding vanished in controller mode")
+    fire("GAME_PAD_ACTIVE_CHANGED", false)
+    keys[NEXT] = { "PAD3" }
+    assert(KeybindText(NEXT):find("<PAD3>", 1, true), "a controller-only binding vanished in keyboard mode")
+    keys[NEXT] = {}
+    assert(KeybindText(NEXT):find(X.L["not bound"], 1, true), "an unbound action lost its label")
+    X.gamepadActive = nil
+    env.C_GamePad = { IsEnabled = function() return true end }
+    keys[NEXT] = { "F", "PAD1" }
+    assert(KeybindText(NEXT):find("<PAD1>", 1, true), "gamepad mode at login did not prefer controller buttons")
+
+    -- The row Cast next buff will hit carries the prompt in its tooltip.
+    db.includeSelf, db.sortMode = false, "name"
+    O.Aura = function(u) if u == "player" then return { expirationTime = env.GetTime() + 3600 } end end
+    env.IsSpellInRange = function() return 1 end
+    refresh()
+    env.GameTooltip.AddLine = function(_, text) lines[#lines + 1] = tostring(text) end
+    local function tooltipOf(unit)
+      lines = {}
+      local row = shownRows()[unit].row
+      row.scripts.OnEnter(row)
+      return table.concat(lines, "\n")
+    end
+    assert(tooltipOf("nameplate1"):find("<PAD1>", 1, true), "the targeted row did not show the controller prompt")
+    assert(not tooltipOf("nameplate2"):find("<PAD1>", 1, true), "a row that is not targeted showed the prompt")
+  end)
+  env.GameTooltip.AddLine = oldAdd
+  env.GetBindingKey, env.GetBindingText, env.C_GamePad, X.gamepadActive = oldKey, oldText, oldPad, oldActive
+  db.includeSelf, db.sortMode = oldSelf, oldSort
+  cleanup()
+  env.IsSpellInRange = nil
+  refresh()
+  assert(ok, err)
+end)
 step("scrolling virtualizes secure rows without moving the cast queue", function()
   local X, db, O = NS.X, env.BuffRadarDB, env.__over
   local saved, savedOverrides = {}, {}

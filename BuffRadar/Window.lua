@@ -627,6 +627,9 @@ local function Row_OnEnter(self)
   end
   GameTooltip:AddLine(" ")
   GameTooltip:AddLine(string_format(L["Click to cast: %s"], "|cff00ff00" .. (self.bSpellText or e.missing[1]) .. "|r"))
+  if nextBtn and nextBtn.entry == e and core.KeybindText then
+    GameTooltip:AddLine(string_format(L["Cast next buff: %s"], core.KeybindText()))
+  end
   if db.modClick and CLASSIC_FEATURES then
     local gs = self.bGroupText or self.bGroupSpell
     if gs then
