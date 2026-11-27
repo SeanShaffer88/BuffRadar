@@ -355,6 +355,7 @@ X.ext.simple = Toggle("simpleMode", L["Simple Mode: %s"], "/br simple [on|off]")
 X.ext.performance = Toggle("performanceMode", L["Performance Mode: %s"], "/br performance [on|off]")
 X.ext.minimapstatus = Toggle("statusMinimap", L["Minimap status: %s"], "/br minimapstatus [on|off]")
 X.ext.visual = Toggle("visualAlerts", L["Visual alerts: %s"], "/br visual [on|off]")
+X.ext.rumble = Toggle("gamepadAlert", L["Controller alert: %s"], "/br rumble [on|off]")
 
 X.OnDBLoaded(function(value)
   db = value

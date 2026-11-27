@@ -4696,6 +4696,7 @@ local function AlertOnNewEntries(n)
   listedBefore = listedNow
   if newName then
     X.VisualBuffAlert()
+    X.GamepadAlert()
     if db.playSound and now - X.lastSoundAt > 1 then
       X.lastSoundAt = now
       PlayAlert("new")
@@ -5654,6 +5655,26 @@ function X.GamepadActive()
   if X.gamepadActive ~= nil then return X.gamepadActive end
   local pad = _G.C_GamePad
   return pad and X.ReadUnitBool(pad.IsEnabled) == true or false
+end
+
+-- Opt-in controller alert when a new player needs your buff: a short low
+-- rumble and a brief light-bar color, at most every 2 seconds, only while a
+-- controller is in use and never in combat. Every C_GamePad call is guarded.
+function X.GamepadAlert()
+  if not db or not db.gamepadAlert or InCombatLockdown() or X.PlayerSuspended()
+      or not X.GamepadActive() then return false end
+  local pad, now = _G.C_GamePad, GetTime()
+  if not pad or (X.gamepadAlertAt and now - X.gamepadAlertAt < 2) then return false end
+  X.gamepadAlertAt = now
+  local later = C_Timer and C_Timer.After
+  if pad.SetVibration and pcall(pad.SetVibration, "Low", 0.4) and pad.StopVibration and later then
+    later(0.3, function() pcall(pad.StopVibration) end)
+  end
+  if pad.SetLedColor and _G.CreateColor and pcall(pad.SetLedColor, _G.CreateColor(0.2, 0.8, 1))
+      and pad.ClearLedColor and later then
+    later(1, function() pcall(pad.ClearLedColor) end)
+  end
+  return true
 end
 
 -- Bound keys for one binding: controller buttons while a gamepad is active,

@@ -179,7 +179,7 @@ step("login fallback sanitizes without migrating and later loads replace the liv
   client.BuffRadarDB = replacement
   onEvent(startup, "ADDON_LOADED", "BuffRadar")
   assert(replacement.dbVersion == 9 and not replacement.wizardSeen, "migration edited the input table")
-  assert(X.GetDB() == client.BuffRadarDB and X.GetDB().dbVersion == 26 and X.GetDB().wizardSeen,
+  assert(X.GetDB() == client.BuffRadarDB and X.GetDB().dbVersion == 27 and X.GetDB().wizardSeen,
     "normal load did not migrate and publish detached settings")
   assert(not X.Ignore.Has("BeforeLogin", "BeforeLogin"), "ignore index retained a replaced save")
   X.ApplyGeometry()
@@ -200,7 +200,7 @@ local fire = function(ev, ...)
 end
 step("ADDON_LOADED", function()
   fire("ADDON_LOADED", "BuffRadar")
-  assert(NS.X.GetDB() == env.BuffRadarDB and env.BuffRadarDB.dbVersion == 26
+  assert(NS.X.GetDB() == env.BuffRadarDB and env.BuffRadarDB.dbVersion == 27
     and env.BuffRadarDB.blessingComplement, "live settings or the complement default were not published")
   local pullFrame = NS.X.pullFrame
   if not NS.X.ApiCheck then return end -- not in the Retail TOC
@@ -1912,7 +1912,7 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   assert(d.castMethod == "target", "pre-v3 castMethod not reset: " .. tostring(d.castMethod))
   assert(d.clickReg == "both", "pre-v3 clickReg not reset: " .. tostring(d.clickReg))
   assert(d.includeSelf == true, "pre-v4 includeSelf not forced on")
-  assert(d.dbVersion == 26, "dbVersion not migrated to 26: " .. tostring(d.dbVersion))
+  assert(d.dbVersion == 27, "dbVersion not migrated to 27: " .. tostring(d.dbVersion))
   assert(d.assignmentEnabled == false and next(d.buffAssignments) == nil, "migration activated assignments")
   assert(next(d.blessingPreferences) == nil, "existing character got a blessing override")
   assert(d.wizardSeen == false, "ancient save should still count as a new user for the wizard")
@@ -1942,7 +1942,7 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   env.BuffRadarDB = "junk"
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(type(d) == "table" and d.dbVersion == 26 and d.scale == 1,
+  assert(type(d) == "table" and d.dbVersion == 27 and d.scale == 1,
     "corrupt save not replaced with defaults")
   d.scale = 1
   -- a 1.7.0-era save (dbVersion 9): an existing user — the wizard
@@ -1950,27 +1950,27 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   env.BuffRadarDB = { dbVersion = 9 }
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 26 and d.wizardSeen == true,
+  assert(d.dbVersion == 27 and d.wizardSeen == true,
     "existing user not marked wizard-seen: " .. tostring(d.wizardSeen))
   d.dbVersion, d.assignmentEnabled, d.thornsAnyClassOutdoors = 18, true, nil
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 26 and d.thornsAnyClassOutdoors == false and d.assignmentEnabled,
+  assert(d.dbVersion == 27 and d.thornsAnyClassOutdoors == false and d.assignmentEnabled,
     "v18 settings did not gain an opt-in Thorns default while preserving assignments")
   d.dbVersion, d.autoThemePriority, d.theme = 19, nil, "ui.auto"
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 26 and d.theme == "ui.auto" and d.autoThemePriority == "",
+  assert(d.dbVersion == 27 and d.theme == "ui.auto" and d.autoThemePriority == "",
     "v19 migration changed Auto opt-in or failed to default the priority order")
   d.dbVersion, d.blessingComplement, d.plateRestore = 24, false, nil
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 26 and d.blessingComplement == true and not next(d.plateRestore) and d.assignmentEnabled,
+  assert(d.dbVersion == 27 and d.blessingComplement == true and not next(d.plateRestore) and d.assignmentEnabled,
     "v24 migration did not enable nearby blessing complement or lost existing settings")
   d.blessingComplement = false
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 26 and not d.blessingComplement, "a current-version opt-out did not persist")
+  assert(d.dbVersion == 27 and not d.blessingComplement, "a current-version opt-out did not persist")
   d.blessingComplement = true
   d.plateRestore = { nameplateShowFriends = false, nameplateShowAll = true,
     [NS.X.friendlyPlateNamesCVar] = "0", nameplateShowEnemies = false }
@@ -5591,6 +5591,81 @@ step("visible assignment preview refreshes roster and roles without retargeting 
   assert(ok, err)
 end)
 
+step("gamepad: opt-in rumble and light alert for a newly listed player", function()
+  local X, O, db, slash = NS.X, env.__over, env.BuffRadarDB, env.SlashCmdList.BUFFRADAR
+  local oldPad, oldColor, oldActive, oldAlert = env.C_GamePad, env.CreateColor, X.gamepadActive, db.gamepadAlert
+  local oldSelf, oldSort, oldSound = db.includeSelf, db.sortMode, db.playSound
+  local calls = {}
+  local cleanup = twoTanks()
+  local ok, err = pcall(function()
+    env.C_GamePad = {
+      IsEnabled = function() return true end,
+      SetVibration = function(kind, intensity) calls[#calls + 1] = "vibrate " .. kind .. " " .. intensity end,
+      StopVibration = function() calls[#calls + 1] = "stop" end,
+      SetLedColor = function(c) calls[#calls + 1] = "led " .. c.r .. "," .. c.g .. "," .. c.b end,
+      ClearLedColor = function() calls[#calls + 1] = "clear" end,
+    }
+    env.CreateColor = function(r, g, b) return { r = r, g = g, b = b } end
+    X.gamepadActive = true
+    assert(db.gamepadAlert == false, "the controller alert is not off by default")
+    assert(X.GamepadAlert() == false and #calls == 0, "the controller alert ran while off")
+
+    slash("rumble on")
+    assert(db.gamepadAlert == true, "/br rumble on did not enable the controller alert")
+    X.gamepadAlertAt = nil
+    assert(X.GamepadAlert() == true, "an enabled controller alert did not run")
+    local text = table.concat(calls, "|")
+    assert(text:find("vibrate Low", 1, true) and text:find("led ", 1, true), "the alert did not rumble and light up: " .. text)
+    runQueued()
+    text = table.concat(calls, "|")
+    if env.__timers then
+      assert(text:find("stop", 1, true) and text:find("clear", 1, true), "the alert did not stop rumbling and restore the light")
+    end
+    calls = {}
+    assert(X.GamepadAlert() == false and #calls == 0, "the alert repeated within two seconds")
+
+    X.gamepadAlertAt = nil
+    X.gamepadActive = false
+    assert(X.GamepadAlert() == false, "the alert ran while the keyboard was in use")
+    X.gamepadActive = true
+    env.__combat = true
+    fire("PLAYER_REGEN_DISABLED")
+    assert(X.GamepadAlert() == false, "the alert ran in combat")
+    env.__combat = false
+    fire("PLAYER_REGEN_ENABLED")
+
+    -- A player who newly needs a buff triggers it, like the sound and visual alert.
+    db.includeSelf, db.sortMode, db.playSound = false, "name", false
+    O.Aura = function(u) if u == "player" then return { expirationTime = env.GetTime() + 3600 } end end
+    env.IsSpellInRange = function() return 1 end
+    local exists, hide = O.UnitExists, true
+    O.UnitExists = function(u) if u == "nameplate2" and hide then return false end return exists(u) end
+    refresh()
+    local fired = 0
+    local real, oldGetTime, later = X.GamepadAlert, O.GetTime, env.GetTime() + 30
+    X.GamepadAlert = function() fired = fired + 1; return true end
+    -- Past the 10-second window in which a player who just left does not re-alert.
+    O.GetTime = function() return later end
+    hide = false
+    refresh()
+    O.GetTime = oldGetTime
+    X.GamepadAlert = real
+    assert(fired == 1, "a newly listed player did not trigger the controller alert")
+
+    local patch = assert(X.ParseProfile(assert(X.ProfileSnapshot())), "profile did not parse")
+    assert(patch.gamepadAlert == true, "profiles did not carry the controller alert")
+    slash("rumble off")
+    assert(db.gamepadAlert == false, "/br rumble off did not disable the controller alert")
+  end)
+  env.C_GamePad, env.CreateColor, X.gamepadActive, db.gamepadAlert = oldPad, oldColor, oldActive, oldAlert
+  db.includeSelf, db.sortMode, db.playSound = oldSelf, oldSort, oldSound
+  env.__combat = false
+  X.gamepadAlertAt = nil
+  cleanup()
+  env.IsSpellInRange = nil
+  refresh()
+  assert(ok, err)
+end)
 step("gamepad: the D-pad and face buttons drive settings navigation", function()
   local X, cfg = NS.X, env.BuffRadarConfig
   local input = cfg.navInput
@@ -8566,7 +8641,7 @@ step("/br selftest prints a paste-able block (1.4.0)", function()
   local n = #chat
   env.SlashCmdList.BUFFRADAR("selftest")
   assert(chatSince(n,NS.X.L["BuffRadar self-test -- paste this whole block into a bug report:"]), "no self-test header")
-  assert(chatSince(n, "dbVersion 26"), "self-test missing dbVersion")
+  assert(chatSince(n, "dbVersion 27"), "self-test missing dbVersion")
   assert(chatTemplate(n,"  sync %s · requests %s · role filter %s · profiles %d · idle fade %s"), "self-test missing the 1.5.0 state line")
   assert(chatTemplate(n,"  pill %s · queue tag %s · consumables %s · custom spells %d · buddy split %s · uptime %s"), "self-test missing the 1.6.0 state line")
   assert(chatTemplate(n,"  readypost %s · pinned %s · weapon watch %s · entry reminder %s · throttle %s · covering %d · history %d"), "self-test missing the 1.7.0 state line")
@@ -9314,10 +9389,10 @@ do
 
   step("v23 migration keeps Simple and Performance Mode defaults explicit", function()
     local migrated = FeatureClient({ dbVersion = 23, simpleMode = true, performanceMode = true })
-    assert(migrated.db.dbVersion == 26 and migrated.db.simpleMode and migrated.db.performanceMode,
+    assert(migrated.db.dbVersion == 27 and migrated.db.simpleMode and migrated.db.performanceMode,
       "v23 mode preferences were not preserved")
     local defaults = FeatureClient({ dbVersion = 23 })
-    assert(defaults.db.dbVersion == 26 and defaults.db.simpleMode == false
+    assert(defaults.db.dbVersion == 27 and defaults.db.simpleMode == false
       and defaults.db.performanceMode == false, "v23 did not receive safe mode defaults")
   end)
 
@@ -9328,7 +9403,7 @@ do
         { spellID = 700, unit = "focus", encounterID = 99 }, { spellID = 701, unit = "target", encounterID = 0 },
         { spellID = math.huge, unit = "player", encounterID = 0 } } })
     local db, X = f.db, f.X
-    assert(db.dbVersion == 26 and db.forecastSeconds == 300 and not db.smartPriority
+    assert(db.dbVersion == 27 and db.forecastSeconds == 300 and not db.smartPriority
       and db.readinessAura == 0 and db.statusMinimap, "new scalar defaults or validation were wrong")
     assert(db.instancePriority[12] == "FORTITUDE" and not db.instancePriority[0] and not db.instancePriority[11]
       and #db.debuffRules == 1 and db.debuffRules[1].encounterID == 21, "invalid or duplicate rule survived sanitation")

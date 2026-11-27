@@ -1568,6 +1568,9 @@ local L = {
   ["Select previous player"] = "Select previous player",
   ["Usage: /br select next|prev|clear"] = "Usage: /br select next|prev|clear",
   ["Controller: D-pad up/down moves, left/right adjusts, %s selects, %s goes back."] = "Controller: D-pad up/down moves, left/right adjusts, %s selects, %s goes back.",
+  ["Controller alert: %s"] = "Controller alert: %s",
+  ["Controller rumble alert"] = "Controller rumble alert",
+  ["Briefly rumble and light up your controller when a new player needs your buff. Only while you use a controller, never in combat."] = "Briefly rumble and light up your controller when a new player needs your buff. Only while you use a controller, never in combat.",
 }
 setmetatable(L, { __index = function(_, k) return k end })
 do

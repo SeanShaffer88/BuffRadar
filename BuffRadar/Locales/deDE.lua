@@ -1580,4 +1580,7 @@ NS.Locales.deDE = {
   ["Select previous player"] = "Vorherigen Spieler auswählen",
   ["Usage: /br select next|prev|clear"] = "Benutzung: /br select next|prev|clear",
   ["Controller: D-pad up/down moves, left/right adjusts, %s selects, %s goes back."] = "Controller: Steuerkreuz hoch/runter wechselt, links/rechts ändert, %s wählt, %s geht zurück.",
+  ["Controller alert: %s"] = "Controller-Hinweis: %s",
+  ["Controller rumble alert"] = "Controller-Vibrationshinweis",
+  ["Briefly rumble and light up your controller when a new player needs your buff. Only while you use a controller, never in combat."] = "Lässt deinen Controller kurz vibrieren und aufleuchten, wenn ein neuer Spieler deinen Buff braucht. Nur bei Controller-Nutzung, nie im Kampf.",
 }

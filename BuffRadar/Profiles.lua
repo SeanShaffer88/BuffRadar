@@ -119,7 +119,7 @@ do
   -- Older BR2 profiles leave these controls unchanged. New snapshots carry
   -- them explicitly. Instance/debuff/consumable IDs remain local settings.
   local featureScalars = { forecastSeconds = true, smartPriority = true, statusMinimap = true,
-    visualAlerts = true, liteMode = true }
+    visualAlerts = true, gamepadAlert = true, liteMode = true }
   for key in pairs(featureScalars) do
     scalarKeys[key] = true
     scalarList[#scalarList + 1] = key
@@ -408,7 +408,7 @@ do
   X.ProfileSections=S
   local definitions={
     appearance="locked autoHide scale width cfgScale bgAlpha bgColor showTitle showBorder showCounter clickThrough showMinimap showStrip idleFade pill queueTag growUp theme autoThemePriority findBox durationBars raidMarkers twoCol compact textScale rowGap iconSize tooltipLevel viewMode classColors showRealm nameTrim scalePerSpec gripSnap tagSymbols reduceMotion charPoint coverParts rowColors specScales consumables",
-    alerts="playSound alertSound alertSounds muteInInstance enterFlash pullFlash fallSound watchDrop rangeWatch visualAlerts statusMinimap deathRecap",
+    alerts="playSound alertSound alertSounds muteInInstance enterFlash pullFlash fallSound watchDrop rangeWatch visualAlerts gamepadAlert statusMinimap deathRecap",
     buffrules="enabled rebuff rebuffPer rankCap buffPrio buffContext blessingPreferences buffAssignments assignmentEnabled thornsAnyClassOutdoors blessingComplement includeSelf avoidPvP castMethod clickReg groupOnly pauseInCities pauseInBG pauseTaxi groupCast groupCastMin sortMode lowMana roleFilter weaponWatch focusWatch pets auraWatch worldWatch drinkWatch scanThrottle fastAura modClick forecastSeconds smartPriority liteMode simpleMode performanceMode debuffWatch readinessAura assumeRange",
   }
   for section,keys in pairs(definitions) do

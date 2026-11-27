@@ -3353,6 +3353,8 @@ function AssignmentUI.BuildReadinessSettings(panel)
   check("statusMinimap", "Status on the minimap", 299, -147)
   check("visualAlerts", "Quiet visual alerts", 299, -175,
     "Briefly highlight the window or minimap without sound. Respects Reduced Motion.")
+  check("gamepadAlert", "Controller rumble alert", 299, -203,
+    "Briefly rumble and light up your controller when a new player needs your buff. Only while you use a controller, never in combat.")
 
   section("Encounter debuffs", 14, -164)
   check("debuffWatch", "Show watched debuffs", 10, -184,

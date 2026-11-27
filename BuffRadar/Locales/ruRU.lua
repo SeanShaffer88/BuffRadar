@@ -1557,4 +1557,7 @@ NS.Locales.ruRU = {
   ["Select previous player"] = "Выбрать предыдущего игрока",
   ["Usage: /br select next|prev|clear"] = "Использование: /br select next|prev|clear",
   ["Controller: D-pad up/down moves, left/right adjusts, %s selects, %s goes back."] = "Геймпад: крестовина вверх/вниз — переход, влево/вправо — изменение, %s — выбор, %s — назад.",
+  ["Controller alert: %s"] = "Сигнал геймпада: %s",
+  ["Controller rumble alert"] = "Сигнал вибрацией геймпада",
+  ["Briefly rumble and light up your controller when a new player needs your buff. Only while you use a controller, never in combat."] = "Ненадолго включает вибрацию и подсветку геймпада, когда новому игроку нужно ваше усиление. Только при игре на геймпаде, не в бою.",
 }

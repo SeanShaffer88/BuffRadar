@@ -1561,4 +1561,7 @@ NS.Locales.frFR = {
   ["Select previous player"] = "Sélectionner le joueur précédent",
   ["Usage: /br select next|prev|clear"] = "Utilisation : /br select next|prev|clear",
   ["Controller: D-pad up/down moves, left/right adjusts, %s selects, %s goes back."] = "Manette : croix haut/bas pour se déplacer, gauche/droite pour régler, %s pour choisir, %s pour revenir.",
+  ["Controller alert: %s"] = "Alerte manette : %s",
+  ["Controller rumble alert"] = "Alerte par vibration de la manette",
+  ["Briefly rumble and light up your controller when a new player needs your buff. Only while you use a controller, never in combat."] = "Fait brièvement vibrer et s'allumer votre manette quand un nouveau joueur a besoin de votre amélioration. Seulement avec une manette, jamais en combat.",
 }

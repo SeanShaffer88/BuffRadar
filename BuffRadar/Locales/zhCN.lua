@@ -1557,4 +1557,7 @@ NS.Locales.zhCN = {
   ["Select previous player"] = "选择上一名玩家",
   ["Usage: /br select next|prev|clear"] = "用法：/br select next|prev|clear",
   ["Controller: D-pad up/down moves, left/right adjusts, %s selects, %s goes back."] = "手柄：方向键上/下移动，左/右调整，%s 选择，%s 返回。",
+  ["Controller alert: %s"] = "手柄提醒：%s",
+  ["Controller rumble alert"] = "手柄振动提醒",
+  ["Briefly rumble and light up your controller when a new player needs your buff. Only while you use a controller, never in combat."] = "有新玩家需要你的增益时，手柄会短暂振动并亮灯。仅在使用手柄时生效，战斗中不会触发。",
 }

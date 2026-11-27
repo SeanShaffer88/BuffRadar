@@ -1560,4 +1560,7 @@ NS.Locales.esES = {
   ["Select previous player"] = "Seleccionar el jugador anterior",
   ["Usage: /br select next|prev|clear"] = "Uso: /br select next|prev|clear",
   ["Controller: D-pad up/down moves, left/right adjusts, %s selects, %s goes back."] = "Mando: cruceta arriba/abajo mueve, izquierda/derecha ajusta, %s selecciona, %s vuelve.",
+  ["Controller alert: %s"] = "Aviso del mando: %s",
+  ["Controller rumble alert"] = "Aviso de vibración del mando",
+  ["Briefly rumble and light up your controller when a new player needs your buff. Only while you use a controller, never in combat."] = "Hace vibrar y encender brevemente tu mando cuando un jugador nuevo necesita tu beneficio. Solo al usar un mando, nunca en combate.",
 }
