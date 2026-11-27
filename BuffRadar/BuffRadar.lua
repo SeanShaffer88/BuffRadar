@@ -96,6 +96,8 @@ _G["BINDING_NAME_CLICK BuffRadarGroupButton:LeftButton"] = L["Cast next group bu
 BINDING_NAME_BUFFRADAR_TOGGLE = L["Show / hide window"]
 BINDING_NAME_BUFFRADAR_MUTE = L["Mute / unmute sound"]
 BINDING_NAME_BUFFRADAR_ACTIONS = L["Open Actions"]
+BINDING_NAME_BUFFRADAR_SELECT_NEXT = L["Select next player"]
+BINDING_NAME_BUFFRADAR_SELECT_PREV = L["Select previous player"]
 
 ---------------------------------------------------------------------------
 -- API helpers (tolerant of old and new client APIs)
@@ -4748,8 +4750,9 @@ local function Refresh()
   X.RefreshWindowHeader()
   OfferGroupCast(n)
 
-  -- The native keys and bar macro follow the scan even when the list is hidden.
-  X.SetNextCast(n > 0 and entries[1] or nil)
+  -- The native keys and bar macro follow the scan even when the list is hidden,
+  -- and a player picked with Select next/previous while they are still listed.
+  X.SetNextCast(n > 0 and (X.SelectedEntry(entries, n) or entries[1]) or nil)
   X.SyncCastMacro()
   if db.hidden or groupHidden then
     X.ShowWindowStatus()
@@ -4761,6 +4764,48 @@ local function Refresh()
   end
   X.Status.Publish(entries, n)
   X.missPrev, X.missNow = X.missNow, X.missPrev
+end
+
+-- Player selection (gamepad D-pad or any key): a cursor over the listed
+-- players. Cast next buff, the group key and the bar macro follow it while
+-- that player is listed, then fall back to the top of the list. Changing it
+-- rewrites secure attributes, so it is refused in combat.
+function X.SelectedEntry(list, n)
+  local guid = X.selectedGuid
+  if not guid then return nil end
+  for i = 1, n do
+    if list[i] and list[i].guid == guid then return list[i], i end
+  end
+  X.selectedGuid = nil
+end
+
+function X.SelectPlayer(step)
+  if not db or not X.CombatSafe() or not X.SecureWriteAllowed() then return false end
+  local n = nEntries
+  if n == 0 then X.selectedGuid = nil; return false end
+  local _, current = X.SelectedEntry(entries, n)
+  local entry = entries[((current or 1) - 1 + step) % n + 1]
+  X.selectedGuid = entry.guid
+  X.SetNextCast(entry)
+  X.SyncCastMacro()
+  if X.RevealSelection then X.RevealSelection(entry) end
+  return true
+end
+
+function BuffRadar_SelectNextPlayer() return X.SelectPlayer(1) end
+function BuffRadar_SelectPreviousPlayer() return X.SelectPlayer(-1) end
+
+X.ext.select = function(rest)
+  rest = rest:lower()
+  if rest == "next" then X.SelectPlayer(1)
+  elseif rest == "prev" or rest == "previous" then X.SelectPlayer(-1)
+  elseif rest == "clear" then
+    X.selectedGuid = nil
+    if QueueRefresh then QueueRefresh() end
+  else
+    Print(L["Usage: /br select next|prev|clear"])
+  end
+  return true
 end
 
 ---------------------------------------------------------------------------

@@ -85,11 +85,12 @@ for key in pairs(env) do initialGlobals[key] = true end
 local addonGlobals = {
   BuffRadarDB = true, BuffRadarAPI = true,
   BuffRadar_ToggleWindow = true, BuffRadar_ToggleSound = true,
-  BuffRadar_OpenActions = true,
+  BuffRadar_OpenActions = true, BuffRadar_SelectNextPlayer = true, BuffRadar_SelectPreviousPlayer = true,
   SLASH_BUFFRADAR1 = true, SLASH_BUFFRADAR2 = true,
   BINDING_HEADER_BUFFRADAR = true, BINDING_CATEGORY_BUFFRADAR = true,
   BINDING_NAME_BUFFRADAR_TOGGLE = true, BINDING_NAME_BUFFRADAR_MUTE = true,
   BINDING_NAME_BUFFRADAR_ACTIONS = true,
+  BINDING_NAME_BUFFRADAR_SELECT_NEXT = true, BINDING_NAME_BUFFRADAR_SELECT_PREV = true,
   ["BINDING_NAME_CLICK BuffRadarNextButton:LeftButton"] = true,
   ["BINDING_NAME_CLICK BuffRadarGroupButton:LeftButton"] = true,
 }
@@ -6242,6 +6243,92 @@ step("two-column layout splits a long list (1.9.0)", function()
   env.IsSpellInRange = nil
 end)
 
+-- Gamepad support: a D-pad (or any key) moves a selection through the list,
+-- and Cast next buff, the group key and the bar macro follow the selection.
+step("gamepad: select next/previous player steers Cast next buff and the bar macro", function()
+  local cleanup = twoTanks()
+  local X, O, db, slash = NS.X, env.__over, env.BuffRadarDB, env.SlashCmdList.BUFFRADAR
+  local oldSelf, oldSort, oldMode = db.includeSelf, db.sortMode, db.castMethod
+  local index = env.GetMacroIndexByName("BuffRadar")
+  local savedMacro = index > 0 and env.__macros[index]
+  local hidePlate2 = false
+  local ok, err = pcall(function()
+    db.includeSelf, db.sortMode, db.castMethod = false, "name", "target"
+    -- Self buffs are covered, so only the two nearby players are listed.
+    O.Aura = function(u) if u == "player" then return { expirationTime = env.GetTime() + 3600 } end end
+    local exists = O.UnitExists
+    O.UnitExists = function(u) if u == "nameplate2" and hidePlate2 then return false end return exists(u) end
+    env.IsSpellInRange = function() return 1 end
+    X.selectedGuid = nil
+    refresh()
+    local nextButton = env.BuffRadarNextButton
+    local function target() return nextButton.entry and nextButton.entry.unit end
+    local function selected(unit)
+      local row = shownRows()[unit]
+      return row and row.row.selection and row.row.selection:IsShown()
+    end
+    local units = {}
+    for u in pairs(shownRows()) do units[#units + 1] = u end
+    table.sort(units)
+    assert(target() == "nameplate1" and not selected("nameplate1"), "unselected list did not start at the top: target="
+      .. tostring(target()) .. " rows=" .. table.concat(units, ","))
+    if index > 0 then env.__macros[index] = nil end
+    fire("UPDATE_MACROS")
+    slash("macro")
+    index = env.GetMacroIndexByName("BuffRadar")
+
+    assert(X.SelectPlayer(1) and target() == "nameplate2", "select next did not move Cast next buff")
+    assert(selected("nameplate2") and not selected("nameplate1"), "the selected row is not highlighted")
+    assert(env.GetMacroBody(index):find("/targetexact Tank2", 1, true), "the bar macro did not follow the selection")
+    assert(X.SelectPlayer(1) and target() == "nameplate1", "select next did not wrap to the top")
+    assert(X.SelectPlayer(-1) and target() == "nameplate2", "select previous did not wrap to the bottom")
+    refresh()
+    assert(target() == "nameplate2", "a refresh dropped a valid selection")
+
+    slash("select clear")
+    refresh()
+    assert(target() == "nameplate1" and X.selectedGuid == nil, "/br select clear did not return to the top")
+    slash("select next")
+    assert(target() == "nameplate2", "/br select next did not select")
+    slash("select prev")
+    assert(target() == "nameplate1", "/br select prev did not select")
+    slash("select next")
+
+    env.__combat = true
+    fire("PLAYER_REGEN_DISABLED")
+    assert(X.SelectPlayer(1) == false, "selection changed secure attributes in combat")
+    env.__combat = false
+    fire("PLAYER_REGEN_ENABLED")
+    refresh()
+    assert(target() == "nameplate2", "combat lost the selection")
+
+    hidePlate2 = true
+    refresh()
+    assert(target() == "nameplate1" and X.selectedGuid == nil, "a vanished selection kept Cast next buff on nobody")
+
+    assert(type(env.BuffRadar_SelectNextPlayer) == "function" and type(env.BuffRadar_SelectPreviousPlayer) == "function"
+      and env.BINDING_NAME_BUFFRADAR_SELECT_NEXT and env.BINDING_NAME_BUFFRADAR_SELECT_PREV,
+      "select bindings are not registered")
+    hidePlate2 = false
+    refresh()
+    env.BuffRadar_SelectNextPlayer()
+    assert(target() == "nameplate2", "the select-next binding did nothing")
+    env.BuffRadar_SelectPreviousPlayer()
+    assert(target() == "nameplate1", "the select-previous binding did nothing")
+  end)
+  X.selectedGuid = nil
+  env.__combat = false
+  db.includeSelf, db.sortMode, db.castMethod = oldSelf, oldSort, oldMode
+  if index > 0 then env.__macros[index] = nil end
+  fire("UPDATE_MACROS")
+  X.SyncCastMacro(true)
+  if savedMacro then env.CreateMacro(savedMacro.name, savedMacro.icon, savedMacro.body); fire("UPDATE_MACROS") end
+  cleanup()
+  env.IsSpellInRange = nil
+  X.ResetCastTracking()
+  refresh()
+  assert(ok, err)
+end)
 step("scrolling virtualizes secure rows without moving the cast queue", function()
   local X, db, O = NS.X, env.BuffRadarDB, env.__over
   local saved, savedOverrides = {}, {}

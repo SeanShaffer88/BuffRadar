@@ -850,6 +850,12 @@ local function BuildRowVisuals(b)
   -- on color alone (RenderRow moves the name up to make room).
   -- Duration bar (1.8.0): a thin bar along the row's bottom edge showing
   -- how much of a 30-minute span the expiring buff has left.
+  -- Selected player (gamepad D-pad / Select next or previous player).
+  b.selection = b:CreateTexture(nil, "BACKGROUND")
+  b.selection:SetTexture("Interface\\Buttons\\WHITE8X8")
+  b.selection:SetAllPoints(b)
+  b.selection:SetVertexColor(1, 0.82, 0, 0.22)
+  b.selection:Hide()
   b.tint = b:CreateTexture(nil, "OVERLAY")
   b.tint:SetTexture("Interface\\Buttons\\WHITE8X8")
   b.tint:SetPoint("TOPLEFT", b, "TOPLEFT", 0, -1)
@@ -1413,6 +1419,7 @@ end
 
 local function ClearRow(row)
   row.entry, row.guid = nil, nil
+  if row.selection then SetShownIfChanged(row.selection, false) end
   if row.bGuid ~= nil then ClearRowCast(row) end
   if row:IsShown() then row:Hide() end
 end
@@ -1602,6 +1609,7 @@ local function RenderRow(row, e, cached)
   RenderDurationBar(row, e)
   RenderRaidMarker(row, e)
   RenderRowTint(row, e)
+  if row.selection then SetShownIfChanged(row.selection, X.selectedGuid ~= nil and e.guid == X.selectedGuid) end
   local m = e.missing
   RenderRowIcons(row, m)
   if cached and not X.RowTargetMatches(e) then
@@ -1811,6 +1819,21 @@ function X.ScrollRows(step)
   local owner = GameTooltip and GameTooltip.GetOwner and GameTooltip:GetOwner()
   if owner == frame or (owner and owner.GetParent and owner:GetParent() == frame) then GameTooltip:Hide() end
   rowOffset = offset
+  local ok, err = pcall(PaintRowViewport, true)
+  if not ok then X.RefreshFault(err) end
+  return ok
+end
+
+-- Bring a selected player into the visible rows and repaint the highlight.
+function X.RevealSelection(entry)
+  if not viewport or not frame:IsShown() then return false end
+  local at
+  for i = 1, viewportCount do
+    if viewport[i] == entry then at = i; break end
+  end
+  if not at then return false end
+  if at <= (rowOffset or 0) then rowOffset = at - 1
+  elseif at > (rowOffset or 0) + visibleLimit then rowOffset = at - visibleLimit end
   local ok, err = pcall(PaintRowViewport, true)
   if not ok then X.RefreshFault(err) end
   return ok

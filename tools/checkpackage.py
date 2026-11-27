@@ -17,6 +17,8 @@ BINDINGS = {
     "BUFFRADAR_TOGGLE": "BuffRadar_ToggleWindow()",
     "BUFFRADAR_MUTE": "BuffRadar_ToggleSound()",
     "BUFFRADAR_ACTIONS": "BuffRadar_OpenActions()",
+    "BUFFRADAR_SELECT_NEXT": "BuffRadar_SelectNextPlayer()",
+    "BUFFRADAR_SELECT_PREV": "BuffRadar_SelectPreviousPlayer()",
 }
 
 

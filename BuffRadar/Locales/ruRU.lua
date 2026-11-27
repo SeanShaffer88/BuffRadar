@@ -1553,4 +1553,7 @@ NS.Locales.ruRU = {
   ["Rank caps: %s"] = "Ограничения ранга: %s",
   ["No rank caps set."] = "Ограничения ранга не заданы.",
   ["Usage: /br rank <BUFF_KEY> <1-20|max>   (/br buffs lists keys)"] = "Использование: /br rank <BUFF_KEY> <1-20|max>   (/br buffs показывает ключи)",
+  ["Select next player"] = "Выбрать следующего игрока",
+  ["Select previous player"] = "Выбрать предыдущего игрока",
+  ["Usage: /br select next|prev|clear"] = "Использование: /br select next|prev|clear",
 }

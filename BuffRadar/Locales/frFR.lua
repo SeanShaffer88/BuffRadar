@@ -1557,4 +1557,7 @@ NS.Locales.frFR = {
   ["Rank caps: %s"] = "Limites de rang : %s",
   ["No rank caps set."] = "Aucune limite de rang définie.",
   ["Usage: /br rank <BUFF_KEY> <1-20|max>   (/br buffs lists keys)"] = "Utilisation : /br rank <BUFF_KEY> <1-20|max>   (/br buffs liste les clés)",
+  ["Select next player"] = "Sélectionner le joueur suivant",
+  ["Select previous player"] = "Sélectionner le joueur précédent",
+  ["Usage: /br select next|prev|clear"] = "Utilisation : /br select next|prev|clear",
 }

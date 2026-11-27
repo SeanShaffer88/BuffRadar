@@ -1564,6 +1564,9 @@ local L = {
   ["Rank caps: %s"] = "Rank caps: %s",
   ["No rank caps set."] = "No rank caps set.",
   ["Usage: /br rank <BUFF_KEY> <1-20|max>   (/br buffs lists keys)"] = "Usage: /br rank <BUFF_KEY> <1-20|max>   (/br buffs lists keys)",
+  ["Select next player"] = "Select next player",
+  ["Select previous player"] = "Select previous player",
+  ["Usage: /br select next|prev|clear"] = "Usage: /br select next|prev|clear",
 }
 setmetatable(L, { __index = function(_, k) return k end })
 do

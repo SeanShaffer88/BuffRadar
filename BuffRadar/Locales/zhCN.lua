@@ -1553,4 +1553,7 @@ NS.Locales.zhCN = {
   ["Rank caps: %s"] = "等级上限：%s",
   ["No rank caps set."] = "未设置等级上限。",
   ["Usage: /br rank <BUFF_KEY> <1-20|max>   (/br buffs lists keys)"] = "用法：/br rank <BUFF_KEY> <1-20|max>   （/br buffs 列出键名）",
+  ["Select next player"] = "选择下一名玩家",
+  ["Select previous player"] = "选择上一名玩家",
+  ["Usage: /br select next|prev|clear"] = "用法：/br select next|prev|clear",
 }
