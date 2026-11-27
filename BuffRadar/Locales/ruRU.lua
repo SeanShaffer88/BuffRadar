@@ -1556,4 +1556,5 @@ NS.Locales.ruRU = {
   ["Select next player"] = "Выбрать следующего игрока",
   ["Select previous player"] = "Выбрать предыдущего игрока",
   ["Usage: /br select next|prev|clear"] = "Использование: /br select next|prev|clear",
+  ["Controller: D-pad up/down moves, left/right adjusts, %s selects, %s goes back."] = "Геймпад: крестовина вверх/вниз — переход, влево/вправо — изменение, %s — выбор, %s — назад.",
 }

@@ -1559,4 +1559,5 @@ NS.Locales.esES = {
   ["Select next player"] = "Seleccionar el siguiente jugador",
   ["Select previous player"] = "Seleccionar el jugador anterior",
   ["Usage: /br select next|prev|clear"] = "Uso: /br select next|prev|clear",
+  ["Controller: D-pad up/down moves, left/right adjusts, %s selects, %s goes back."] = "Mando: cruceta arriba/abajo mueve, izquierda/derecha ajusta, %s selecciona, %s vuelve.",
 }

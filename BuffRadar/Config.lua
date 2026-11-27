@@ -37,6 +37,16 @@ local K = {}  -- keyboard navigation and speech are opt-in for this settings ses
 local Actions = { definitions = {}, byID = {} }
 local diagnosticActions = { why=true, nearby=true, firstcast=true, support=true, selftest=true }
 local navigationHelp = L["Tab or Shift-Tab moves. Enter or Space selects. Arrows adjust. F1 toggles speech. Escape exits."]
+local gamepadHelp = L["Controller: D-pad up/down moves, left/right adjusts, %s selects, %s goes back."]
+
+-- Controller input reaches the hidden navigation box only while navigating.
+-- EnableGamePadButton is protected, so it is never called in combat.
+function K.Gamepad(on)
+  local input = cfg.navInput
+  if input and input.EnableGamePadButton and not InCombatLockdown() then
+    pcall(input.EnableGamePadButton, input, on)
+  end
+end
 
 function K.Register(widget, panel, label, role, value, adjust)
   if not cfg then return end
@@ -203,6 +213,7 @@ function K.Stop(cancel)
     local escape = cancel and edit:GetScript("OnEscapePressed")
     if escape then escape(edit) else edit:ClearFocus() end
   end
+  K.Gamepad(false)
   cfg.navInput:ClearFocus()
   cfg.navInput:Hide()
   cfg.navOutline:Hide()
@@ -292,7 +303,15 @@ function K.Start(narrate)
   cfg.navInput:SetFocus()
   if not cfg.navInput:HasFocus() then K.Stop(); return end
   if not cfg.searchFooter:IsShown() then cfg.navStatus:Show() end
-  Print(navigationHelp)
+  K.Gamepad(true)
+  if X.GamepadActive and X.GamepadActive() then
+    -- The game names the face buttons for the connected controller (A or Cross).
+    local function name(key) return (GetBindingText and GetBindingText(key)) or key end
+    local choose, back = name("PAD1"), name("PAD2")
+    Print(string.format(gamepadHelp, choose, back))
+  else
+    Print(navigationHelp)
+  end
   K.Move(1)
 end
 
@@ -346,6 +365,15 @@ function K.Build()
   input:SetScript("OnArrowPressed", function(_, key)
     if key == "LEFT" or key == "DOWN" then K.Act(-1)
     elseif key == "RIGHT" or key == "UP" then K.Act(1) end
+  end)
+  -- D-pad and face buttons: the same moves as Tab, the arrows, Enter and Escape.
+  pcall(input.SetScript, input, "OnGamePadButtonDown", function(self, key)
+    if key == "PADDUP" then K.Move(-1)
+    elseif key == "PADDDOWN" then K.Move(1)
+    elseif key == "PADDLEFT" then K.Act(-1)
+    elseif key == "PADDRIGHT" then K.Act(1)
+    elseif key == "PAD1" then K.Act()
+    elseif key == "PAD2" then self:GetScript("OnEscapePressed")(self) end
   end)
   input:SetScript("OnKeyDown", function(_, key)
     if key == "F1" then
@@ -4640,6 +4668,11 @@ local function BuildConfig()
     CloseSearch()
     if cfg.searchToggle then cfg.searchToggle:Show() end
     RefreshConfig()
+    -- With a controller in use, start navigation so the D-pad works at once.
+    if X.GamepadActive and X.GamepadActive() and not K.active and not InCombatLockdown()
+        and not X.PlayerSuspended() then
+      K.Start(false)
+    end
   end)
   X.BindPanelPosition(cfg, "settings", 0)
   K.Build()

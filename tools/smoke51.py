@@ -5591,6 +5591,56 @@ step("visible assignment preview refreshes roster and roles without retargeting 
   assert(ok, err)
 end)
 
+step("gamepad: the D-pad and face buttons drive settings navigation", function()
+  local X, cfg = NS.X, env.BuffRadarConfig
+  local input = cfg.navInput
+  local oldActive, oldEnable = X.gamepadActive, input.EnableGamePadButton
+  local padEnabled
+  local ok, err = pcall(function()
+    input.EnableGamePadButton = function(_, on) padEnabled = on end
+    local function focused(widget) return cfg.navOutline.shown and cfg.navOutline.points[1][2] == widget end
+    local function press(key) input.scripts.OnGamePadButtonDown(input, key) end
+    assert(input.scripts.OnGamePadButtonDown, "settings navigation has no controller handler")
+
+    -- Keyboard in use: opening settings does not take focus.
+    cfg:Hide()
+    X.gamepadActive = false
+    cfg.tabBtns.look:Click()
+    cfg:Show()
+    assert(not input:HasFocus() and not padEnabled, "settings navigation started without a controller")
+    cfg:Hide()
+
+    -- Controller in use: navigation starts on open and the D-pad drives it.
+    X.gamepadActive = true
+    local n = #chat
+    cfg:Show()
+    assert(input:HasFocus() and padEnabled == true and focused(cfg.tabBtns.look),
+      "opening settings with a controller did not start navigation on the first tab")
+    assert(chatSince(n, "PAD1") and chatSince(n, "PAD2"), "controller navigation did not name its buttons")
+    press("PADDDOWN")
+    assert(focused(cfg.tabBtns.alerts), "D-pad down did not move to the next control")
+    press("PAD1")
+    assert(cfg.curTab == "alerts", "A did not select")
+    press("PADDUP")
+    press("PAD1")
+    assert(cfg.curTab == "look" and focused(cfg.tabBtns.look), "D-pad up did not move back")
+    local slider, alpha = cfg.slider, cfg.slider:GetValue()
+    for _ = 1, 80 do
+      if focused(slider) then break end
+      press("PADDDOWN")
+    end
+    assert(focused(slider), "D-pad down never reached the opacity slider")
+    press(alpha == 100 and "PADDLEFT" or "PADDRIGHT")
+    assert(slider:GetValue() ~= alpha, "D-pad left/right did not adjust a slider")
+    slider:SetValue(alpha)
+    press("PAD2")
+    assert(not input:HasFocus() and padEnabled == false, "B did not leave navigation and release the controller")
+  end)
+  input.EnableGamePadButton = oldEnable
+  X.gamepadActive = oldActive
+  cfg:Hide()
+  assert(ok, err)
+end)
 step("keyboard settings navigation changes tabs, checkboxes, sliders, and choices", function()
   local cfg = env.BuffRadarConfig
   cfg.tabBtns.look:Click()

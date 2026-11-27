@@ -1567,6 +1567,7 @@ local L = {
   ["Select next player"] = "Select next player",
   ["Select previous player"] = "Select previous player",
   ["Usage: /br select next|prev|clear"] = "Usage: /br select next|prev|clear",
+  ["Controller: D-pad up/down moves, left/right adjusts, %s selects, %s goes back."] = "Controller: D-pad up/down moves, left/right adjusts, %s selects, %s goes back.",
 }
 setmetatable(L, { __index = function(_, k) return k end })
 do

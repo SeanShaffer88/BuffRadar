@@ -1579,4 +1579,5 @@ NS.Locales.deDE = {
   ["Select next player"] = "Nächsten Spieler auswählen",
   ["Select previous player"] = "Vorherigen Spieler auswählen",
   ["Usage: /br select next|prev|clear"] = "Benutzung: /br select next|prev|clear",
+  ["Controller: D-pad up/down moves, left/right adjusts, %s selects, %s goes back."] = "Controller: Steuerkreuz hoch/runter wechselt, links/rechts ändert, %s wählt, %s geht zurück.",
 }

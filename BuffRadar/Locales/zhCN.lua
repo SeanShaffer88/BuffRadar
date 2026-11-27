@@ -1556,4 +1556,5 @@ NS.Locales.zhCN = {
   ["Select next player"] = "选择下一名玩家",
   ["Select previous player"] = "选择上一名玩家",
   ["Usage: /br select next|prev|clear"] = "用法：/br select next|prev|clear",
+  ["Controller: D-pad up/down moves, left/right adjusts, %s selects, %s goes back."] = "手柄：方向键上/下移动，左/右调整，%s 选择，%s 返回。",
 }
