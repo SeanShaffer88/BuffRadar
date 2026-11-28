@@ -7,6 +7,18 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
+## Local Candidate: Spell Ranks Settings
+
+**Spell Ranks** on the Buffs page, or `/br rank settings`, opens a paged list
+of known buffs with their learned ranks and saved limits. Highest Known clears
+a limit and follows future learned ranks. Saved limits for other classes or
+unlearned ranks are preserved until explicitly changed. Reset All clears the
+account's full rank-limit map as one undoable change.
+
+Known single-target blessing families use the same cap policy. Greater/group
+spell versions retain their existing rank selection. No settings schema change
+or alternate runtime skin is introduced by this local candidate.
+
 ## 1.22.0: Controller Support and Queue Timing
 
 Rebuff and forecast deadlines refresh a quiet queue without waiting for an

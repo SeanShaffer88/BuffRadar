@@ -2,6 +2,21 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## Unreleased — 1.23.0 Local Candidate
+
+- Choose a buff's highest allowed rank from **Spell Ranks** in Settings, or
+  open the same panel with `/br rank settings`. Highest Known follows new
+  ranks as you learn them; numeric limits stay fixed.
+- Include known blessing families in the same single-target rank-limit policy.
+  Group spell versions keep their existing rank choices.
+- Add an offline long-session raid replay for roster churn, deadlines, bounded
+  timers and memory, and cast-target safety.
+- Clear player selection when the queue becomes empty so a returning player
+  cannot revive an old selection.
+
+This candidate stays local. Alternate window and settings designs are mockups
+for review, not applied runtime skins.
+
 ## 1.22.0 — WoW: Forever
 
 - Refresh buff needs when a rebuff or forecast deadline arrives, even when
