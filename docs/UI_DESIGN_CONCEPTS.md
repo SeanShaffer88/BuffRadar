@@ -51,8 +51,9 @@ It uses five recycled rows per page, paging controls, a full-map reset, Undo,
 localization and the existing native keyboard/controller adapter. Learned-rank
 information is explanatory, not a second editable limit.
 
-The illustrated settings side navigation is a proposal. The native settings
-currently retains six main tabs and modal subpanels. See the complete
+The illustrated settings navigation established the visual direction. The local
+Flat implementation now has six sidebar pages and the existing modal subpanels.
+The illustration is still not a native screenshot. See the complete
 [six-page and advanced-panel inventory](SETTINGS_USABILITY_REVIEW.md) before
 changing any page. Apply the same patterns to Window, Alerts, Buffs, Behavior,
 Ignore & Stats, Readiness and their nested editors/reports; one polished panel
