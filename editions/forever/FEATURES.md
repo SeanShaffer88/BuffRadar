@@ -7,6 +7,29 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
+## 1.22.0: Controller Support and Queue Timing
+
+Rebuff and forecast deadlines refresh a quiet queue without waiting for an
+unrelated event. Coverage Matrix navigation skips hidden rows and follows
+roster changes. Self Buff Status restores its keyboard controls after combat.
+Selected-recipient feedback also works in the By Buff view.
+
+- **Pick a player:** the **Select next player** and **Select previous player**
+  key bindings (or `/br select next|prev|clear`) move a highlight through the
+  list. **Cast next buff**, the group buff key and the action-bar macro then
+  buff the highlighted player until they leave the list. The selection can't
+  change in combat.
+- **Controller prompts:** while a controller is in use, key names show its
+  buttons; the row **Cast next buff** will hit shows the button in its tooltip.
+- **Settings with the D-pad:** opening settings with a controller in use
+  starts navigation: D-pad up/down moves, left/right adjusts, the bottom face
+  button selects and the right face button goes back.
+- **Controller rumble alert** (off by default, `/br rumble on|off`): a short
+  rumble and light-bar flash when a new player needs your buff, only while a
+  controller is in use and never in combat.
+
+**Verification:** automated checks; live behavior remains **Unverified**.
+
 ## 1.21.0: rank caps
 
 - `/br rank <BUFF_KEY> <1-20>` keeps one buff at or below a chosen rank, to save

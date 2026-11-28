@@ -11,6 +11,10 @@ Your character comes first by default.
 
 ## Current Forever Workflow
 
+Rebuff and forecast deadlines keep the queue current while your group is
+quiet. They do not cast automatically; casts still require your click or key
+and remain disabled during combat and death.
+
 ### Find Settings and Actions
 
 Choose **Actions** in Settings or enter `/br actions`. Search by a feature name,
@@ -498,6 +502,12 @@ Hover over a name to see exactly what will be cast and what they still need.
   without a mouse, select **BuffRadar** in the game's Macros window and use
   the prompt to bind it to a gamepad action bar. Neither method needs the
   cursor over a player row when casting.
+- **Pick who to buff:** bind **Select next player** and **Select previous
+  player** (for example to the D-pad). The highlighted player is the one
+  **Cast next buff** and the macro will buff. While you use a controller,
+  BuffRadar shows its buttons instead of keyboard keys, and the settings
+  window works with the D-pad and face buttons. **Controller rumble alert**
+  (off by default) rumbles when a new player needs your buff.
 
 If only your own character appears, run `/br nearby` to check discovery. Test
 outside a capital, or turn off the default city pause with `/br cities`.
@@ -511,6 +521,9 @@ outside a capital, or turn off the default city pause with `/br cities`.
 | `/br config navigate` | Open settings in keyboard navigation mode |
 | `/br config narrate` | Open keyboard navigation with the game's text-to-speech voice |
 | `/br key` · `/br gamepad` | Open the BuffRadar key bindings for a keyboard or controller |
+| `/br select next` · `prev` · `clear` | Choose which listed player Cast next buff will buff |
+| `/br rumble on` · `off` | Turn the controller rumble alert on or off (off by default) |
+| `/br rank KEY 1-20` · `max` | Cast a buff at a lower rank to save mana (keys come from `/br buffs`) |
 | `/br macro` | Create the BuffRadar macro |
 | `/br buffs` | List the buffs you can cast and whether each is on |
 | `/br toggle KEY` | Turn one buff on or off (keys come from `/br buffs`) |

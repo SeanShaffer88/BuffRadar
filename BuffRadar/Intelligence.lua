@@ -23,6 +23,8 @@ local function Deadline(now)
   return ends > now and ends or nil
 end
 
+function I.PreparationDeadline() return Deadline(GetTime()) end
+
 function I.ForecastEnabled()
   return db and not db.liteMode and db.forecastSeconds > 0
 end
@@ -83,10 +85,21 @@ function I.Observe(unit, key, spell, seconds, blessing)
   if seconds == nil then return end
   local important = defensive[blessing or key] or (db.smartPriority and MatchesInstance(key, blessing))
   if important and seconds <= CRITICAL_SECONDS then critical = true end
-  if seconds <= 0 or seconds > horizon then return end
+  local boundary
+  if seconds > 0 and seconds < math.huge then
+    local preparation = Deadline(scanAt)
+    -- With a preparation timer the horizon and aura both shrink together;
+    -- its end (collected by core) reconstructs the ordinary forecast horizon.
+    if not preparation and seconds > horizon then boundary = seconds - horizon end
+    if important and seconds > CRITICAL_SECONDS then
+      boundary = math.min(boundary or math.huge, seconds - CRITICAL_SECONDS)
+    end
+  end
+  if seconds <= 0 or seconds > horizon then return boundary end
   local ends = scanAt + seconds
   expiring = expiring + 1
   if not firstEnd or ends < firstEnd then firstEnd, firstSpell, firstUnit = ends, spell, unit end
+  return boundary
 end
 
 function I.ForecastText(spell, name, endsAt)
@@ -355,6 +368,7 @@ X.ext.simple = Toggle("simpleMode", L["Simple Mode: %s"], "/br simple [on|off]")
 X.ext.performance = Toggle("performanceMode", L["Performance Mode: %s"], "/br performance [on|off]")
 X.ext.minimapstatus = Toggle("statusMinimap", L["Minimap status: %s"], "/br minimapstatus [on|off]")
 X.ext.visual = Toggle("visualAlerts", L["Visual alerts: %s"], "/br visual [on|off]")
+X.ext.rumble = Toggle("gamepadAlert", L["Controller alert: %s"], "/br rumble [on|off]")
 
 X.OnDBLoaded(function(value)
   db = value

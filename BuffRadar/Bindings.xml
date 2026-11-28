@@ -12,4 +12,10 @@
     <Binding name="BUFFRADAR_ACTIONS" category="BUFFRADAR">
         BuffRadar_OpenActions()
     </Binding>
+    <Binding name="BUFFRADAR_SELECT_NEXT" category="BUFFRADAR">
+        BuffRadar_SelectNextPlayer()
+    </Binding>
+    <Binding name="BUFFRADAR_SELECT_PREV" category="BUFFRADAR">
+        BuffRadar_SelectPreviousPlayer()
+    </Binding>
 </Bindings>

@@ -96,6 +96,8 @@ _G["BINDING_NAME_CLICK BuffRadarGroupButton:LeftButton"] = L["Cast next group bu
 BINDING_NAME_BUFFRADAR_TOGGLE = L["Show / hide window"]
 BINDING_NAME_BUFFRADAR_MUTE = L["Mute / unmute sound"]
 BINDING_NAME_BUFFRADAR_ACTIONS = L["Open Actions"]
+BINDING_NAME_BUFFRADAR_SELECT_NEXT = L["Select next player"]
+BINDING_NAME_BUFFRADAR_SELECT_PREV = L["Select previous player"]
 
 ---------------------------------------------------------------------------
 -- API helpers (tolerant of old and new client APIs)
@@ -791,6 +793,14 @@ do
   end
 end
 
+-- A successful live scan commits one known future policy boundary. Diagnostic
+-- reads never add deadlines; the scheduler below owns the pending callback.
+local scanDeadline = {}
+function scanDeadline.Add(delay)
+  if type(delay) ~= "number" or delay <= 0 or delay >= math_huge then return end
+  local at = GetTime() + delay + 0.05
+  if not scanDeadline.candidate or at < scanDeadline.candidate then scanDeadline.candidate = at end
+end
 local scanHorizon  -- coverage/forecast lookahead for the current list scan only
 local function HasAny(unit, names, minLeft, measure)
   minLeft = minLeft or db.rebuff or 0
@@ -798,7 +808,7 @@ local function HasAny(unit, names, minLeft, measure)
   local longest, unknown, untimed = 0, false, false
   for i = 1, #names do
     local rem, presence, uncertainTimer = X.Remaining(unit, names[i])
-    if rem and rem > ceiling then return true end
+    if rem and rem > ceiling and not scanHorizon then return true end
     if rem and rem > longest then longest = rem end
     if presence == "present" and rem == nil then
       if minLeft == 0 and not measure then return true end
@@ -820,7 +830,7 @@ do
     local longest, partial, untimed = 0, false, false
     for _, name in ipairs(names) do
       local left, presence, uncertain = X.Remaining(unit, name)
-      if left and left > cutoff then return "present", nil, nil, true end
+      if left and left > cutoff and not scanHorizon then return "present", nil, nil, true end
       if left and left > longest then longest = left end
       if presence == "present" and not left then untimed = true end
       if presence == "unknown" or (presence == "present" and (not left or uncertain)) then partial = true end
@@ -1702,7 +1712,9 @@ end
 
 local function MeasureExpiry(unit, key, name, has, left, observe, blessing)
   if scanHorizon and left and observe and X.SubgroupAllows(key, unit, true) then
-    X.Intel.Observe(unit, key, name, left, blessing)
+    scanDeadline.Add(left - 300)
+    local boundary = X.Intel.Observe(unit, key, name, left, blessing)
+    if boundary then scanDeadline.Add(boundary) end
   end
   if has == true and left and left <= 300 then
     X.expiryTally[key] = (X.expiryTally[key] or 0) + 1
@@ -1775,7 +1787,7 @@ local function Missing(unit, out, isGroup, isSelf, report, detail)
     elseif eligible then
       local thr = report and report ~= "why" and 0
         or (db.rebuffPer and db.rebuffPer[b.key]) or db.rebuff
-      local has, left = coverage(unit, b.names, thr, not report and isGroup and scanHorizon)
+      local has, left = coverage(unit, b.names, thr, not report and scanHorizon)
       if report then
         checked = true
         if has == nil then unknown = true end
@@ -1786,6 +1798,7 @@ local function Missing(unit, out, isGroup, isSelf, report, detail)
         end
         if report == "ready" then X.RecordReadyAura(detail, unit, b.name, b.names, has, b.key) end
       else
+        if scanHorizon and has ~= nil and left then scanDeadline.Add(left); scanDeadline.Add(left - thr) end
         if has == nil then X.auraUnknown = true
         elseif has == false then X.auraNeedsBuff = true end
         local t
@@ -1844,9 +1857,9 @@ local function Missing(unit, out, isGroup, isSelf, report, detail)
       if report == "why" and bl ~= preferred then detail.blessing = L["Blessing: complement another Paladin"] end
     end
     local has, left = covered, nil
+    local thr = report and report ~= "why" and 0 or db.rebuff
     if not has then
-      local thr = report and report ~= "why" and 0 or db.rebuff
-      has, left = HasAny(unit, bl.names, thr, not report and isGroup and scanHorizon)
+      has, left = HasAny(unit, bl.names, thr, not report and scanHorizon)
     end
     if report then
       checked = true
@@ -1856,6 +1869,7 @@ local function Missing(unit, out, isGroup, isSelf, report, detail)
       elseif has == false then n = n + 1; out[n] = bl.name end
       if report == "ready" then X.RecordReadyAura(detail, unit, bl.name, bl.names, has, "BLESSINGS") end
     else
+      if scanHorizon and has ~= nil and left then scanDeadline.Add(left); scanDeadline.Add(left - thr) end
       if has == nil then X.auraUnknown = true
       elseif has == false then X.auraNeedsBuff = true end
       local t
@@ -2160,7 +2174,7 @@ local function Consider(unit, isGroup)
   ObserveSingleHolder(unit, isSelf)
   local blockedUntil = X.failedTargets[guid]
   if blockedUntil then
-    if blockedUntil > GetTime() then return end
+    if blockedUntil > GetTime() then scanDeadline.Add(blockedUntil - GetTime()); return end
     X.failedTargets[guid] = nil
   end
   local full, nm = Ignore.UnitNames(unit)
@@ -2237,7 +2251,9 @@ function X.PetMissing(unit, out)
     if b.pets and not b.self and IsOn(b.key, b.default) and X.ContextOK(b.key)
        and not OnCooldown(b.name) then
       local thr = (db.rebuffPer and db.rebuffPer[b.key]) or db.rebuff
-      if HasAny(unit, b.names, thr) == false then
+      local has, left = HasAny(unit, b.names, thr, scanHorizon)
+      if scanHorizon and has ~= nil and left then scanDeadline.Add(left); scanDeadline.Add(left - thr) end
+      if has == false then
         n = n + 1
         out[n] = b.name
       end
@@ -2402,7 +2418,10 @@ local function CollectEntries()
   X.Status.Attempt()
   X.BeginCoverageEvidence()
   local nowT = GetTime()
+  scanDeadline.candidate = nil
   scanHorizon = X.Intel.BeginScan()
+  local preparation = X.Intel.PreparationDeadline()
+  if preparation then scanDeadline.Add(preparation - nowT) end
   for guid, untilTime in pairs(X.failedTargets) do
     if untilTime <= nowT then X.failedTargets[guid] = nil end
   end
@@ -4505,6 +4524,7 @@ local function ClearCastQueue()
 end
 
 local function SuspendBuffing()
+  scanDeadline.Clear()
   refreshIdle = true
   X.Status.Unavailable("dead")
   X.ResetCastTracking()
@@ -4694,6 +4714,7 @@ local function AlertOnNewEntries(n)
   listedBefore = listedNow
   if newName then
     X.VisualBuffAlert()
+    X.GamepadAlert()
     if db.playSound and now - X.lastSoundAt > 1 then
       X.lastSoundAt = now
       PlayAlert("new")
@@ -4702,7 +4723,7 @@ local function AlertOnNewEntries(n)
 end
 
 local function Refresh()
-  if not X.WindowReady() or X.macroParked then return end
+  if not X.WindowReady() or X.macroParked then scanDeadline.Clear(); return end
   if X.PlayerSuspended() then
     if not refreshIdle or not X.playerDead then X.UpdatePlayerLife() end
     return
@@ -4710,7 +4731,7 @@ local function Refresh()
   -- The combat-edge latch freezes the visible queue immediately. Outside the
   -- latch, read-only eligibility still observes UnitAffectingCombat so stale
   -- test/client flags can filter recipients without blocking the whole scan.
-  if X.combatLatch or CombatLocked() then X.Status.Unavailable("combat"); return end
+  if X.combatLatch or CombatLocked() then scanDeadline.Clear(); X.Status.Unavailable("combat"); return end
   if X.HasHeldRow() then return end
   X.assignmentGroupConflicts = X.AssignmentEnabled() and next(db.buffAssignments) and {} or nil
   refreshIdle = false
@@ -4722,6 +4743,7 @@ local function Refresh()
 
   if not hasAnyBuff then
     refreshIdle = true
+    scanDeadline.Clear()
     ClearCastQueue()
     X.Status.Unavailable("inactive")
     X.ShowWindowStatus(sessionShow and not db.hidden and L["No supported buffs in your spellbook."])
@@ -4732,6 +4754,7 @@ local function Refresh()
   local reason, idle = PauseReason()
   if reason then
     refreshIdle = idle or false
+    scanDeadline.Clear()
     ClearCastQueue()
     X.Status.Unavailable("paused")
     wipe(listedBefore)
@@ -4748,8 +4771,9 @@ local function Refresh()
   X.RefreshWindowHeader()
   OfferGroupCast(n)
 
-  -- The native keys and bar macro follow the scan even when the list is hidden.
-  X.SetNextCast(n > 0 and entries[1] or nil)
+  -- The native keys and bar macro follow the scan even when the list is hidden,
+  -- and a player picked with Select next/previous while they are still listed.
+  X.SetNextCast(n > 0 and (X.SelectedEntry(entries, n) or entries[1]) or nil)
   X.SyncCastMacro()
   if db.hidden or groupHidden then
     X.ShowWindowStatus()
@@ -4760,7 +4784,50 @@ local function Refresh()
     AlertOnNewEntries(n)
   end
   X.Status.Publish(entries, n)
+  scanDeadline.Commit()
   X.missPrev, X.missNow = X.missNow, X.missPrev
+end
+
+-- Player selection (gamepad D-pad or any key): a cursor over the listed
+-- players. Cast next buff, the group key and the bar macro follow it while
+-- that player is listed, then fall back to the top of the list. Changing it
+-- rewrites secure attributes, so it is refused in combat.
+function X.SelectedEntry(list, n)
+  local guid = X.selectedGuid
+  if not guid then return nil end
+  for i = 1, n do
+    if list[i] and list[i].guid == guid then return list[i], i end
+  end
+  X.selectedGuid = nil
+end
+
+function X.SelectPlayer(step)
+  if not db or not X.CombatSafe() or not X.SecureWriteAllowed() then return false end
+  local n = nEntries
+  if n == 0 then X.selectedGuid = nil; return false end
+  local _, current = X.SelectedEntry(entries, n)
+  local entry = entries[((current or 1) - 1 + step) % n + 1]
+  X.selectedGuid = entry.guid
+  X.SetNextCast(entry)
+  X.SyncCastMacro()
+  if X.RevealSelection then X.RevealSelection(entry) end
+  return true
+end
+
+function BuffRadar_SelectNextPlayer() return X.SelectPlayer(1) end
+function BuffRadar_SelectPreviousPlayer() return X.SelectPlayer(-1) end
+
+X.ext.select = function(rest)
+  rest = rest:lower()
+  if rest == "next" then X.SelectPlayer(1)
+  elseif rest == "prev" or rest == "previous" then X.SelectPlayer(-1)
+  elseif rest == "clear" then
+    X.selectedGuid = nil
+    if QueueRefresh then QueueRefresh() end
+  else
+    Print(L["Usage: /br select next|prev|clear"])
+  end
+  return true
 end
 
 ---------------------------------------------------------------------------
@@ -4794,6 +4861,7 @@ for _, kind in ipairs({ "scan", "prepare", "import", "debuff", "combatDebuff" })
 end
 
 function X.RefreshFault(err)
+  scanDeadline.Clear()
   scanFaults = math_min(1000000, scanFaults + 1)
   scanHorizon, nEntries, X.afterCombatScan, X.fallPending = nil, 0, nil, nil
   X.groupFallback, X.groupFallbackEntry, X.groupFallbackSummary = nil, nil, nil
@@ -4828,8 +4896,8 @@ end
 -- Event bursts (UNIT_AURA storms in raids, nameplates appearing, roster
 -- changes and cooldown updates) collapse into one refresh SOON_DELAY later.
 -- There is no per-frame or periodic player/aura scan. A 1.5 s C_Timer ticker
--- maintains UI state and checks known-buff cooldown readiness; only a readiness
--- change requests a coalesced queue refresh. No cast is initiated by the ticker.
+-- maintains UI state, checks known-buff cooldown readiness and dispatches known
+-- aura/retry deadlines through the same coalescer. It never initiates a cast.
 -- How many players are in my group, me included (0 when solo)?
 local function GroupSize()
   if GetNumGroupMembers then
@@ -4871,6 +4939,62 @@ else
   end
 end
 
+-- After-only clients retain one physical callback even when its deadline
+-- changes. The existing maintenance ticker can dispatch an earlier replacement;
+-- without NewTicker, bounded After waits check only the committed timestamp.
+do
+  local due, pending, timer, generation = nil, false, nil, 0
+  local Arm
+  function scanDeadline.Clear()
+    due, scanDeadline.candidate = nil, nil
+    if timer then
+      generation = generation + 1
+      pcall(timer.Cancel, timer)
+      timer, pending = nil, false
+    end
+  end
+  function scanDeadline.Check()
+    if not due then return end
+    if not X.CombatSafe() or X.macroParked then scanDeadline.Clear(); return end
+    if GetTime() < due then return end
+    due = nil
+    Soon()
+  end
+  Arm = function()
+    if pending or not due then return end
+    local timers = C_Timer
+    local after = timers and timers.After
+    local new = timers and timers.NewTimer
+    if type(after) ~= "function" and type(new) ~= "function" then return end
+    generation = generation + 1
+    local current = generation
+    pending = true
+    local function callback()
+      if current ~= generation then return end
+      timer, pending = nil, false
+      scanDeadline.Check()
+      Arm() -- early callbacks wait for the latest committed boundary
+    end
+    local delay = math_max(0.01, due - GetTime())
+    if type(new) ~= "function" and type(timers.NewTicker) ~= "function" then
+      delay = math_min(delay, UPDATE_INTERVAL)
+    end
+    local ok, handle = pcall(type(new) == "function" and new or after, delay, callback)
+    if ok and (type(handle) == "table" or type(handle) == "userdata")
+        and type(handle.Cancel) == "function" then timer = handle end
+    if not ok then pending = false end -- maintenance tick remains the fallback
+  end
+  function scanDeadline.Commit()
+    if timer then
+      generation = generation + 1
+      pcall(timer.Cancel, timer)
+      timer, pending = nil, false
+    end
+    due, scanDeadline.candidate = scanDeadline.candidate, nil
+    Arm()
+  end
+end
+
 -- A cooldown sweep is display-only work. It reads the watched spellbook and
 -- asks for one coalesced refresh only when a spell's readiness actually flips.
 local function CooldownSweep()
@@ -4898,6 +5022,7 @@ local function CooldownSweep()
 end
 
 local function UITick()
+  scanDeadline.Check()
   if X.lifeCheckPending then
     if X.ReadUnitBool(_G.UnitIsDeadOrGhost, "player") == false then X.UpdatePlayerLife() end
   end
@@ -4995,6 +5120,7 @@ else
     "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_FAILED",
     "UNIT_SPELLCAST_FAILED_QUIET", "UNIT_SPELLCAST_INTERRUPTED", "UI_ERROR_MESSAGE",
     "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "CVAR_UPDATE", "UPDATE_BINDINGS", "UPDATE_MACROS",
+    "GAME_PAD_ACTIVE_CHANGED",
     "PLAYER_LEAVING_WORLD", "PLAYER_LOGOUT",
     "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS",
     "SPELL_DATA_LOAD_RESULT", "UNIT_PORTRAIT_UPDATE", "BAG_UPDATE_DELAYED",
@@ -5132,6 +5258,11 @@ driver:SetScript("OnEvent", function(self, event, arg1, ...)
     if X.InvalidateCastMacro() and db then Soon() end
     return
   elseif event == "UPDATE_BINDINGS" then
+    if X.RefreshConfig then X.RefreshConfig() end
+    return
+  elseif event == "GAME_PAD_ACTIVE_CHANGED" then
+    -- Show controller buttons or keyboard keys for the device in use.
+    X.gamepadActive = arg1 == true
     if X.RefreshConfig then X.RefreshConfig() end
     return
   elseif event == "PARTY_LEADER_CHANGED" then
@@ -5310,6 +5441,7 @@ driver:SetScript("OnEvent", function(self, event, arg1, ...)
     StartTicker()
     Soon()
   elseif event == "PLAYER_REGEN_DISABLED" then
+    scanDeadline.Clear()
     if X.CloseNearbyDiagnostics then X.CloseNearbyDiagnostics() end
     if X.CloseRaidPreparation then X.CloseRaidPreparation() end
     X.auraIds = nil
@@ -5597,12 +5729,56 @@ function X.RecordBarMacroClick()
   X.EndCastClick(nextBtn, "LeftButton", false, "bar macro")
 end
 
+-- Is a controller the device in use? GAME_PAD_ACTIVE_CHANGED decides once
+-- it has fired; before that, the client's gamepad mode does.
+function X.GamepadActive()
+  if X.gamepadActive ~= nil then return X.gamepadActive end
+  local pad = _G.C_GamePad
+  return pad and X.ReadUnitBool(pad.IsEnabled) == true or false
+end
+
+-- Opt-in controller alert when a new player needs your buff: a short low
+-- rumble and a brief light-bar color, at most every 2 seconds, only while a
+-- controller is in use and never in combat. Every C_GamePad call is guarded.
+function X.GamepadAlert()
+  if not db or not db.gamepadAlert or InCombatLockdown() or X.PlayerSuspended()
+      or not X.GamepadActive() then return false end
+  local pad, now = _G.C_GamePad, GetTime()
+  if not pad or (X.gamepadAlertAt and now - X.gamepadAlertAt < 2) then return false end
+  X.gamepadAlertAt = now
+  local later = C_Timer and C_Timer.After
+  if type(later) ~= "function" then return false end
+  if type(pad.SetVibration) == "function" and type(pad.StopVibration) == "function"
+      and pcall(pad.SetVibration, "Low", 0.4) then
+    if not pcall(later, 0.3, function() pcall(pad.StopVibration) end) then pcall(pad.StopVibration) end
+  end
+  if type(pad.SetLedColor) == "function" and type(pad.ClearLedColor) == "function"
+      and type(_G.CreateColor) == "function" then
+    local ok, color = pcall(_G.CreateColor, 0.2, 0.8, 1)
+    if ok and color and pcall(pad.SetLedColor, color) then
+      if not pcall(later, 1, function() pcall(pad.ClearLedColor) end) then pcall(pad.ClearLedColor) end
+    end
+  end
+  return true
+end
+
+-- Bound keys for one binding: controller buttons while a gamepad is active,
+-- keyboard keys otherwise, and whichever kind exists when only one is bound.
+-- Controller keys end in a PAD* name (modifiers may precede it); NUMPAD is not one.
 function KeybindText(binding)
-  local k1, k2 = nil, nil
-  if GetBindingKey then k1, k2 = GetBindingKey(binding or NEXT_BINDING) end
-  if not k1 then return "|cff888888" .. L["not bound"] .. "|r" end
+  local pads, keys = {}, {}
+  if GetBindingKey then
+    for _, k in ipairs({ GetBindingKey(binding or NEXT_BINDING) }) do
+      if type(k) == "string" and k ~= "" then
+        local last = k:match("[^%-]+$") or k
+        if last:sub(1, 3) == "PAD" then pads[#pads + 1] = k else keys[#keys + 1] = k end
+      end
+    end
+  end
+  local list = (X.GamepadActive() and #pads > 0) and pads or (#keys > 0 and keys or pads)
+  if #list == 0 then return "|cff888888" .. L["not bound"] .. "|r" end
   local function nice(k) return (GetBindingText and GetBindingText(k)) or k end
-  return "|cffffd100" .. nice(k1) .. (k2 and (", " .. nice(k2)) or "") .. "|r"
+  return "|cffffd100" .. nice(list[1]) .. (list[2] and (", " .. nice(list[2])) or "") .. "|r"
 end
 
 function OpenKeybinds()

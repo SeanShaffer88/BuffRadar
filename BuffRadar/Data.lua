@@ -9,6 +9,7 @@ ns.X = X
 -- Canonical English UI catalog, translated once before consumers initialize.
 local L = {
   ["  /br actions - browse searchable actions"] = "  /br actions - browse searchable actions",
+  ["Selected player: %s"] = "Selected player: %s",
   ["Actions"] = "Actions",
   ["Settings"] = "Settings",
   ["Inspect"] = "Inspect",
@@ -1564,6 +1565,13 @@ local L = {
   ["Rank caps: %s"] = "Rank caps: %s",
   ["No rank caps set."] = "No rank caps set.",
   ["Usage: /br rank <BUFF_KEY> <1-20|max>   (/br buffs lists keys)"] = "Usage: /br rank <BUFF_KEY> <1-20|max>   (/br buffs lists keys)",
+  ["Select next player"] = "Select next player",
+  ["Select previous player"] = "Select previous player",
+  ["Usage: /br select next|prev|clear"] = "Usage: /br select next|prev|clear",
+  ["Controller: D-pad up/down moves, left/right adjusts, %s selects, %s goes back."] = "Controller: D-pad up/down moves, left/right adjusts, %s selects, %s goes back.",
+  ["Controller alert: %s"] = "Controller alert: %s",
+  ["Controller rumble alert"] = "Controller rumble alert",
+  ["Briefly rumble and light up your controller when a new player needs your buff. Only while you use a controller, never in combat."] = "Briefly rumble and light up your controller when a new player needs your buff. Only while you use a controller, never in combat.",
 }
 setmetatable(L, { __index = function(_, k) return k end })
 do

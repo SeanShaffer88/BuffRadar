@@ -16,7 +16,7 @@ lua.execute(open(stub_path, encoding="utf-8").read())
 audit_tests = lua.execute(Path(__file__).with_name("audit51.lua").read_text(encoding="utf-8"))
 support_tests = lua.execute(Path(__file__).with_name("support51.lua").read_text(encoding="utf-8"))
 audit_tests = lua.eval("function(a,b) return function(...) a(...); b(...) end end")(audit_tests, support_tests)
-for module in ("core-eight51.lua", "views-supplies51.lua", "ui-eight51.lua", "five-core51.lua", "five-ui51.lua"):
+for module in ("core-eight51.lua", "views-supplies51.lua", "ui-eight51.lua", "five-core51.lua", "five-ui51.lua", "audit-deadlines51.lua", "audit-ui51.lua"):
     path = Path(__file__).with_name(module)
     extra = lua.execute(path.read_text(encoding="utf-8"))
     audit_tests = lua.eval("function(a,b) return function(...) a(...); b(...) end end")(audit_tests, extra)
@@ -24,6 +24,15 @@ for module in ("core-eight51.lua", "views-supplies51.lua", "ui-eight51.lua", "fi
 harness = lua.eval(r"""function(sources, withTimer, noTemplates, forever, german, auditTests)
 local chat = {}
 local env = WOWSTUB(chat, withTimer, noTemplates, forever, german)
+-- This fixture drains event callbacks without advancing its clock. Keep known
+-- future deadline timers separate; FeatureClient below supplies a real fake clock.
+if env.C_Timer then
+  env.C_Timer.NewTimer = function(delay, callback)
+    local timer = { delay = delay, callback = callback }
+    function timer:Cancel() self.cancelled = true end
+    return timer
+  end
+end
 local unitIsUnit = env.UnitIsUnit
 env.UnitIsUnit = function(a, b)
   if env.__over.UnitIsUnit then return env.__over.UnitIsUnit(a, b) end
@@ -85,11 +94,12 @@ for key in pairs(env) do initialGlobals[key] = true end
 local addonGlobals = {
   BuffRadarDB = true, BuffRadarAPI = true,
   BuffRadar_ToggleWindow = true, BuffRadar_ToggleSound = true,
-  BuffRadar_OpenActions = true,
+  BuffRadar_OpenActions = true, BuffRadar_SelectNextPlayer = true, BuffRadar_SelectPreviousPlayer = true,
   SLASH_BUFFRADAR1 = true, SLASH_BUFFRADAR2 = true,
   BINDING_HEADER_BUFFRADAR = true, BINDING_CATEGORY_BUFFRADAR = true,
   BINDING_NAME_BUFFRADAR_TOGGLE = true, BINDING_NAME_BUFFRADAR_MUTE = true,
   BINDING_NAME_BUFFRADAR_ACTIONS = true,
+  BINDING_NAME_BUFFRADAR_SELECT_NEXT = true, BINDING_NAME_BUFFRADAR_SELECT_PREV = true,
   ["BINDING_NAME_CLICK BuffRadarNextButton:LeftButton"] = true,
   ["BINDING_NAME_CLICK BuffRadarGroupButton:LeftButton"] = true,
 }
@@ -178,7 +188,7 @@ step("login fallback sanitizes without migrating and later loads replace the liv
   client.BuffRadarDB = replacement
   onEvent(startup, "ADDON_LOADED", "BuffRadar")
   assert(replacement.dbVersion == 9 and not replacement.wizardSeen, "migration edited the input table")
-  assert(X.GetDB() == client.BuffRadarDB and X.GetDB().dbVersion == 26 and X.GetDB().wizardSeen,
+  assert(X.GetDB() == client.BuffRadarDB and X.GetDB().dbVersion == 27 and X.GetDB().wizardSeen,
     "normal load did not migrate and publish detached settings")
   assert(not X.Ignore.Has("BeforeLogin", "BeforeLogin"), "ignore index retained a replaced save")
   X.ApplyGeometry()
@@ -199,7 +209,7 @@ local fire = function(ev, ...)
 end
 step("ADDON_LOADED", function()
   fire("ADDON_LOADED", "BuffRadar")
-  assert(NS.X.GetDB() == env.BuffRadarDB and env.BuffRadarDB.dbVersion == 26
+  assert(NS.X.GetDB() == env.BuffRadarDB and env.BuffRadarDB.dbVersion == 27
     and env.BuffRadarDB.blessingComplement, "live settings or the complement default were not published")
   local pullFrame = NS.X.pullFrame
   if not NS.X.ApiCheck then return end -- not in the Retail TOC
@@ -1911,7 +1921,7 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   assert(d.castMethod == "target", "pre-v3 castMethod not reset: " .. tostring(d.castMethod))
   assert(d.clickReg == "both", "pre-v3 clickReg not reset: " .. tostring(d.clickReg))
   assert(d.includeSelf == true, "pre-v4 includeSelf not forced on")
-  assert(d.dbVersion == 26, "dbVersion not migrated to 26: " .. tostring(d.dbVersion))
+  assert(d.dbVersion == 27, "dbVersion not migrated to 27: " .. tostring(d.dbVersion))
   assert(d.assignmentEnabled == false and next(d.buffAssignments) == nil, "migration activated assignments")
   assert(next(d.blessingPreferences) == nil, "existing character got a blessing override")
   assert(d.wizardSeen == false, "ancient save should still count as a new user for the wizard")
@@ -1941,7 +1951,7 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   env.BuffRadarDB = "junk"
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(type(d) == "table" and d.dbVersion == 26 and d.scale == 1,
+  assert(type(d) == "table" and d.dbVersion == 27 and d.scale == 1,
     "corrupt save not replaced with defaults")
   d.scale = 1
   -- a 1.7.0-era save (dbVersion 9): an existing user — the wizard
@@ -1949,27 +1959,27 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   env.BuffRadarDB = { dbVersion = 9 }
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 26 and d.wizardSeen == true,
+  assert(d.dbVersion == 27 and d.wizardSeen == true,
     "existing user not marked wizard-seen: " .. tostring(d.wizardSeen))
   d.dbVersion, d.assignmentEnabled, d.thornsAnyClassOutdoors = 18, true, nil
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 26 and d.thornsAnyClassOutdoors == false and d.assignmentEnabled,
+  assert(d.dbVersion == 27 and d.thornsAnyClassOutdoors == false and d.assignmentEnabled,
     "v18 settings did not gain an opt-in Thorns default while preserving assignments")
   d.dbVersion, d.autoThemePriority, d.theme = 19, nil, "ui.auto"
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 26 and d.theme == "ui.auto" and d.autoThemePriority == "",
+  assert(d.dbVersion == 27 and d.theme == "ui.auto" and d.autoThemePriority == "",
     "v19 migration changed Auto opt-in or failed to default the priority order")
   d.dbVersion, d.blessingComplement, d.plateRestore = 24, false, nil
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 26 and d.blessingComplement == true and not next(d.plateRestore) and d.assignmentEnabled,
+  assert(d.dbVersion == 27 and d.blessingComplement == true and not next(d.plateRestore) and d.assignmentEnabled,
     "v24 migration did not enable nearby blessing complement or lost existing settings")
   d.blessingComplement = false
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 26 and not d.blessingComplement, "a current-version opt-out did not persist")
+  assert(d.dbVersion == 27 and not d.blessingComplement, "a current-version opt-out did not persist")
   d.blessingComplement = true
   d.plateRestore = { nameplateShowFriends = false, nameplateShowAll = true,
     [NS.X.friendlyPlateNamesCVar] = "0", nameplateShowEnemies = false }
@@ -5590,6 +5600,131 @@ step("visible assignment preview refreshes roster and roles without retargeting 
   assert(ok, err)
 end)
 
+step("gamepad: opt-in rumble and light alert for a newly listed player", function()
+  local X, O, db, slash = NS.X, env.__over, env.BuffRadarDB, env.SlashCmdList.BUFFRADAR
+  local oldPad, oldColor, oldActive, oldAlert = env.C_GamePad, env.CreateColor, X.gamepadActive, db.gamepadAlert
+  local oldSelf, oldSort, oldSound = db.includeSelf, db.sortMode, db.playSound
+  local calls = {}
+  local cleanup = twoTanks()
+  local ok, err = pcall(function()
+    env.C_GamePad = {
+      IsEnabled = function() return true end,
+      SetVibration = function(kind, intensity) calls[#calls + 1] = "vibrate " .. kind .. " " .. intensity end,
+      StopVibration = function() calls[#calls + 1] = "stop" end,
+      SetLedColor = function(c) calls[#calls + 1] = "led " .. c.r .. "," .. c.g .. "," .. c.b end,
+      ClearLedColor = function() calls[#calls + 1] = "clear" end,
+    }
+    env.CreateColor = function(r, g, b) return { r = r, g = g, b = b } end
+    X.gamepadActive = true
+    assert(db.gamepadAlert == false, "the controller alert is not off by default")
+    assert(X.GamepadAlert() == false and #calls == 0, "the controller alert ran while off")
+
+    slash("rumble on")
+    assert(db.gamepadAlert == true, "/br rumble on did not enable the controller alert")
+    X.gamepadAlertAt = nil
+    assert(X.GamepadAlert() == true, "an enabled controller alert did not run")
+    local text = table.concat(calls, "|")
+    assert(text:find("vibrate Low", 1, true) and text:find("led ", 1, true), "the alert did not rumble and light up: " .. text)
+    runQueued()
+    text = table.concat(calls, "|")
+    if env.__timers then
+      assert(text:find("stop", 1, true) and text:find("clear", 1, true), "the alert did not stop rumbling and restore the light")
+    end
+    calls = {}
+    assert(X.GamepadAlert() == false and #calls == 0, "the alert repeated within two seconds")
+
+    X.gamepadAlertAt = nil
+    X.gamepadActive = false
+    assert(X.GamepadAlert() == false, "the alert ran while the keyboard was in use")
+    X.gamepadActive = true
+    env.__combat = true
+    fire("PLAYER_REGEN_DISABLED")
+    assert(X.GamepadAlert() == false, "the alert ran in combat")
+    env.__combat = false
+    fire("PLAYER_REGEN_ENABLED")
+
+    -- A player who newly needs a buff triggers it, like the sound and visual alert.
+    db.includeSelf, db.sortMode, db.playSound = false, "name", false
+    O.Aura = function(u) if u == "player" then return { expirationTime = env.GetTime() + 3600 } end end
+    env.IsSpellInRange = function() return 1 end
+    local exists, hide = O.UnitExists, true
+    O.UnitExists = function(u) if u == "nameplate2" and hide then return false end return exists(u) end
+    refresh()
+    local fired = 0
+    local real, oldGetTime, later = X.GamepadAlert, O.GetTime, env.GetTime() + 30
+    X.GamepadAlert = function() fired = fired + 1; return true end
+    -- Past the 10-second window in which a player who just left does not re-alert.
+    O.GetTime = function() return later end
+    hide = false
+    refresh()
+    O.GetTime = oldGetTime
+    X.GamepadAlert = real
+    assert(fired == 1, "a newly listed player did not trigger the controller alert")
+
+    local patch = assert(X.ParseProfile(assert(X.ProfileSnapshot())), "profile did not parse")
+    assert(patch.gamepadAlert == true, "profiles did not carry the controller alert")
+    slash("rumble off")
+    assert(db.gamepadAlert == false, "/br rumble off did not disable the controller alert")
+  end)
+  env.C_GamePad, env.CreateColor, X.gamepadActive, db.gamepadAlert = oldPad, oldColor, oldActive, oldAlert
+  db.includeSelf, db.sortMode, db.playSound = oldSelf, oldSort, oldSound
+  env.__combat = false
+  X.gamepadAlertAt = nil
+  cleanup()
+  env.IsSpellInRange = nil
+  refresh()
+  assert(ok, err)
+end)
+step("gamepad: the D-pad and face buttons drive settings navigation", function()
+  local X, cfg = NS.X, env.BuffRadarConfig
+  local input = cfg.navInput
+  local oldActive, oldEnable = X.gamepadActive, input.EnableGamePadButton
+  local padEnabled
+  local ok, err = pcall(function()
+    input.EnableGamePadButton = function(_, on) padEnabled = on end
+    local function focused(widget) return cfg.navOutline.shown and cfg.navOutline.points[1][2] == widget end
+    local function press(key) input.scripts.OnGamePadButtonDown(input, key) end
+    assert(input.scripts.OnGamePadButtonDown, "settings navigation has no controller handler")
+
+    -- Keyboard in use: opening settings does not take focus.
+    cfg:Hide()
+    X.gamepadActive = false
+    cfg.tabBtns.look:Click()
+    cfg:Show()
+    assert(not input:HasFocus() and not padEnabled, "settings navigation started without a controller")
+    cfg:Hide()
+
+    -- Controller in use: navigation starts on open and the D-pad drives it.
+    X.gamepadActive = true
+    local n = #chat
+    cfg:Show()
+    assert(input:HasFocus() and padEnabled == true and focused(cfg.tabBtns.look),
+      "opening settings with a controller did not start navigation on the first tab")
+    assert(chatSince(n, "PAD1") and chatSince(n, "PAD2"), "controller navigation did not name its buttons")
+    press("PADDDOWN")
+    assert(focused(cfg.tabBtns.alerts), "D-pad down did not move to the next control")
+    press("PAD1")
+    assert(cfg.curTab == "alerts", "A did not select")
+    press("PADDUP")
+    press("PAD1")
+    assert(cfg.curTab == "look" and focused(cfg.tabBtns.look), "D-pad up did not move back")
+    local slider, alpha = cfg.slider, cfg.slider:GetValue()
+    for _ = 1, 80 do
+      if focused(slider) then break end
+      press("PADDDOWN")
+    end
+    assert(focused(slider), "D-pad down never reached the opacity slider")
+    press(alpha == 100 and "PADDLEFT" or "PADDRIGHT")
+    assert(slider:GetValue() ~= alpha, "D-pad left/right did not adjust a slider")
+    slider:SetValue(alpha)
+    press("PAD2")
+    assert(not input:HasFocus() and padEnabled == false, "B did not leave navigation and release the controller")
+  end)
+  input.EnableGamePadButton = oldEnable
+  X.gamepadActive = oldActive
+  cfg:Hide()
+  assert(ok, err)
+end)
 step("keyboard settings navigation changes tabs, checkboxes, sliders, and choices", function()
   local cfg = env.BuffRadarConfig
   cfg.tabBtns.look:Click()
@@ -6242,6 +6377,148 @@ step("two-column layout splits a long list (1.9.0)", function()
   env.IsSpellInRange = nil
 end)
 
+-- Gamepad support: a D-pad (or any key) moves a selection through the list,
+-- and Cast next buff, the group key and the bar macro follow the selection.
+step("gamepad: select next/previous player steers Cast next buff and the bar macro", function()
+  local cleanup = twoTanks()
+  local X, O, db, slash = NS.X, env.__over, env.BuffRadarDB, env.SlashCmdList.BUFFRADAR
+  local oldSelf, oldSort, oldMode = db.includeSelf, db.sortMode, db.castMethod
+  local index = env.GetMacroIndexByName("BuffRadar")
+  local savedMacro = index > 0 and env.__macros[index]
+  local hidePlate2 = false
+  local ok, err = pcall(function()
+    db.includeSelf, db.sortMode, db.castMethod = false, "name", "target"
+    -- Self buffs are covered, so only the two nearby players are listed.
+    O.Aura = function(u) if u == "player" then return { expirationTime = env.GetTime() + 3600 } end end
+    local exists = O.UnitExists
+    O.UnitExists = function(u) if u == "nameplate2" and hidePlate2 then return false end return exists(u) end
+    env.IsSpellInRange = function() return 1 end
+    X.selectedGuid = nil
+    refresh()
+    local nextButton = env.BuffRadarNextButton
+    local function target() return nextButton.entry and nextButton.entry.unit end
+    local function selected(unit)
+      local row = shownRows()[unit]
+      return row and row.row.selection and row.row.selection:IsShown()
+    end
+    local units = {}
+    for u in pairs(shownRows()) do units[#units + 1] = u end
+    table.sort(units)
+    assert(target() == "nameplate1" and not selected("nameplate1"), "unselected list did not start at the top: target="
+      .. tostring(target()) .. " rows=" .. table.concat(units, ","))
+    if index > 0 then env.__macros[index] = nil end
+    fire("UPDATE_MACROS")
+    slash("macro")
+    index = env.GetMacroIndexByName("BuffRadar")
+
+    assert(X.SelectPlayer(1) and target() == "nameplate2", "select next did not move Cast next buff")
+    assert(selected("nameplate2") and not selected("nameplate1"), "the selected row is not highlighted")
+    assert(env.GetMacroBody(index):find("/targetexact Tank2", 1, true), "the bar macro did not follow the selection")
+    assert(X.SelectPlayer(1) and target() == "nameplate1", "select next did not wrap to the top")
+    assert(X.SelectPlayer(-1) and target() == "nameplate2", "select previous did not wrap to the bottom")
+    refresh()
+    assert(target() == "nameplate2", "a refresh dropped a valid selection")
+
+    slash("select clear")
+    refresh()
+    assert(target() == "nameplate1" and X.selectedGuid == nil, "/br select clear did not return to the top")
+    slash("select next")
+    assert(target() == "nameplate2", "/br select next did not select")
+    slash("select prev")
+    assert(target() == "nameplate1", "/br select prev did not select")
+    slash("select next")
+
+    env.__combat = true
+    fire("PLAYER_REGEN_DISABLED")
+    assert(X.SelectPlayer(1) == false, "selection changed secure attributes in combat")
+    env.__combat = false
+    fire("PLAYER_REGEN_ENABLED")
+    refresh()
+    assert(target() == "nameplate2", "combat lost the selection")
+
+    hidePlate2 = true
+    refresh()
+    assert(target() == "nameplate1" and X.selectedGuid == nil, "a vanished selection kept Cast next buff on nobody")
+
+    assert(type(env.BuffRadar_SelectNextPlayer) == "function" and type(env.BuffRadar_SelectPreviousPlayer) == "function"
+      and env.BINDING_NAME_BUFFRADAR_SELECT_NEXT and env.BINDING_NAME_BUFFRADAR_SELECT_PREV,
+      "select bindings are not registered")
+    hidePlate2 = false
+    refresh()
+    env.BuffRadar_SelectNextPlayer()
+    assert(target() == "nameplate2", "the select-next binding did nothing")
+    env.BuffRadar_SelectPreviousPlayer()
+    assert(target() == "nameplate1", "the select-previous binding did nothing")
+  end)
+  X.selectedGuid = nil
+  env.__combat = false
+  db.includeSelf, db.sortMode, db.castMethod = oldSelf, oldSort, oldMode
+  if index > 0 then env.__macros[index] = nil end
+  fire("UPDATE_MACROS")
+  X.SyncCastMacro(true)
+  if savedMacro then env.CreateMacro(savedMacro.name, savedMacro.icon, savedMacro.body); fire("UPDATE_MACROS") end
+  cleanup()
+  env.IsSpellInRange = nil
+  X.ResetCastTracking()
+  refresh()
+  assert(ok, err)
+end)
+step("gamepad: key names follow the active device and the target row shows its prompt", function()
+  local X, O, db = NS.X, env.__over, env.BuffRadarDB
+  local KeybindText = X.Core.KeybindText
+  local oldKey, oldText, oldPad, oldActive = env.GetBindingKey, env.GetBindingText, env.C_GamePad, X.gamepadActive
+  local cleanup = twoTanks()
+  local oldSelf, oldSort = db.includeSelf, db.sortMode
+  local lines = {}
+  local oldAdd = env.GameTooltip.AddLine
+  local keys = {}
+  local ok, err = pcall(function()
+    env.GetBindingKey = function(b) return unpack(keys[b] or {}) end
+    env.GetBindingText = function(k) return "<" .. k .. ">" end
+    env.C_GamePad = { IsEnabled = function() return false end }
+    X.gamepadActive = nil
+    local NEXT = "CLICK BuffRadarNextButton:LeftButton"
+    keys[NEXT] = { "F", "NUMPAD1", "PAD1", "PADLSHOULDER-PAD2" }
+    assert(KeybindText(NEXT):find("<F>, <NUMPAD1>", 1, true) and not KeybindText(NEXT):find("<PAD1>", 1, true),
+      "keyboard mode showed controller buttons or treated NUMPAD as a controller")
+    fire("GAME_PAD_ACTIVE_CHANGED", true)
+    assert(KeybindText(NEXT):find("<PAD1>, <PADLSHOULDER-PAD2>", 1, true) and not KeybindText(NEXT):find("<F>", 1, true),
+      "an active gamepad did not switch to controller buttons")
+    keys[NEXT] = { "F" }
+    assert(KeybindText(NEXT):find("<F>", 1, true), "a keyboard-only binding vanished in controller mode")
+    fire("GAME_PAD_ACTIVE_CHANGED", false)
+    keys[NEXT] = { "PAD3" }
+    assert(KeybindText(NEXT):find("<PAD3>", 1, true), "a controller-only binding vanished in keyboard mode")
+    keys[NEXT] = {}
+    assert(KeybindText(NEXT):find(X.L["not bound"], 1, true), "an unbound action lost its label")
+    X.gamepadActive = nil
+    env.C_GamePad = { IsEnabled = function() return true end }
+    keys[NEXT] = { "F", "PAD1" }
+    assert(KeybindText(NEXT):find("<PAD1>", 1, true), "gamepad mode at login did not prefer controller buttons")
+
+    -- The row Cast next buff will hit carries the prompt in its tooltip.
+    db.includeSelf, db.sortMode = false, "name"
+    O.Aura = function(u) if u == "player" then return { expirationTime = env.GetTime() + 3600 } end end
+    env.IsSpellInRange = function() return 1 end
+    refresh()
+    env.GameTooltip.AddLine = function(_, text) lines[#lines + 1] = tostring(text) end
+    local function tooltipOf(unit)
+      lines = {}
+      local row = shownRows()[unit].row
+      row.scripts.OnEnter(row)
+      return table.concat(lines, "\n")
+    end
+    assert(tooltipOf("nameplate1"):find("<PAD1>", 1, true), "the targeted row did not show the controller prompt")
+    assert(not tooltipOf("nameplate2"):find("<PAD1>", 1, true), "a row that is not targeted showed the prompt")
+  end)
+  env.GameTooltip.AddLine = oldAdd
+  env.GetBindingKey, env.GetBindingText, env.C_GamePad, X.gamepadActive = oldKey, oldText, oldPad, oldActive
+  db.includeSelf, db.sortMode = oldSelf, oldSort
+  cleanup()
+  env.IsSpellInRange = nil
+  refresh()
+  assert(ok, err)
+end)
 step("scrolling virtualizes secure rows without moving the cast queue", function()
   local X, db, O = NS.X, env.BuffRadarDB, env.__over
   local saved, savedOverrides = {}, {}
@@ -8373,7 +8650,7 @@ step("/br selftest prints a paste-able block (1.4.0)", function()
   local n = #chat
   env.SlashCmdList.BUFFRADAR("selftest")
   assert(chatSince(n,NS.X.L["BuffRadar self-test -- paste this whole block into a bug report:"]), "no self-test header")
-  assert(chatSince(n, "dbVersion 26"), "self-test missing dbVersion")
+  assert(chatSince(n, "dbVersion 27"), "self-test missing dbVersion")
   assert(chatTemplate(n,"  sync %s · requests %s · role filter %s · profiles %d · idle fade %s"), "self-test missing the 1.5.0 state line")
   assert(chatTemplate(n,"  pill %s · queue tag %s · consumables %s · custom spells %d · buddy split %s · uptime %s"), "self-test missing the 1.6.0 state line")
   assert(chatTemplate(n,"  readypost %s · pinned %s · weapon watch %s · entry reminder %s · throttle %s · covering %d · history %d"), "self-test missing the 1.7.0 state line")
@@ -9121,10 +9398,10 @@ do
 
   step("v23 migration keeps Simple and Performance Mode defaults explicit", function()
     local migrated = FeatureClient({ dbVersion = 23, simpleMode = true, performanceMode = true })
-    assert(migrated.db.dbVersion == 26 and migrated.db.simpleMode and migrated.db.performanceMode,
+    assert(migrated.db.dbVersion == 27 and migrated.db.simpleMode and migrated.db.performanceMode,
       "v23 mode preferences were not preserved")
     local defaults = FeatureClient({ dbVersion = 23 })
-    assert(defaults.db.dbVersion == 26 and defaults.db.simpleMode == false
+    assert(defaults.db.dbVersion == 27 and defaults.db.simpleMode == false
       and defaults.db.performanceMode == false, "v23 did not receive safe mode defaults")
   end)
 
@@ -9135,7 +9412,7 @@ do
         { spellID = 700, unit = "focus", encounterID = 99 }, { spellID = 701, unit = "target", encounterID = 0 },
         { spellID = math.huge, unit = "player", encounterID = 0 } } })
     local db, X = f.db, f.X
-    assert(db.dbVersion == 26 and db.forecastSeconds == 300 and not db.smartPriority
+    assert(db.dbVersion == 27 and db.forecastSeconds == 300 and not db.smartPriority
       and db.readinessAura == 0 and db.statusMinimap, "new scalar defaults or validation were wrong")
     assert(db.instancePriority[12] == "FORTITUDE" and not db.instancePriority[0] and not db.instancePriority[11]
       and #db.debuffRules == 1 and db.debuffRules[1].encounterID == 21, "invalid or duplicate rule survived sanitation")
@@ -9497,6 +9774,9 @@ step("combat exit resets the throttled cooldown sweep without writing a global",
   if not (env.__ticker and env.__forever) then return end
   local X, db = NS.X, env.BuffRadarDB
   local oldThrottle, oldSweep = db.scanThrottle, X.Intel.SweepTicks
+  -- This shared fixture also exercises death; establish this test's live state.
+  fire("PLAYER_ALIVE")
+  runQueued()
   local sweeps = 0
   local ok, err = pcall(function()
     db.scanThrottle = true

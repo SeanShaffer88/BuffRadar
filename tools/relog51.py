@@ -269,7 +269,7 @@ def main():
     args=parser.parse_args()
     bindings={node.attrib["name"]: (node.text or "").strip()
               for node in ET.parse(args.addon.parent/"Bindings.xml").getroot()}
-    check(set(bindings)=={"CLICK BuffRadarNextButton:LeftButton", "CLICK BuffRadarGroupButton:LeftButton", "BUFFRADAR_TOGGLE", "BUFFRADAR_MUTE", "BUFFRADAR_ACTIONS"}, "expected all five XML binding identities")
+    check(set(bindings)=={"CLICK BuffRadarNextButton:LeftButton", "CLICK BuffRadarGroupButton:LeftButton", "BUFFRADAR_TOGGLE", "BUFFRADAR_MUTE", "BUFFRADAR_ACTIONS", "BUFFRADAR_SELECT_NEXT", "BUFFRADAR_SELECT_PREV"}, "expected all seven XML binding identities")
     run(args.stub.read_text(encoding="utf-8-sig"), sources_for(args.addon), bindings)
 
 

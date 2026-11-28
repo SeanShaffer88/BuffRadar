@@ -2,6 +2,40 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## 1.22.0 Deadline and Keyboard Fixes
+
+These live scenarios are not covered by an offline pass:
+
+- In a quiet group, let a known timed buff cross its forecast and rebuff
+  thresholds without changing targets or casting. Confirm the forecast and
+  queue update. Repeat solo, with a per-buff threshold and a long-duration
+  equivalent buff. Enter combat or die before the deadline: no cast may arm
+  until the normal safe recovery.
+- Open Coverage Matrix with a short roster. Tab and Shift-Tab must skip empty
+  rows. Remove the focused player and press Enter: it must act on a current,
+  visible control. Try paging while focused too.
+- Open Self Buff Status, enter and leave combat, then use Tab and Escape.
+  Repeat after death and resurrection; the strip must regain keyboard access.
+- In By Buff view, select another player with the controller or `/br select`.
+  Confirm the selected-player line follows the next cast and clears when the
+  player leaves. Repeat with the normal preview and counter off, title hidden,
+  and a narrow window. Aggregate row clicks must keep their existing targets.
+
+## Controller support
+
+- Bind **Select next player** and **Select previous player** to two D-pad
+  directions. With three or more players listed, press them and check that the
+  highlight moves and wraps, and that **Cast next buff** and the action-bar
+  macro buff the highlighted player. Enter combat and check the selection
+  can't change. Check the highlight returns to the top when that player leaves.
+- Switch between keyboard and controller and check the settings key lines and
+  the targeted row's tooltip show the device you're using.
+- With a controller in use, open settings and drive it with the D-pad and face
+  buttons; check the help line names your controller's buttons.
+- Turn on **Controller rumble alert** (`/br rumble on`) and check a new player
+  appearing gives a short rumble and light flash, and none in combat. Record
+  the controller model; the rumble type name is not documented by the game.
+
 ## 1.21.0 Rank caps
 
 - On a character with two or more ranks of a buff, run
