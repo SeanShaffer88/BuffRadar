@@ -261,7 +261,7 @@ local function DiagnosticWord(value)
 end
 local diagnosticLabels = {
   none="None", unknown="Unknown", party="Party", raid="Raid", pvp="Battleground", arena="Arena",
-  dead="Dead", combat="In combat", no_buffs="No cached buffs detected", city="Paused in a major city.",
+  dead="Dead", combat="In combat", no_buffs="No cached buffs detected", city="Paused in a major city.", town="Paused in a town.",
   battleground="Paused in a battleground.", taxi="Paused on a flight path.", low_mana="Low mana -- buffing paused.",
   off="Off", group="Group", self="Self", explicit="Explicit assignment", eligible="Nearby players",
   mine="Your blessing", other="Another Paladin", absent="Missing", preferred_kept="Preferred blessing retained",

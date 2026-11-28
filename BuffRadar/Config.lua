@@ -4221,25 +4221,40 @@ local function BuildConfig()
     function(v) db.groupOnly = v; Refresh() end)
   cfg.groupCheck:SetPoint("TOPLEFT", 10, -30)
 
+  local function PauseChoice(widget,key)
+    local ok=not InCombatLockdown() and not X.PlayerSuspended()
+      and X.SetPreference(key,widget:GetChecked() and true or false,"ui")
+    if not ok then Print(L["Pause setting could not be changed."]) end
+    widget:Update()
+    if ok then RefreshConfig() end
+  end
   cfg.cityCheck = MakeCheck(beh, L["Pause scanning in major cities"],
-    function() return db.pauseInCities end,
-    function(v) db.pauseInCities = v; Refresh() end)
+    function() return db.pauseInCities end, function() end)
   cfg.cityCheck:SetPoint("TOPLEFT", 10, -56)
+  cfg.cityCheck:SetScript("OnClick",function(self) PauseChoice(self,"pauseInCities") end)
+  WrapCheckLabel(cfg.cityCheck)
+  cfg.townCheck = MakeCheck(beh,L["Pause in towns"],
+    function() return db.pauseInTowns end,function() end)
+  cfg.townCheck:SetPoint("TOPLEFT",10,-88)
+  cfg.townCheck:SetScript("OnClick",function(self) PauseChoice(self,"pauseInTowns") end)
+  WrapCheckLabel(cfg.townCheck)
+  X.CfgAlias(cfg.cityCheck,{"city","capital","/br cities"})
+  X.CfgAlias(cfg.townCheck,{"town","settlement","Razor Hill","Booty Bay","/br towns"})
 
   cfg.bgCheck = MakeCheck(beh, L["Pause in battlegrounds and arenas"],
     function() return db.pauseInBG end,
     function(v) db.pauseInBG = v; Refresh() end)
-  cfg.bgCheck:SetPoint("TOPLEFT", 10, -82)
+  cfg.bgCheck:SetPoint("TOPLEFT", 10, -120)
 
   cfg.taxiCheck = MakeCheck(beh, L["Pause on flight paths"],
     function() return db.pauseTaxi end,
     function(v) db.pauseTaxi = v; Refresh() end)
-  cfg.taxiCheck:SetPoint("TOPLEFT", 10, -108)
+  cfg.taxiCheck:SetPoint("TOPLEFT", 10, -152)
 
   cfg.consCheck = MakeCheck(beh, L["Track flasks, food and runes (coverage line)"],
     function() return db.consumables end,
     function(v) db.consumables = v; Refresh() end)
-  cfg.consCheck:SetPoint("TOPLEFT", 10, -134)
+  cfg.consCheck:SetPoint("TOPLEFT", 10, -184)
   WrapCheckLabel(cfg.consCheck)
 
   section(beh, L["Casting & order"], 302, -6)
@@ -4350,48 +4365,48 @@ local function BuildConfig()
   cfg.throttleCheck = MakeCheck(beh, L["Adaptive scan throttle"],
     function() return db.scanThrottle end,
     function(v) X.SetPreference("scanThrottle", v); RefreshConfig() end)
-  cfg.throttleCheck:SetPoint("TOPLEFT", 10, -215)
+  cfg.throttleCheck:SetPoint("TOPLEFT", 10, -230)
   cfg.fastAuraCheck = MakeCheck(beh, L["Skip rescans for aura changes that touch no watched buff"],
     function() return db.fastAura end,
     function(v) db.fastAura = v end)
-  cfg.fastAuraCheck:SetPoint("TOPLEFT", 10, -240)
+  cfg.fastAuraCheck:SetPoint("TOPLEFT", 10, -256)
   WrapCheckLabel(cfg.fastAuraCheck)
   cfg.pullFlashCheck = MakeCheck(beh, L["Flash when a pull timer starts"],
     function() return db.pullFlash end,
     function(v) X.SetPreference("pullFlash", v) end)
-  cfg.pullFlashCheck:SetPoint("TOPLEFT", 10, -270)
+  cfg.pullFlashCheck:SetPoint("TOPLEFT", 10, -286)
 
-  section(beh, L["More watches"], 10, -298)
+  section(beh, L["More watches"], 10, -316)
 
   cfg.petsCheck = MakeCheck(beh, L["Watch group pets"],
     function() return db.pets end,
     function(v) db.pets = v; Refresh() end)
-  cfg.petsCheck:SetPoint("TOPLEFT", 10, -322)
+  cfg.petsCheck:SetPoint("TOPLEFT", 10, -340)
 
   cfg.auraCheck = MakeCheck(beh, L["Watch my aura or aspect"],
     function() return db.auraWatch end,
     function(v) db.auraWatch = v; pcall(BuildBuffList); Refresh() end)
-  cfg.auraCheck:SetPoint("TOPLEFT", 10, -348)
+  cfg.auraCheck:SetPoint("TOPLEFT", 10, -366)
 
   cfg.worldCheck = MakeCheck(beh, L["Watch my world buffs"],
     function() return db.worldWatch end,
     function(v) db.worldWatch = v; Refresh() end)
-  cfg.worldCheck:SetPoint("TOPLEFT", 10, -374)
+  cfg.worldCheck:SetPoint("TOPLEFT", 10, -392)
 
   cfg.drinkCheck = MakeCheck(beh, L["Mark healers who are drinking"],
     function() return db.drinkWatch end,
     function(v) db.drinkWatch = v; Refresh() end)
-  cfg.drinkCheck:SetPoint("TOPLEFT", 10, -400)
+  cfg.drinkCheck:SetPoint("TOPLEFT", 10, -418)
 
   cfg.deathCheck = MakeCheck(beh, L["Print a recap when I die"],
     function() return db.deathRecap end,
     function(v) db.deathRecap = v end)
-  cfg.deathCheck:SetPoint("TOPLEFT", 10, -426)
+  cfg.deathCheck:SetPoint("TOPLEFT", 10, -444)
 
   cfg.wipeCheck = MakeCheck(beh, L["Print a report after a wipe"],
     function() return db.wipeReport end,
     function(v) db.wipeReport = v end)
-  cfg.wipeCheck:SetPoint("TOPLEFT", 10, -452)
+  cfg.wipeCheck:SetPoint("TOPLEFT", 10, -470)
 
   if not CLASSIC_FEATURES then
     -- Aura, world-buff and drinking watches are Forever-only concepts.
@@ -4400,11 +4415,6 @@ local function BuildConfig()
     cfg.drinkCheck:Hide()
   end
 
-  local behHint = beh:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  behHint:SetPoint("TOPLEFT", cfg.consCheck, "BOTTOMLEFT", 4, -8)
-  behHint:SetWidth(270)
-  behHint:SetJustifyH("LEFT")
-  behHint:SetText(L["Right-click any name in the BuffRadar window to ignore that player; manage the list on the Ignore & Stats tab."])
 
   ------------------------------------------------------------------
   -- Tab: Ignore & Stats
@@ -4588,7 +4598,17 @@ local function BuildConfig()
   Tip(setKey, L["Set keybind"], L["Open the BuffRadar section of the game's key bindings."])
   Tip(makeMacro, L["Create macro"], L["Puts a BuffRadar macro on your cursor. Drop it on an action bar; pressing it casts the next buff."])
   -- Behavior
-  Tip(cfg.groupCheck, L["Only show in a party or raid"], L["Hide the window while you're solo. The Cast next buff key still works."])
+  Tip(cfg.groupCheck, L["Only show in a party or raid"], L["Hide the window while you're solo. The Cast next buff key still works."] .. "\n" .. L["Right-click any name in the BuffRadar window to ignore that player; manage the list on the Ignore & Stats tab."])
+  Tip(cfg.townCheck,L["Pause in towns"],function()
+    local help=L["Pauses only in supported settlements, including Razor Hill and Booty Bay. Unknown locations and arbitrary inns are not treated as towns."]
+    local location=X.LocationContext and X.LocationContext()
+    if location then
+      local kinds={city=L["Major City"],town=L["Town"],other=L["Outside Supported Settlements"],unknown=L["Unknown"],instance=L["Instance"]}
+      local name=location.subzone and location.subzone~="" and location.subzone or location.zone or L["Unknown"]
+      help=help.."\n"..string.format(L["Current Location: %s — %s"],name,kinds[location.kind] or L["Unknown"])
+    end
+    return help
+  end)
   Tip(cfg.cityCheck, L["Pause in major cities"], L["No scanning in capital cities, where crowds would fill the list. /br debug shows whether your zone counts as a city."])
   Tip(cfg.bgCheck, L["Pause in battlegrounds and arenas"], L["No scanning in PvP instances."])
   Tip(cfg.taxiCheck, L["Pause on flight paths"], L["While you're on a flight path you can't cast anyway, so the list pauses (like the city pause) instead of showing buffs you can't hand out. Same as /br taxi."])
@@ -4949,6 +4969,7 @@ RefreshConfig = function()
   cfg.keyText2:SetText(L["Show / hide window"] .. ": " .. KeybindText("BUFFRADAR_TOGGLE") .. "    " .. L["Mute / unmute sound"] .. ": " .. KeybindText("BUFFRADAR_MUTE"))
   cfg.groupCheck:Update()
   cfg.cityCheck:Update()
+  if cfg.townCheck then cfg.townCheck:Update() end
   cfg.bgCheck:Update()
   if cfg.taxiCheck then cfg.taxiCheck:Update() end
   cfg.groupCastCheck:Update()

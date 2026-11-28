@@ -347,8 +347,12 @@ local function HandleSlash(msg)
     db.groupOnly = not db.groupOnly
     Print(string.format(L["Show only in a party or raid %s"], OnOff(db.groupOnly)))
   elseif cmd == "cities" then
-    db.pauseInCities = not db.pauseInCities
+    if not X.CombatSafe() or X.combatLatch or not X.SetPreference("pauseInCities", not db.pauseInCities, "slash") then
+      Print(L["Pause setting could not be changed."]); return
+    end
     Print(string.format(L["Pause in major cities %s"], OnOff(db.pauseInCities)))
+    if X.RefreshConfig then X.RefreshConfig() end
+    return
   elseif cmd == "sync" then
     X.SetPreference("sync", not db.sync)
     Print(string.format(L["BuffRadar cast sync %s"], OnOff(db.sync)))
@@ -507,6 +511,9 @@ local function HandleSlash(msg)
     local isCity, mapID, zone = InMajorCity()
     Print(string.format(L["zone: %s (map %s), major city: %s, in group: %s"], tostring(zone),
       tostring(mapID), tostring(isCity), tostring(InGroup())))
+    local location = X.LocationContext()
+    Print(string.format(L["Location: %s · Kind: %s · Evidence: %s"], location.subzone or location.zone or L["Unknown"],
+      location.kind, location.evidence))
     local platesOn = FriendlyPlatesOn()
     Print(string.format(L["friendly nameplates: %s, nameplate units seen: %d (%d players)"],
       platesOn == nil and "unknown" or (platesOn and "on" or "off"),
@@ -1570,7 +1577,7 @@ end
 
 X.OnOff = OnOff
 SlashCmdList.BUFFRADAR = function(msg)
-  local ordinary={self=true,group=true,cities=true,pvp=true,autohide=true,scale=true,width=true,
+  local ordinary={self=true,group=true,pvp=true,autohide=true,scale=true,width=true,
     mode=true,rebuff=true,sort=true,sound=true,strip=true,compact=true,text=true,fade=true,
     rowgap=true,iconsize=true,tooltip=true,bars=true,markers=true,toggle=true,theme=true}
   local cmd=(msg or ""):match("^%s*(%S+)") or ""

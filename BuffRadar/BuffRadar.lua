@@ -211,31 +211,96 @@ local CITY_NAMES = {
   ["Dornogal"]=true,
 }
 
--- returns isCity, mapID, zoneName (the last two for /br debug)
-local function InMajorCity()
-  local mapID, zone
-  if C_Map and C_Map.GetBestMapForUnit then
-    local ok, id = pcall(C_Map.GetBestMapForUnit, "player")
-    if ok and type(id) == "number" then mapID = id end
+-- Fixed AreaTable facts reviewed against AzerothCore's 3.3.5a reference:
+-- https://github.com/azerothcore/wiki/blob/master/docs/cn/areatable.md
+-- These are area-name lookup IDs, never UiMap IDs or proof of Forever boundaries.
+-- Razor Hill Barracks is explicit; separate Booty Bay inn interiors remain unverified.
+local InMajorCity
+do
+  local settlements = {
+    {35,"Booty Bay"}, {362,"Razor Hill"}, {2337,"Razor Hill Barracks"},
+    {87,"Goldshire"}, {42,"Darkshire"}, {69,"Lakeshire"}, {108,"Sentinel Hill"},
+    {131,"Kharanos"}, {144,"Thelsamar"}, {150,"Menethil Harbor"}, {159,"Brill"},
+    {186,"Dolanaar"}, {271,"Southshore"}, {272,"Tarren Mill"}, {367,"Sen'jin Village"},
+    {378,"Camp Taurajo"}, {380,"The Crossroads"}, {392,"Ratchet"}, {415,"Astranaar"},
+    {442,"Auberdine"}, {976,"Gadgetzan"}, {2255,"Everlook"},
+  }
+  local capitals = { {1519,"Stormwind City"}, {1637,"Orgrimmar"}, {1638,"Thunder Bluff"},
+    {1537,"Ironforge"}, {1657,"Darnassus"}, {1497,"Undercity"} }
+  local aliases, aliasLookup, aliasLocale
+  local function Text(api, ...)
+    if type(api) ~= "function" then return nil end
+    local ok, value = pcall(api, ...)
+    if ok and X.Readable(value) and type(value) == "string" and #value <= 128 then return value end
   end
-  if GetRealZoneText then
-    local ok, z = pcall(GetRealZoneText)
-    if ok and type(z) == "string" then zone = z end
+  local function ID(value)
+    if X.Readable(value) and type(value) == "number" and value > 0
+        and value < 10000000 and value == math_floor(value) then return value end
   end
-  if zone and CITY_NAMES[zone] then return true, mapID, zone end
-  -- walk up a couple of parent maps (city sub-areas report their own map ID)
-  local id, hops = mapID, 0
-  while id and hops < 3 do
-    if CITY_MAP_IDS[id] then return true, mapID, zone end
-    local info
-    if C_Map and C_Map.GetMapInfo then
-      local ok, i = pcall(C_Map.GetMapInfo, id)
-      if ok then info = i end
+  local function Field(container, key)
+    if not X.Readable(container) or type(container) ~= "table" then return nil end
+    local ok, value = pcall(function() return container[key] end)
+    if ok and X.Readable(value) then return value end
+  end
+  local function Names()
+    local lookup = Field(_G.C_Map, "GetAreaInfo")
+    if type(lookup) ~= "function" then lookup = _G.GetAreaInfo end
+    local locale = Text(_G.GetLocale)
+    if aliases and lookup == aliasLookup and locale == aliasLocale then return aliases end
+    aliases, aliasLookup, aliasLocale = { towns = {}, cities = {} }, lookup, locale
+    for _, pair in ipairs({{settlements,aliases.towns},{capitals,aliases.cities}}) do
+      for _, entry in ipairs(pair[1]) do
+        local name = Text(lookup, entry[1])
+        if name and name ~= "" then pair[2][name] = true end
+      end
     end
-    id = info and info.parentMapID
-    hops = hops + 1
+    return aliases
   end
-  return false, mapID, zone
+  function X.InvalidateLocationNames() aliases = nil end
+  function X.LocationContext()
+    local zone, subzone, minimap = Text(_G.GetRealZoneText), Text(_G.GetSubZoneText), Text(_G.GetMinimapZoneText)
+    local result = { kind = "unknown", evidence = "unreadable", zone = zone, subzone = subzone }
+    local map = _G.C_Map
+    local best = Field(map, "GetBestMapForUnit")
+    if type(best) == "function" then
+      local ok, value = pcall(best, "player")
+      if ok then result.mapID = ID(value) end
+    end
+    local ok, inside = pcall(function() return _G.IsInInstance() end)
+    if not ok or not X.Readable(inside) or type(inside) ~= "boolean" then return result end
+    if inside then result.kind, result.evidence = "instance", "instance"; return result end
+    local names = Names()
+    if zone and (CITY_NAMES[zone] or names.cities[zone]) then
+      result.kind, result.evidence = "city", "city_name"; return result
+    end
+    -- Preserve the existing supported UiMap city sets, with guarded bounded parents.
+    local id, seen = result.mapID, {}
+    for _ = 1, 3 do
+      if not id or seen[id] then break end
+      seen[id] = true
+      if CITY_MAP_IDS[id] then result.kind, result.evidence = "city", "city_map"; return result end
+      local read, parent = pcall(function()
+        local lookup = Field(map, "GetMapInfo")
+        local info = type(lookup) == "function" and lookup(id)
+        return Field(info, "parentMapID")
+      end)
+      id = read and ID(parent) or nil
+    end
+    for _, current in ipairs({subzone or false, minimap or false, zone or false}) do
+      if current and names.towns[current] then
+        result.kind, result.evidence = "town", "town_area_name"; return result
+      end
+      for _, entry in ipairs(settlements) do
+        if current == entry[2] then result.kind, result.evidence = "town", "town_name"; return result end
+      end
+    end
+    if zone and zone ~= "" and (subzone ~= nil or minimap ~= nil) then result.kind, result.evidence = "other", "outdoor" end
+    return result
+  end
+  InMajorCity = function()
+    local location = X.LocationContext()
+    return location.kind == "city", location.mapID, location.zone
+  end
 end
 
 -- The Forever engine can hand addons "secret" values that throw when compared or used
@@ -4652,7 +4717,9 @@ local function FocusLine()
 end
 
 local function PauseReason()
-  if db.pauseInCities and InMajorCity() then return L["Paused in a major city."], true, "city" end
+  local location = X.LocationContext()
+  if db.pauseInCities and location.kind == "city" then return L["Paused in a major city."], true, "city" end
+  if db.pauseInTowns and location.kind == "town" then return L["Paused in a town."], true, "town" end
   if db.pauseInBG then
     local instance = InInstanceNow()
     if instance == "pvp" or instance == "arena" then return L["Paused in a battleground."], true, "battleground" end
@@ -4665,6 +4732,17 @@ local function PauseReason()
   return nil, nil, "none"
 end
 
+X.ext.towns = function(rest)
+  local mode = rest:lower()
+  if mode ~= "" and mode ~= "on" and mode ~= "off" then Print(L["Usage: /br towns [on|off]"]); return true end
+  if not X.CombatSafe() or X.combatLatch then Print(L["Pause setting could not be changed."]); return true end
+  local value = mode == "on" or (mode == "" and not db.pauseInTowns)
+  if not X.SetPreference("pauseInTowns", value, "slash") then Print(L["Pause setting could not be changed."]); return true end
+  Print(string_format(L["Pause in towns %s"], X.OnOff(db.pauseInTowns)))
+  if X.RefreshConfig then X.RefreshConfig() end
+  return true
+end
+
 -- Live context, kept separate from cached discovery results and recipient needs.
 function X.DiagnosticContext()
   local function flag(api, ...)
@@ -4672,7 +4750,9 @@ function X.DiagnosticContext()
     local ok, value = pcall(api, ...)
     if ok and Readable(value) and type(value) == "boolean" then return value end
   end
-  local context = { instance = "unknown", policy = "unknown", blocker = "unknown" }
+  local location = X.LocationContext()
+  local context = { instance = "unknown", policy = "unknown", blocker = "unknown",
+    locationKind = location.kind, locationEvidence = location.evidence }
   local ok, inside, kind = pcall(function() return IsInInstance() end)
   if ok and Readable(inside) and type(inside) == "boolean" then
     if not inside then context.instance = "none"
@@ -4686,6 +4766,7 @@ function X.DiagnosticContext()
   local paused, _, _, policy = pcall(PauseReason)
   if paused then context.policy = policy end
   if context.policy == "none" then
+    if (db.pauseInCities or db.pauseInTowns) and location.kind == "unknown" then context.policy = "unknown" end
     if db.pauseInBG and context.instance == "unknown" then context.policy = "unknown" end
     if db.pauseTaxi and flag(_G.UnitOnTaxi, "player") == nil then context.policy = "unknown" end
   end
@@ -5414,6 +5495,7 @@ driver:SetScript("OnEvent", function(self, event, arg1, ...)
     return
   end
   if event == "PLAYER_ENTERING_WORLD" then
+    X.InvalidateLocationNames()
     X.macroParked = nil
     ClearCastQueue()
     X.OnCoordinationRoster()
@@ -5533,6 +5615,7 @@ driver:SetScript("OnEvent", function(self, event, arg1, ...)
     end
     if (event == "ZONE_CHANGED_NEW_AREA" or event == "ZONE_CHANGED"
         or event == "ZONE_CHANGED_INDOORS") and db then
+      X.InvalidateLocationNames()
       if X.AutoProfileCheck then X.AutoProfileCheck() end
       if event == "ZONE_CHANGED_NEW_AREA" then
         X.Intel.ResetContext()
