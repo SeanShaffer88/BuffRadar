@@ -117,3 +117,14 @@ the client broadcasts one more challenge with a new nonce. Either proof can
 verify a pending peer during the second window. Further proofs leave that
 peer's cutoff intact. If both attempts expire, the next packet uses a targeted
 challenge and may itself be dropped. BuffRadar only retries the challenge.
+
+Run `python -I tools/package.py --plan-json` to check which files would be
+included in the Forever release. The command prints the version, archive name,
+and file list without creating a ZIP or changing files. Add `--tag vX.Y.Z` to
+check a specific release version.
+
+Run `python -I tools/checkpackage.py PACKAGE.zip --json` for an offline ZIP
+report that never executes packaged Lua. Add a trusted source folder and
+`--static-only` to compare the ZIP with the source without running it. Supplying
+a source folder without `--static-only` also runs a simulated startup, and should
+only be done with source you trust. None of these checks runs the actual game.

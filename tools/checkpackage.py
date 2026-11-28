@@ -1,5 +1,7 @@
 """Validate the Forever ZIP and load its Lua files in TOC order under Lua 5.1."""
 
+import argparse
+import json
 import re
 import runpy
 import stat
@@ -7,8 +9,6 @@ import sys
 from pathlib import Path
 from xml.etree import ElementTree
 from zipfile import BadZipFile, ZIP_STORED, ZipFile
-
-from lupa import lua51
 
 manifest = runpy.run_path(str(Path(__file__).with_name("package.py")))
 BINDINGS = {
@@ -23,7 +23,12 @@ BINDINGS = {
 
 
 def load_archive(archive, require_deterministic=False):
+    if archive.stat().st_size > 32 * 1024 * 1024:
+        raise ValueError("Archive exceeds the 32 MB inspection limit")
     with ZipFile(archive) as package:
+        entries = package.infolist()
+        if len(entries) > 256 or sum(entry.file_size for entry in entries) > 32 * 1024 * 1024:
+            raise ValueError("Archive member count or uncompressed size exceeds inspection limits")
         broken = package.testzip()
         if broken:
             raise ValueError(f"CRC check failed for {broken}")
@@ -31,7 +36,7 @@ def load_archive(archive, require_deterministic=False):
         used_names = set()
         if require_deterministic and (package.comment or package.namelist() != sorted(package.namelist())):
             raise ValueError("Expected deterministic archive metadata and member order")
-        for entry in package.infolist():
+        for entry in entries:
             name = entry.filename[:-1] if entry.is_dir() else entry.filename
             path = manifest["register_path"](name, spellings)
             if (
@@ -52,7 +57,7 @@ def load_archive(archive, require_deterministic=False):
     return members
 
 
-def check_package(archive, project=None):
+def check_package(archive, project=None, *, static_only=False):
     members = load_archive(archive, require_deterministic=project is not None)
     if project is not None:
         _, expected = manifest["source_manifest"](project)
@@ -83,6 +88,37 @@ def check_package(archive, project=None):
         if icon.strip().replace("\\", "/") not in members:
             raise ValueError(f"Missing TOC icon asset: {icon}")
 
+    bindings = ElementTree.fromstring(members["Bindings.xml"])
+    if bindings.tag != "Bindings" or len(bindings) != len(BINDINGS):
+        raise ValueError("Missing binding definitions")
+    seen = set()
+    binding_codes = []
+    for binding in bindings:
+        name = binding.get("name")
+        code = (binding.text or "").strip()
+        if (binding.tag != "Binding" or name not in BINDINGS or name in seen
+                or binding.get("category") != "BUFFRADAR" or len(binding) or code != BINDINGS[name]):
+            raise ValueError(f"Invalid binding definition: {name}")
+        seen.add(name)
+        binding_codes.append((name, code))
+    report = {
+        "archive": archive.name, "version": version, "files": len(members),
+        "toc_entries": len(paths), "bindings": len(seen), "source_matched": project is not None,
+        "runtime_checked": False,
+    }
+    if static_only or project is None:
+        return report
+    try:
+        from lupa import lua51
+    except ImportError as exc:
+        raise ValueError("Lua 5.1 tooling is unavailable; install lupa or use --static-only.") from exc
+    try:
+        return check_runtime(report, members, paths, version, binding_codes, lua51)
+    except lua51.LuaError as exc:
+        raise ValueError(f"Simulated startup failed: {exc}") from exc
+
+
+def check_runtime(report, members, paths, version, binding_codes, lua51):
     lua = lua51.LuaRuntime(unpack_returned_tuples=True)
     lua.execute(Path(__file__).with_name("wowstub.lua").read_text(encoding="utf-8"))
     start = lua.eval(r"""function(version)
@@ -125,17 +161,7 @@ def check_package(archive, project=None):
         load(members[path].decode("utf-8-sig"), path)
     login()
 
-    bindings = ElementTree.fromstring(members["Bindings.xml"])
-    if bindings.tag != "Bindings" or len(bindings) != len(BINDINGS):
-        raise ValueError("Missing binding definitions")
-    seen = set()
-    for binding in bindings:
-        name = binding.get("name")
-        code = (binding.text or "").strip()
-        if (binding.tag != "Binding" or name not in BINDINGS or name in seen
-                or binding.get("category") != "BUFFRADAR" or len(binding) or code != BINDINGS[name]):
-            raise ValueError(f"Invalid binding definition: {name}")
-        seen.add(name)
+    for name, code in binding_codes:
         click = re.fullmatch(r"CLICK (\w+):\w+", name)
         if click:
             if env[click.group(1)] is None:
@@ -144,13 +170,28 @@ def check_package(archive, project=None):
             handler = re.fullmatch(r"(\w+)\(\)", code)
             if not handler or lua.eval("type")(env[handler.group(1)]) != "function":
                 raise ValueError(f"Missing binding handler: {name}")
-    print(f"{archive.name}: {len(members)} files, {len(paths)} TOC entries, {len(seen)} bindings")
+    report["runtime_checked"] = True
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path, help="BuffRadar Forever ZIP")
+    parser.add_argument("project", type=Path, nargs="?", help="Trusted source folder; archive must match it before any Lua is run")
+    parser.add_argument("--static-only", action="store_true", help="Inspect without running any code (default without a project)")
+    parser.add_argument("--json", action="store_true", help="Print one machine-readable report")
+    args = parser.parse_args()
+    try:
+        report = check_package(args.archive, args.project, static_only=args.static_only or args.project is None)
+    except (BadZipFile, KeyError, OSError, ValueError, ElementTree.ParseError) as exc:
+        parser.exit(1, f"Forever package check failed: {exc}\n")
+    if args.json:
+        print(json.dumps(report))
+    else:
+        print(f"{report['archive']}: {report['files']} files, {report['toc_entries']} TOC entries, "
+              f"{report['bindings']} bindings; " +
+              ("simulated startup passed" if report["runtime_checked"] else "no Lua run"))
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in {2, 3}:
-        sys.exit("usage: checkpackage.py BuffRadar-<version>-Forever.zip [PROJECT_ROOT]")
-    try:
-        check_package(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) == 3 else None)
-    except (BadZipFile, KeyError, OSError, ValueError, ElementTree.ParseError, lua51.LuaError) as exc:
-        sys.exit(f"Forever package check failed: {exc}")
+    main()

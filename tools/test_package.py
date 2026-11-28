@@ -1,8 +1,11 @@
 """Exercise the real packager on isolated source trees, without release credentials."""
 
+import json
 import os
 import runpy
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, main
@@ -29,6 +32,37 @@ class PackageTest(TestCase):
         self.toc = self.project / "editions/forever/BuffRadar.toc"
         self.archive = self.project / f"dist/BuffRadar-{self.version}-Forever.zip"
         self.sums = self.archive.with_name("SHA256SUMS.txt")
+
+    def test_zip_can_be_inspected_without_running_lua(self):
+        PACK["pack"](self.project)
+        args = [sys.executable, "-I", str(PROJECT / "tools/checkpackage.py"), str(self.archive), "--json"]
+        result = subprocess.run(args, capture_output=True, check=True)
+        report = json.loads(result.stdout)
+        self.assertFalse(report["runtime_checked"])
+        self.assertFalse(report["source_matched"])
+        self.assertEqual(report["version"], self.version)
+        self.assertEqual(report["files"], len(self.sources))
+        result = subprocess.run(args[:4] + [str(self.project), "--json", "--static-only"], capture_output=True, check=True)
+        root_report = json.loads(result.stdout)
+        self.assertTrue(root_report["source_matched"])
+        self.assertFalse(root_report["runtime_checked"])
+
+    def test_package_plan_validates_release_without_writing_files(self):
+        tools = self.project / "tools"
+        tools.mkdir()
+        script = tools / "package.py"
+        shutil.copyfile(PROJECT / "tools" / "package.py", script)
+        command = [sys.executable, "-I", str(script), "--plan-json"]
+        planned = subprocess.run(command + ["--tag", f"v{self.version}"], capture_output=True, check=True)
+        plan = json.loads(planned.stdout)
+        self.assertEqual(plan["version"], self.version)
+        self.assertEqual(plan["archive"], self.archive.name)
+        self.assertEqual(plan["files"], [f"BuffRadar/{name}" for name in self.sources])
+        self.assertFalse(self.archive.parent.exists())
+        invalid = subprocess.run(command + ["--tag", "not-a-release"], capture_output=True)
+        self.assertEqual(invalid.returncode, 1)
+        self.assertEqual(invalid.stdout, b"")
+        self.assertFalse(self.archive.parent.exists())
 
     def test_repeat_is_byte_identical_after_mtime_changes_and_verifies(self):
         PACK["pack"](self.project, f"v{self.version}")
