@@ -9,6 +9,19 @@ buffs — with their portrait, class-colored name and icons of what they still n
 Click a name to buff them. Press one key (or one macro) to buff the next person.
 Your character comes first by default.
 
+## New In 1.23.0
+
+The buff window and settings have a cleaner flat look, with six settings pages
+in the left navigation. A line at the bottom shows the actual next recipient
+and spell. Your existing themes, custom colors and Auto choices are kept.
+
+Open **Buffs → Spell Ranks** to choose the highest rank to cast. Use a lower
+rank when you want to save mana, or **Highest Known** to follow newly learned
+ranks. **Behavior** now has separate town and major-city pauses. Town pause is
+off by default; your existing city choice is unchanged.
+
+Checked offline. In-game verification for 1.23.0 has not been recorded.
+
 ## Current Forever Workflow
 
 Rebuff and forecast deadlines keep the queue current while your group is
@@ -525,7 +538,7 @@ outside a capital, or turn off the default city pause with `/br cities`.
 | `/br key` · `/br gamepad` | Open the BuffRadar key bindings for a keyboard or controller |
 | `/br select next` · `prev` · `clear` | Choose which listed player Cast next buff will buff |
 | `/br rumble on` · `off` | Turn the controller rumble alert on or off (off by default) |
-| `/br rank settings` | Open Spell Ranks settings (local candidate) |
+| `/br rank settings` | Open Spell Ranks settings |
 | `/br rank KEY 1-20` · `max` | Limit a single-target buff's rank, or return to Highest Known |
 | `/br macro` | Create the BuffRadar macro |
 | `/br buffs` | List the buffs you can cast and whether each is on |

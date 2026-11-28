@@ -15,7 +15,7 @@ come first.
 
 ## Simple by design, with room to tune
 
-Compared with Manners, BuffRadar is for players who want optional queue controls:
+BuffRadar offers optional queue controls:
 sort by role, distance, or need; set rebuff thresholds per buff; and keep a
 persistent ignore list. The everyday workflow remains one small queue and one
 click or keypress. Turn on Simple Mode to hide advanced settings when you don't
@@ -44,7 +44,7 @@ need them.
   button, and a water-droplet alert (mutable, or swapped for a system
   sound or silence) when someone new needs a buff. Buffing your group
   doesn't even change your target.
-- **Yours to tune.** A tabbed settings window (Window / Alerts /
+- **Yours to tune.** A flat settings window with left navigation (Window / Alerts /
   Buffs / Behavior / Ignore & Stats / Readiness) with hover help on every
   setting, per-buff toggles and rebuff thresholds, a resizable
   window, role ordering, a realm-aware right-click ignore list, cast
@@ -52,16 +52,23 @@ need them.
   Russian and Simplified Chinese packs cover settings, help and visible
   status and error messages.
 
-## What's new in 1.20.1
+## What's new in 1.23.0
 
-BuffRadar now documents its refresh and verification model more precisely:
-roster and aura updates are event-driven, while a low-frequency cooldown sweep
-remains as a readiness fallback. `/br throttle` adjusts that sweep, not queue
-events. The in-game label and help now say so.
+A cleaner flat buff window and settings layout keeps all six settings pages
+within easy reach. The buff window shows the next player and spell, while your
+chosen themes, custom colors and Auto theme choices are kept.
 
-The verification report separates offline automated checks from live-client
-tests. No live-client result is claimed; the report includes a checklist for
-recording real combat-lockdown, pause-toggle, and API observations.
+Choose a buff's highest allowed rank in **Buffs → Spell Ranks** when you want
+to use a lower rank to save mana. **Highest Known** follows new ranks as you
+learn them. Known single-target blessings have their own limits; greater and
+group versions keep their existing choices.
+
+**Behavior** has separate town and major-city pauses. Town pause starts off,
+and your existing city choice is preserved. Supported towns include Razor Hill
+and Booty Bay. A player returning after the queue empties no longer restores an
+old selection.
+
+Checked offline. In-game verification for this version has not been recorded.
 
 ## Readiness
 
@@ -93,4 +100,4 @@ BuffRadar is Forever-only** — Retail support ended at 1.7.0.
 **Verification:** automated Lua 5.1 fake-client, localization, and package
 checks are documented in the repository's [TESTING.md](https://github.com/SeanShaffer88/BuffRadar/blob/main/TESTING.md). They do not emulate
 WoW's live secure execution or real client APIs; no live-client result is
-claimed for this candidate. See the [field-test protocol](https://github.com/SeanShaffer88/BuffRadar/blob/main/docs/FIELD_TEST.md) for in-game validation.
+claimed for this version. See the [field-test protocol](https://github.com/SeanShaffer88/BuffRadar/blob/main/docs/FIELD_TEST.md) for in-game validation.

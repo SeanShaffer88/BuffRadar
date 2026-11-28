@@ -7,7 +7,7 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
-## Local Candidate: Rank Settings And Location Pauses
+## 1.23.0: Flat Settings, Spell Ranks And Town Pauses
 
 The main window and addon-owned settings use Flat Unit Frame styling. The six
 settings pages share left navigation while preserving their content width,
@@ -138,7 +138,7 @@ Actual merchant behavior and native rendering remain **Unverified**.
   the managed action-bar macro with `/br macro`. The footer distinguishes
   direct-binding readiness from macro readiness, including parked and pending
   states. Use the stated reason; a queue alone does not prove either path ready.
-- **Settings:** `/br config find` searches all six tabs with `Tab > Setting`
+- **Settings:** `/br config find` searches all six pages with `Page > Setting`
   results, Previous/Next paging and exact-control focus. Selecting a result
   leaves its value unchanged. Escape closes search; keyboard navigation and
   narration remain available.
