@@ -99,6 +99,8 @@ CLIENT = r"""function(name, guid, withTimer)
   end
   return {
     configure = configure,
+    environment = function() return env end,
+    namespace = function() return ns end,
     load = function(source, path)
       local chunk = assert(loadstring(source, "@" .. path))
       setfenv(chunk, env)
@@ -173,12 +175,15 @@ def forever_sources(addon):
 
 
 class Client:
-    def __init__(self, stub, sources, name, guid, with_timer=True):
+    def __init__(self, stub, sources, name, guid, with_timer=True, setup=None):
         self.name, self.guid = name, guid
         self.outbox = []
         self.lua = lua51.LuaRuntime(unpack_returned_tuples=True)
         self.lua.execute(stub)
         self.api = self.lua.eval(CLIENT)(name, guid, with_timer)
+        self.env, self.ns = self.api.environment(), self.api.namespace()
+        if setup is not None:
+            setup(self)  # Native API injection precedes every module-level cache.
         for path, source in sources:
             self.api.load(source, path)
 

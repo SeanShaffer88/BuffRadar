@@ -4773,6 +4773,7 @@ local function Refresh()
 
   -- The native keys and bar macro follow the scan even when the list is hidden,
   -- and a player picked with Select next/previous while they are still listed.
+  if n == 0 then X.selectedGuid = nil end
   X.SetNextCast(n > 0 and (X.SelectedEntry(entries, n) or entries[1]) or nil)
   X.SyncCastMacro()
   if db.hidden or groupHidden then

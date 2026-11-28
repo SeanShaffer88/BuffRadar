@@ -58,6 +58,36 @@ timers, and addon closures are recreated. The checks cover graceful logout and
 abrupt restart, macro newline handling, changed recipients, bindings, empty
 queues, and Auto theme resolution against the new client's loaded addons.
 
+## Offline Raid Stress
+
+The quick raid replay runs in both gates. To run it separately with the existing
+Python environment that has Lupa installed:
+
+```powershell
+& 'C:\path\to\brlua\Scripts\python.exe' -I tools/raid_stress51.py --profile quick --scheduler all --json work/raid-stress/quick.json
+& 'C:\path\to\brlua\Scripts\python.exe' -I tools/raid_stress51.py --profile long --hours 8 --seed 1128 --scheduler all --json work/raid-stress/long.json
+& 'C:\path\to\brlua\Scripts\python.exe' -I tools/raid_stress51.py --profile quick --self-test --json work/raid-stress/controls.json
+```
+
+Eight hours means simulated time for **each** selected scheduler, not eight
+hours of sleeping. Profiles cover cancellable timers with tickers, After with a
+ticker, and After alone. Seeded roster/nameplate churn, absolute aura deadlines,
+combat/death recovery and real addon cast-intent paths run against the Forever
+TOC under Lua 5.1. JSON records the effective workload, source-text hashes,
+coverage, work counts, timer peaks, memory samples and bounded failure trace.
+
+Exit 0 means every selected baseline and requested negative control passed its
+contract. A negative control passes only when its deliberate fault is caught in
+the expected category. Failures return nonzero and retain a JSON report. Same-seed
+deterministic projections can be compared; wall time and heap readings are
+excluded from that comparison. The gate wrappers use separate JSON paths.
+
+Memory results measure retained **whole fake-client Lua heap**, including fixture
+overhead, after garbage collection at equivalent settled checkpoints. They are
+not allocation rate, process RSS, addon-only memory, or proof of live-game leak
+freedom. The harness does not execute secure snippets or native macro targeting,
+and cannot certify game taint, hardware, rendering or live raid CPU performance.
+
 ## First time (or if the tools went missing)
 
 ```powershell
