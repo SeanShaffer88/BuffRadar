@@ -61,15 +61,22 @@ logs, including `deadlines-focused-final2.log` and `ui-final-focused.txt`.
 
 ZIP: `C:/Users/Sean Shaffer/Repo/BuffRadar/dist/BuffRadar-1.22.0-Forever.zip`
 
-Size: 2,326,519 bytes; 40 files; 30 TOC entries; seven bindings.
+Size: 2,325,845 bytes; 40 files; 30 TOC entries; seven bindings.
 
-SHA-256: `bc70f22f365b0c549c7c9c87630625df69f637072b81fe325c5d62c4434c2624`
+SHA-256: `fe7cf147e35398891166bf2f34f769e7a0c8e9151ac1c402234a289a63e1d8ee`
 
 Two builds produced identical bytes. The packaging runner exited 0:
-`C:/Users/Sean Shaffer/Repo/DevTools/runs/20261128T193857106Z-0c8857e0e0a74b799a8c9bf42451b3ba`.
+`C:/Users/Sean Shaffer/Repo/DevTools/runs/20261128T194231454Z-171ff48a7ebe42a3b14168bf7fcd2132`.
 Package verification passes. Expanded DevTools validation exited 0 with
 valid=true, Interface 16001 and no findings; JSON is retained at
-`work/release-1.22.0/addon-validation.json`.
+`work/release-1.22.0/addon-validation-final.json`.
+
+The first candidate was rejected by independent raw-blob comparison because
+the unchanged working-copy LICENSE used CRLF while Git stored LF. Restoring
+that file to the exact committed bytes changed no Git source or Lua behavior.
+The rebuilt candidate above passes repeat-build and package verification,
+and expanded static validation. Earlier full-gate Lua evidence is retained;
+CI must confirm the final package and native cross-platform parity.
 
 Local packaging ran on Windows, including the POSIX wrapper. Windows skipped
 the symlink fixture because privilege is absent (WinError 1314); require that
