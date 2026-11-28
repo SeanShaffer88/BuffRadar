@@ -6,6 +6,7 @@ local _, NS = ...
 NS.Locales = NS.Locales or {}
 NS.Locales.zhCN = {
   ["  /br actions - browse searchable actions"] = "  /br actions - 浏览可搜索的操作",
+  ["Selected player: %s"] = "已选玩家：%s",
   ["Actions"] = "操作",
   ["Settings"] = "设置",
   ["Inspect"] = "检查",

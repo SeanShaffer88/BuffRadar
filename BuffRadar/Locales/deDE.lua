@@ -15,6 +15,7 @@ local _, NS = ...
 NS.Locales = NS.Locales or {}
 NS.Locales.deDE = {
   ["  /br actions - browse searchable actions"] = "  /br actions - durchsuchbare Aktionen öffnen",
+  ["Selected player: %s"] = "Ausgewählter Spieler: %s",
   ["Actions"] = "Aktionen",
   ["Settings"] = "Einstellungen",
   ["Inspect"] = "Prüfen",

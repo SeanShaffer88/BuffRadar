@@ -28,6 +28,7 @@ local FOOTER_H  = 16
 
 local frame, title, countText, emptyText, overflowText, combatText, nextBtn, coverText
 local footerText, focusText, gear, closeButton, nextPreview, nearbyButton
+local selectedStatus, queueLayout
 local bar, stripButtons, chipButtons, stripState, findBar, findEdit
 local grip, leftGrip, widthHandle, groupBtn, pill
 local simpleApplied, simpleNextLabel, simpleNextTexture
@@ -601,12 +602,14 @@ function X.SetNextCast(entry)
     ClearNext()
     ClearGroup()
   end
+  if X.RefreshSelectedStatus then X.RefreshSelectedStatus() end
 end
 
 function X.ClearKeybindCasts()
   if nextBtn then nextBtn.deliveryEntry = nil end
   ClearNext()
   ClearGroup()
+  if X.RefreshSelectedStatus then X.RefreshSelectedStatus() end
 end
 
 local function ClassColor(class)
@@ -1333,6 +1336,7 @@ function X.ApplyClickThrough()
   end
   if nextBtn and nextBtn.EnableMouse then nextBtn:EnableMouse(mouse) end
   if nextPreview then nextPreview:EnableMouse(mouse) end
+  if selectedStatus then selectedStatus:EnableMouse(mouse) end
   if nearbyButton then nearbyButton:SetShown(mouse) end
   ApplyRowWheel()
   if X.UpdateFade then X.UpdateFade() end
@@ -1669,6 +1673,8 @@ end
 -- Drop paused or hidden rows without changing the independent keybind queue.
 -- A pause whose status is suppressed leaves an already-collapsed pill alone.
 function X.ShowWindowStatus(text, keepPill)
+  if selectedStatus then selectedStatus.fullText = nil; SetShownIfChanged(selectedStatus, false) end
+  queueLayout = nil
   ClearRowViewport()
   for _, row in ipairs(rows) do ClearRow(row) end
   if pill and not keepPill then SetShownIfChanged(pill, false) end
@@ -1827,9 +1833,53 @@ function X.ScrollRows(step)
   return ok
 end
 
+-- Feedback follows the entry actually armed by the canonical cast planner.
+function X.RefreshSelectedStatus()
+  if not selectedStatus then return false end
+  local entry = nextBtn and nextBtn.entry
+  local text = db.viewMode == "buffs" and X.selectedGuid and entry
+    and entry.guid == X.selectedGuid and not X.PlayerSuspended()
+    and string_format(L["Selected player: %s"], entry.fullName or entry.name) or nil
+  if selectedStatus.fullText ~= text and GameTooltip.GetOwner and GameTooltip:GetOwner() == selectedStatus then
+    if text then GameTooltip:SetText(text) else GameTooltip:Hide() end
+  end
+  selectedStatus.fullText = text
+  SetTextIfChanged(selectedStatus.text, text or "")
+  SetShownIfChanged(selectedStatus, text ~= nil)
+  return text ~= nil
+end
+
+local function PaintQueueLayout(hint, coverShown, focusLine)
+  queueLayout = {hint, coverShown, focusLine}
+  local selectedShown = X.RefreshSelectedStatus()
+  local extras = (coverShown and 13 or 0) + (focusLine and 13 or 0) + (selectedShown and 16 or 0)
+  if selectedStatus then
+    selectedStatus:ClearAllPoints()
+    local y = FOOTER_H + 3 + (coverShown and 13 or 0) + (focusLine and 13 or 0)
+    selectedStatus:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, y)
+    selectedStatus:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, y)
+  end
+  if focusText then
+    focusText:ClearAllPoints()
+    local y = FOOTER_H + 3 + (coverShown and 13 or 0)
+    focusText:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, y)
+    focusText:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, y)
+  end
+  local shown, rowsTall = PaintRowViewport(false, extras)
+  local h = topHeight + (shown > 0 and rowsTall * rowHeight + math_max(0, rowsTall - 1) * (db.rowGap or 0) or 18) + 8
+  if hint then h = h + 13 end
+  if viewportCount > visibleLimit then h = h + 14 end
+  SetHeightIfChanged(frame, h + extras + FOOTER_H)
+end
+
 -- Bring a selected player into the visible rows and repaint the highlight.
 function X.RevealSelection(entry)
-  if not viewport or not frame:IsShown() then return false end
+  if not viewport then return false end
+  if db.viewMode == "buffs" then
+    if queueLayout then PaintQueueLayout(queueLayout[1], queueLayout[2], queueLayout[3]) end
+    return true
+  end
+  if not frame:IsShown() then return false end
   local at
   for i = 1, viewportCount do
     if viewport[i] == entry then at = i; break end
@@ -2020,17 +2070,9 @@ function X.RenderQueue(entries, n, sessionShow, wasAfterCombat)
     SetShownIfChanged(focusText, focusLine and true or false)
   end
 
-  local extras = (coverShown and 13 or 0) + (focusLine and 13 or 0)
-  local shown, rowsTall = PaintRowViewport(false, extras)
+  PaintQueueLayout(hint, coverShown, focusLine)
   if X.UpdateNearbyTargetAfterScan then X.UpdateNearbyTargetAfterScan() end
-  local h = topHeight + (shown > 0 and rowsTall * rowHeight + math_max(0, rowsTall - 1) * (db.rowGap or 0) or 18) + 8
-  if hint then h = h + 13 end
-  if coverShown then h = h + 13 end
-  if focusLine then h = h + 13 end
-  if viewN > visibleLimit then h = h + 14 end
-  h = h + FOOTER_H  -- bottom row: settings gear + cast counter
   UpdateCounter()
-  SetHeightIfChanged(frame, h)
 
   -- All-buffed pill (1.6.0): in a group with nobody missing anything, the
   -- window can collapse to the pill until someone needs a buff again (or
@@ -2162,6 +2204,7 @@ function X.SuspendWindow()
   -- Clear the Lua-side click bookkeeping immediately in either case.
   local locked = InCombatLockdown()
   if nextBtn then nextBtn.entry = nil end
+  if selectedStatus then selectedStatus.fullText = nil; SetShownIfChanged(selectedStatus, false) end
   if groupBtn then groupBtn.entry = nil end
   for i = 1, #rows do
     rows[i].entry, rows[i].guid = nil, nil
@@ -2347,6 +2390,21 @@ local function BuildFooter()
     preview:SetScript("OnLeave", function() GameTooltip:Hide() end)
     nextPreview = preview
   end
+  selectedStatus = CreateFrame("Frame", nil, frame)
+  selectedStatus:SetHeight(16)
+  selectedStatus.text = selectedStatus:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  selectedStatus.text:SetAllPoints(selectedStatus)
+  selectedStatus.text:SetJustifyH("LEFT")
+  selectedStatus.text:SetWordWrap(false)
+  if selectedStatus.text.SetMaxLines then selectedStatus.text:SetMaxLines(1) end
+  selectedStatus:EnableMouse(true)
+  selectedStatus:SetScript("OnEnter", function(self)
+    if not self.fullText then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(self.fullText); GameTooltip:Show()
+  end)
+  selectedStatus:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  selectedStatus:Hide()
+  frame.selectedStatus = selectedStatus
 end
 
 local function BuildPill()
@@ -2593,7 +2651,7 @@ function X.ApplySimpleMode(force)
   simpleApplied = simple
   if simple then
     for _, widget in ipairs({ title, bar, findBar, coverText, focusText, footerText,
-        nearbyButton, gear, pill, nextPreview, combatText, countText, overflowText,
+        nearbyButton, gear, pill, nextPreview, selectedStatus, combatText, countText, overflowText,
         closeButton, grip, leftGrip, widthHandle }) do
       if widget then SetShownIfChanged(widget, false) end
     end

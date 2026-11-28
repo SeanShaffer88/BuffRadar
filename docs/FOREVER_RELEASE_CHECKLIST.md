@@ -2,6 +2,25 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## 1.22.0 Deadline and Keyboard Fixes
+
+These live scenarios are not covered by an offline pass:
+
+- In a quiet group, let a known timed buff cross its forecast and rebuff
+  thresholds without changing targets or casting. Confirm the forecast and
+  queue update. Repeat solo, with a per-buff threshold and a long-duration
+  equivalent buff. Enter combat or die before the deadline: no cast may arm
+  until the normal safe recovery.
+- Open Coverage Matrix with a short roster. Tab and Shift-Tab must skip empty
+  rows. Remove the focused player and press Enter: it must act on a current,
+  visible control. Try paging while focused too.
+- Open Self Buff Status, enter and leave combat, then use Tab and Escape.
+  Repeat after death and resurrection; the strip must regain keyboard access.
+- In By Buff view, select another player with the controller or `/br select`.
+  Confirm the selected-player line follows the next cast and clears when the
+  player leaves. Repeat with the normal preview and counter off, title hidden,
+  and a narrow window. Aggregate row clicks must keep their existing targets.
+
 ## Controller support
 
 - Bind **Select next player** and **Select previous player** to two D-pad

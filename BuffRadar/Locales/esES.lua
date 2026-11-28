@@ -5,6 +5,7 @@ local _, NS = ...
 NS.Locales = NS.Locales or {}
 NS.Locales.esES = {
   ["  /br actions - browse searchable actions"] = "  /br actions - explorar acciones",
+  ["Selected player: %s"] = "Jugador seleccionado: %s",
   ["Actions"] = "Acciones",
   ["Settings"] = "Ajustes",
   ["Inspect"] = "Inspeccionar",

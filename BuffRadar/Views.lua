@@ -89,20 +89,46 @@ local function Button(parent,label,x,y,width,action)
 end
 local function Keyboard(panel,controls)
   local focus=0
-  panel:SetScript("OnHide",function(self) self:EnableKeyboard(false) end)
+  local function Eligible(button)
+    return button and button:IsShown() and button:IsEnabled()
+  end
+  local function Focus(index)
+    if controls[focus] then controls[focus]:UnlockHighlight() end
+    focus=index;panel.focusIndex=index
+    if controls[focus] then controls[focus]:LockHighlight() end
+  end
+  panel.ReconcileFocus=function()
+    if focus>0 and not Eligible(controls[focus]) then
+      Focus(0)
+      for i,button in ipairs(controls) do if Eligible(button) then Focus(i);break end end
+    end
+  end
+  panel:SetScript("OnShow",function(self)
+    if not InCombatLockdown() and not X.PlayerSuspended() then self:EnableKeyboard(true) end
+  end)
+  panel:SetScript("OnHide",function(self)
+    self:EnableKeyboard(false);Focus(0)
+    if not InCombatLockdown() then self:SetPropagateKeyboardInput(true) end
+  end)
   panel:SetScript("OnKeyDown",function(self,key)
-    if InCombatLockdown() then return end
+    if not self:IsShown() or InCombatLockdown() or X.PlayerSuspended() then return end
     if key=="ESCAPE" then
       if self==strip then X.SetPreference("selfStatusStrip",false) end
       self:Hide()
     elseif key=="TAB" then
-      if controls[focus] then controls[focus]:UnlockHighlight() end
       local delta=IsShiftKeyDown and IsShiftKeyDown() and -1 or 1
-      focus=(focus-1+delta)%#controls+1;controls[focus]:LockHighlight()
-    elseif (key=="ENTER" or key=="SPACE") and controls[focus] then controls[focus]:Click()
+      local start=focus==0 and (delta==1 and 0 or 1) or focus
+      for offset=1,#controls do
+        local index=(start-1+delta*offset)%#controls+1
+        if Eligible(controls[index]) then Focus(index);break end
+      end
+    elseif key=="ENTER" or key=="SPACE" then
+      if Eligible(controls[focus]) then controls[focus]:Click() else self:ReconcileFocus() end
     else self:SetPropagateKeyboardInput(true);return end
-    self:SetPropagateKeyboardInput(false)
+    if self:IsShown() then self:SetPropagateKeyboardInput(false) end
   end)
+  -- PanelWidget may create an initially shown frame; Show must run its lifecycle.
+  panel:Hide()
 end
 local function CreateMatrix()
   matrix=Panel("BuffRadarCoverageMatrix","Coverage Matrix",690,450,"matrix",0)
@@ -138,6 +164,9 @@ local function RenderMatrix()
       local identity,name=member.guid,member.label
       row.name:SetScript("OnClick",function() selected=identity;if X.Why then X.Why(name) end end)
       Tip(row.name,name)
+    else
+      row.name:SetScript("OnClick",nil)
+      row.name:SetScript("OnEnter",nil);row.name:SetScript("OnLeave",nil)
     end
     for j=1,6 do
       local cell=member and member.cells[(buffPage-1)*6+j]
@@ -150,6 +179,7 @@ local function RenderMatrix()
       Tip(row.name,table.concat(details,"\n"))
     end
   end
+  matrix:ReconcileFocus()
 end
 local function CreateStrip()
   strip=Panel("BuffRadarSelfStatus","Self Buff Status",482,210,"selfStatus",-150)
@@ -196,7 +226,7 @@ function V.ShowMatrix()
   if InCombatLockdown() or X.PlayerSuspended() then return false end
   X.SetPreference("matrixView",true)
   if not matrix then CreateMatrix() end
-  RenderMatrix();matrix:EnableKeyboard(true);matrix:Show();return true
+  RenderMatrix();matrix:Show();return true
 end
 function V.ToggleMatrix()
   if InCombatLockdown() then return false end
@@ -209,7 +239,6 @@ function V.ToggleSelf()
   if InCombatLockdown() then return false end
   local db=X.GetDB();if not db then return false end
   X.SetPreference("selfStatusStrip",not db.selfStatusStrip);V.Refresh()
-  if strip and strip:IsShown() then strip:EnableKeyboard(true) end
   return true
 end
 function V.GetMatrixFrame() return matrix end

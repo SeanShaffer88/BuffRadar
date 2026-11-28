@@ -6,6 +6,7 @@ local _, NS = ...
 NS.Locales = NS.Locales or {}
 NS.Locales.ruRU = {
   ["  /br actions - browse searchable actions"] = "  /br actions - поиск действий",
+  ["Selected player: %s"] = "Выбранный игрок: %s",
   ["Actions"] = "Действия",
   ["Settings"] = "Настройки",
   ["Inspect"] = "Проверка",

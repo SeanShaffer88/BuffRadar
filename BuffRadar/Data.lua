@@ -9,6 +9,7 @@ ns.X = X
 -- Canonical English UI catalog, translated once before consumers initialize.
 local L = {
   ["  /br actions - browse searchable actions"] = "  /br actions - browse searchable actions",
+  ["Selected player: %s"] = "Selected player: %s",
   ["Actions"] = "Actions",
   ["Settings"] = "Settings",
   ["Inspect"] = "Inspect",

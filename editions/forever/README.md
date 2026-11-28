@@ -11,6 +11,10 @@ Your character comes first by default.
 
 ## Current Forever Workflow
 
+Rebuff and forecast deadlines keep the queue current while your group is
+quiet. They do not cast automatically; casts still require your click or key
+and remain disabled during combat and death.
+
 ### Find Settings and Actions
 
 Choose **Actions** in Settings or enter `/br actions`. Search by a feature name,

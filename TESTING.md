@@ -1,8 +1,8 @@
 # Testing and verification
 
-**Candidate:** BuffRadar 1.21.1 · WoW: Forever · Interface 16001
+**Candidate:** BuffRadar 1.22.0 · WoW: Forever · Interface 16001
 
-**Live-client verification:** **NOT RUN for 1.21.1.** The candidate ZIP is `BuffRadar-1.21.1-Forever.zip`, SHA-256 `de178018c4cabc1cfc1e1e9ff76b62ddfa42d25d64084478fe21ceb5846abdfe`. The last field pass was BuffRadar 1.20.2 (all checks PASS, maintainer-reported on 2026-11-25, WoW Forever 1.60.1.71037, ZIP SHA-256 `403987d4da0e759f3e165ffc4b95f69e9719d6c0854800c2d3ae6abc1dd386e2`). Rank caps (1.21.0) and the post-combat cooldown-sweep reset (1.21.1) have not been run in the game; use the 1.21.0 steps in [`docs/FOREVER_RELEASE_CHECKLIST.md`](docs/FOREVER_RELEASE_CHECKLIST.md). See [`docs/FIELD_TEST.md`](docs/FIELD_TEST.md) for the field protocol.
+**Live-client verification:** **NOT RUN for 1.22.0.** Current offline checks and the exact candidate identity are recorded in [the 1.22.0 validation report](docs/FOREVER_1.22.0_VALIDATION.md). The last recorded field pass was BuffRadar 1.20.2, maintainer-reported on November 25, 2026, on WoW: Forever 1.60.1.71037. That result does not certify the later rank, controller, deadline or keyboard changes. See [the release checklist](docs/FOREVER_RELEASE_CHECKLIST.md) and [field protocol](docs/FIELD_TEST.md) for live scenarios.
 
 ## Automated verification
 
@@ -22,7 +22,7 @@ The gate runs static Lua, limits, localization, locale-flow and pattern checks; 
 - Forever modern-client and delayed/no-template variants; and
 - German localization.
 
-The v1.21.1 release-prep tree passed the local gate on Windows 11 (Python 3.14, lupa), including 3,285 smoke steps with zero errors across the seven configurations listed above. The Forever ZIP built from an LF export of the release commit passed package verification (40 files, 30 TOC entries, five bindings) with SHA-256 `de178018c4cabc1cfc1e1e9ff76b62ddfa42d25d64084478fe21ceb5846abdfe`. Pull-request CI for the fix ([SeanShaffer88/BuffRadar#77](https://github.com/SeanShaffer88/BuffRadar/pull/77)) passed both the gate and the Windows/POSIX package-digest comparison. Automated checks exercise controlled test clients; they do not independently verify live-client behavior.
+Historical evidence: the v1.21.1 release-prep tree passed the local gate on Windows 11 (Python 3.14, lupa), including 3,285 smoke steps with zero errors across the seven configurations listed above. The Forever ZIP built from an LF export of the release commit passed package verification (40 files, 30 TOC entries, five bindings) with SHA-256 `de178018c4cabc1cfc1e1e9ff76b62ddfa42d25d64084478fe21ceb5846abdfe`. Pull-request CI for the fix ([SeanShaffer88/BuffRadar#77](https://github.com/SeanShaffer88/BuffRadar/pull/77)) passed both the gate and the Windows/POSIX package-digest comparison. Automated checks exercise controlled test clients; they do not independently verify live-client behavior.
 
 Real luacheck 1.2.0 (`tools/check.ps1`) reported 0 warnings and 0 errors in 30 files. The 9 warnings recorded for 1.21.0 were removed in 1.21.1, including the accidental global `scanTicksRemaining` that skipped the post-combat cooldown-sweep reset.
 
@@ -38,13 +38,13 @@ Tests exercise the read-only `BuffRadarAPI` status surface, including `GetSummar
 
 A source review of `BuffRadar/BuffRadar.lua` and `BuffRadar/Intelligence.lua` found no addon-installed per-frame `OnUpdate` scan. The primary queue refresh is requested by relevant game events, including group/roster changes, zone/world transitions, player movement, `UNIT_AURA`, nameplate add/remove, spellbook changes, cooldown/range events, and cast events. Bursts are coalesced; they do not create a recurring player or aura scan.
 
-There is one deliberate low-frequency `C_Timer.NewTicker` (1.5 seconds). It maintains presentation/expiry state and runs a cooldown-readiness sweep over the known buff spell list. If that sweep sees a readiness change, it requests a coalesced queue refresh. `C_Timer.After` is also used for one-shot event coalescing, spellbook rebuilds, and delayed life-state recovery; these callbacks are not independent periodic player scans. When the optional ticker is unavailable, the queue continues to refresh from events, but the cooldown sweep is absent.
+There is one deliberate low-frequency `C_Timer.NewTicker` (1.5 seconds). It maintains presentation state and runs a cooldown-readiness sweep over known buff spells. Readiness changes request a coalesced queue refresh. A separate single-deadline scheduler refreshes known rebuff, forecast and retry boundaries even without an unrelated event. It prefers a cancellable timer. With only `After` and no ticker, one bounded callback checks the latest timestamp while a known deadline is pending; it does not scan players until due. No-deadline and suspended states stop this fallback. Other `After` callbacks coalesce events, rebuild the spellbook or recover life state. No new per-frame scan is added.
 
 `/br throttle` is retained as a backward-compatible command name. It adapts the low-frequency cooldown sweep cadence using movement, group size, and latency; it does **not** throttle the primary roster/aura refresh events. This distinction is now reflected in the settings label and help text. The sweep remains a polling fallback rather than claiming every observation is event-only.
 
 ## Live-client verification status
 
-**The `PASS (maintainer-reported)` rows below are from the 1.20.2 field pass** (ZIP SHA-256 `403987d4…`); they have not been rerun on 1.21.0 or 1.21.1. No screenshots or diagnostic logs were attached.
+**The `PASS (maintainer-reported)` rows below are from the 1.20.2 field pass** (ZIP SHA-256 `403987d4…`); they have not been rerun on 1.22.0. No screenshots or diagnostic logs were attached.
 
 | Live scenario | Status | Evidence |
 |---|---|---|

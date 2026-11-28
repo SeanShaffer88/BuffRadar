@@ -16,7 +16,7 @@ lua.execute(open(stub_path, encoding="utf-8").read())
 audit_tests = lua.execute(Path(__file__).with_name("audit51.lua").read_text(encoding="utf-8"))
 support_tests = lua.execute(Path(__file__).with_name("support51.lua").read_text(encoding="utf-8"))
 audit_tests = lua.eval("function(a,b) return function(...) a(...); b(...) end end")(audit_tests, support_tests)
-for module in ("core-eight51.lua", "views-supplies51.lua", "ui-eight51.lua", "five-core51.lua", "five-ui51.lua"):
+for module in ("core-eight51.lua", "views-supplies51.lua", "ui-eight51.lua", "five-core51.lua", "five-ui51.lua", "audit-deadlines51.lua", "audit-ui51.lua"):
     path = Path(__file__).with_name(module)
     extra = lua.execute(path.read_text(encoding="utf-8"))
     audit_tests = lua.eval("function(a,b) return function(...) a(...); b(...) end end")(audit_tests, extra)
@@ -24,6 +24,15 @@ for module in ("core-eight51.lua", "views-supplies51.lua", "ui-eight51.lua", "fi
 harness = lua.eval(r"""function(sources, withTimer, noTemplates, forever, german, auditTests)
 local chat = {}
 local env = WOWSTUB(chat, withTimer, noTemplates, forever, german)
+-- This fixture drains event callbacks without advancing its clock. Keep known
+-- future deadline timers separate; FeatureClient below supplies a real fake clock.
+if env.C_Timer then
+  env.C_Timer.NewTimer = function(delay, callback)
+    local timer = { delay = delay, callback = callback }
+    function timer:Cancel() self.cancelled = true end
+    return timer
+  end
+end
 local unitIsUnit = env.UnitIsUnit
 env.UnitIsUnit = function(a, b)
   if env.__over.UnitIsUnit then return env.__over.UnitIsUnit(a, b) end
@@ -9765,6 +9774,9 @@ step("combat exit resets the throttled cooldown sweep without writing a global",
   if not (env.__ticker and env.__forever) then return end
   local X, db = NS.X, env.BuffRadarDB
   local oldThrottle, oldSweep = db.scanThrottle, X.Intel.SweepTicks
+  -- This shared fixture also exercises death; establish this test's live state.
+  fire("PLAYER_ALIVE")
+  runQueued()
   local sweeps = 0
   local ok, err = pcall(function()
     db.scanThrottle = true

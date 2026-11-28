@@ -2,7 +2,17 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
-## Unreleased
+## 1.22.0 — WoW: Forever
+
+- Refresh buff needs when a rebuff or forecast deadline arrives, even when
+  the group is quiet and no spell cooldown changes.
+- Keep Coverage Matrix keyboard focus on visible players and controls after
+  the roster changes.
+- Restore Self Buff Status keyboard controls when it returns after combat.
+- Show the selected recipient in the By Buff view when choosing a player
+  with a controller or the selection commands.
+- Start controller alerts only when their cleanup is available, and stop
+  them immediately if scheduling that cleanup fails.
 
 - Pick who to buff with a controller. Bind **Select next player** and
   **Select previous player** (for example to the D-pad), then press your
@@ -23,7 +33,8 @@ All notable changes to BuffRadar are listed here. Newest first.
   settings or with `/br rumble on`. It never fires in combat.
 - Behind the scenes: settings format 27 adds the controller alert option.
 
-None of this has been tried in the game yet.
+Offline regression checks cover these changes. In-game verification has not
+been performed for 1.22.0.
 
 ## 1.21.1 — WoW: Forever
 
