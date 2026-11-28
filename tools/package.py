@@ -3,6 +3,7 @@
 
 import argparse
 import hashlib
+import json
 import os
 import re
 import stat
@@ -99,10 +100,15 @@ def checksum(archive, filename=None):
     return f"{digest.hexdigest()}  {filename or archive.name}\n"
 
 
-def pack(project, expected_tag=None):
+def package_inputs(project, expected_tag=None):
     version, files = source_manifest(project)
     if expected_tag is not None and expected_tag != f"v{version}":
         raise ValueError(f"Tag {expected_tag!r} does not match the Forever TOC version v{version}")
+    return version, files
+
+
+def pack(project, expected_tag=None):
+    version, files = package_inputs(project, expected_tag)
     dist = project / "dist"
     dist.mkdir(exist_ok=True)
     checked(dist, directory=True)
@@ -127,8 +133,18 @@ def pack(project, expected_tag=None):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--tag", help="require the exact version tag (vX.Y.Z) before writing files")
+    cli.add_argument("--plan-json", action="store_true", help="validate and list the package without writing anything")
     options = cli.parse_args()
+    project = Path(__file__).resolve().parent.parent
     try:
-        pack(Path(__file__).resolve().parent.parent, options.tag)
+        if options.plan_json:
+            version, files = package_inputs(project, options.tag)
+            print(json.dumps({
+                "version": version,
+                "archive": f"BuffRadar-{version}-Forever.zip",
+                "files": [f"BuffRadar/{name}" for name in files],
+            }))
+        else:
+            pack(project, options.tag)
     except (OSError, ValueError) as exc:
         cli.exit(1, f"Forever package failed: {exc}\n")
