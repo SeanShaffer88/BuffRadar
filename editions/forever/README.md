@@ -523,7 +523,8 @@ outside a capital, or turn off the default city pause with `/br cities`.
 | `/br key` · `/br gamepad` | Open the BuffRadar key bindings for a keyboard or controller |
 | `/br select next` · `prev` · `clear` | Choose which listed player Cast next buff will buff |
 | `/br rumble on` · `off` | Turn the controller rumble alert on or off (off by default) |
-| `/br rank KEY 1-20` · `max` | Cast a buff at a lower rank to save mana (keys come from `/br buffs`) |
+| `/br rank settings` | Open Spell Ranks settings (local candidate) |
+| `/br rank KEY 1-20` · `max` | Limit a single-target buff's rank, or return to Highest Known |
 | `/br macro` | Create the BuffRadar macro |
 | `/br buffs` | List the buffs you can cast and whether each is on |
 | `/br toggle KEY` | Turn one buff on or off (keys come from `/br buffs`) |

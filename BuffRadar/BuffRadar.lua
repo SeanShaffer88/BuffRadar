@@ -1071,6 +1071,43 @@ function X.BlessingKnowledge()
   return result
 end
 
+-- Fresh settings evidence from the existing spellbook cache; opening settings
+-- never discovers spells, warms rank-level caches or changes saved caps.
+function X.RankCapSettingsModel()
+  local model = { available = false, buffs = {} }
+  if not CLASSIC_FEATURES then model.reason = "unsupported"; return model end
+  if not db or not bookCacheReady then model.reason = "not_ready"; return model end
+  model.available = true
+  local function Add(key, name)
+    if #model.buffs >= 64 then return end
+    local list, learned, seen = ranks[name] or {}, {}, {}
+    local complete, highest = #list > 0 and #list <= 600, nil
+    for i = 1, math_min(#list, 600) do
+      local observed = list[i].observedRank
+      if type(observed) ~= "number" or observed < 1 or observed > 20 or observed ~= math_floor(observed) then
+        complete = false
+      elseif not seen[observed] then
+        seen[observed] = true
+        learned[#learned + 1] = observed
+        highest = math_max(highest or 0, observed)
+      end
+    end
+    table_sort(learned)
+    local cap = db.rankCap and db.rankCap[key]
+    if type(cap) ~= "number" or cap < 1 or cap > 20 or cap ~= math_floor(cap) then cap = nil end
+    model.buffs[#model.buffs + 1] = { key = key, name = name, savedCap = cap,
+      learnedRanks = learned, highestKnown = complete and highest or nil, rankEvidenceComplete = complete }
+  end
+  for _, buff in ipairs(myBuffs) do
+    if not buff.custom and not buff.aura then Add(buff.key, buff.name) end
+  end
+  for _, key in ipairs(X.BLESSING_KEYS) do
+    local blessing = blessKnown[key]
+    if blessing then Add("BLESS_" .. key, blessing.name) end
+  end
+  return model
+end
+
 local function BlessingKey(blessing)
   return blessing and blessing.priorityKey and blessing.priorityKey:match("^BLESS_(%u+)$") or nil
 end
@@ -3025,6 +3062,8 @@ function X.RankCapFor(name)
   for _, b in ipairs(myBuffs) do
     if b.name == name then return caps[b.key] end
   end
+  local key = blessKeys[name] -- normal blessings only; greater ranks have a different scale
+  if key then return caps[key] end
 end
 
 -- Index of the highest rank at or below the cap (all ranks when uncapped).
@@ -4104,6 +4143,10 @@ X.PickRank, X.CastText = PickRank, CastText
 -- /br rank [KEY 1-20|max]: cap one buff at a cheaper rank (Forever).
 X.ext.rank = function(rest)
   if not CLASSIC_FEATURES then Print(L["Rank caps are only available in the Forever edition."]); return true end
+  if rest:lower() == "settings" then
+    if X.OpenRankCapSettings then X.OpenRankCapSettings() end
+    return true
+  end
   local usage = L["Usage: /br rank <BUFF_KEY> <1-20|max>   (/br buffs lists keys)"]
   if rest == "" then
     local keys = {}
@@ -4118,16 +4161,27 @@ X.ext.rank = function(rest)
   key = key:upper()
   local def
   for _, d in ipairs(X.BUFF_DEFS or {}) do if d.key == key then def = d; break end end
+  if not def then
+    local blessing = key:match("^BLESS_(%u+)$")
+    def = blessing and blessKnown[blessing]
+  end
   if not def then Print(L["Unknown buff key. Use /br buffs to see keys."]); return true end
   local label = def.name or key
   for _, b in ipairs(myBuffs) do if b.key == key then label = b.name; break end end
+  if not X.CombatSafe() or X.combatLatch then
+    Print(L["The rank limit could not be changed."]); return true
+  end
   value = value:lower()
   local rank = value:match("^%d%d?$") and tonumber(value)
   if value == "max" then
-    X.SetPreference("rankCap." .. key, nil)
+    if not X.SetPreference("rankCap." .. key, nil) then
+      Print(L["The rank limit could not be changed."]); return true
+    end
     Print(string_format(L["%s casts its highest known rank again."], label))
   elseif rank and rank >= 1 and rank <= 20 then
-    X.SetPreference("rankCap." .. key, rank)
+    if not X.SetPreference("rankCap." .. key, rank) then
+      Print(L["The rank limit could not be changed."]); return true
+    end
     Print(string_format(L["%s is capped at Rank %d."], label, rank))
   else
     Print(usage)

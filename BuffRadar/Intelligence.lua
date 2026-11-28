@@ -259,8 +259,8 @@ function X.SettingsChanged(changed)
     or changed.simpleMode or changed.performanceMode or changed.rankCap then X.Core.QueueRefresh() end
 end
 
-function X.SetPreference(key, value)
-  if X.Preferences then return X.Preferences.Set(key,value,"other") end
+function X.SetPreference(key, value, source)
+  if X.Preferences then return X.Preferences.Set(key,value,source or "other") end
   if db[key] == value then return true end
   if X.Settings.SaveState()=="future" then return false,"future" end
   db[key] = value

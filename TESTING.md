@@ -1,8 +1,8 @@
 # Testing and verification
 
-**Candidate:** BuffRadar 1.22.0 · WoW: Forever · Interface 16001
+**Local Candidate:** BuffRadar 1.23.0 · WoW: Forever · Interface 16001 · not published
 
-**Live-client verification:** **NOT RUN for 1.22.0.** Current offline checks and the exact candidate identity are recorded in [the 1.22.0 validation report](docs/FOREVER_1.22.0_VALIDATION.md). The last recorded field pass was BuffRadar 1.20.2, maintainer-reported on November 25, 2026, on WoW: Forever 1.60.1.71037. That result does not certify the later rank, controller, deadline or keyboard changes. See [the release checklist](docs/FOREVER_RELEASE_CHECKLIST.md) and [field protocol](docs/FIELD_TEST.md) for live scenarios.
+**Live-client verification:** **NOT RUN for this local candidate.** The new raid harness measures actual addon logic in a chronological fake client; see [raid stress evidence](docs/RAID_STRESS_VALIDATION.md). Rank-settings validation is tracked separately in [the local candidate record](docs/LOCAL_RANK_SETTINGS_VALIDATION.md). Historical release evidence remains in [the 1.22.0 validation report](docs/FOREVER_1.22.0_VALIDATION.md). The last recorded field pass was BuffRadar 1.20.2 on WoW: Forever 1.60.1.71037. Offline checks do not certify later live-client behavior.
 
 ## Automated verification
 

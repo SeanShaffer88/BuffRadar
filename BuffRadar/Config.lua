@@ -67,6 +67,7 @@ function K.Available(entry)
 end
 
 function K.Modal()
+  if cfg.rankPanel and cfg.rankPanel:IsVisible() then return cfg.rankPanel end
   if cfg.actionWhyPanel and cfg.actionWhyPanel:IsVisible() then return cfg.actionWhyPanel end
   if cfg.themePreviewPanel and cfg.themePreviewPanel:IsVisible() then return cfg.themePreviewPanel end
   if cfg.dailyOptions and cfg.dailyOptions:IsVisible() then return cfg.dailyOptions end
@@ -356,7 +357,8 @@ function K.Build()
   input:SetScript("OnEscapePressed", function()
     local picker = cfg.assignmentPanel and cfg.assignmentPanel.picker
     local modal = K.Modal()
-    if cfg.actionWhyPanel and modal == cfg.actionWhyPanel then modal:Hide()
+    if cfg.rankPanel and modal == cfg.rankPanel then modal:Hide()
+    elseif cfg.actionWhyPanel and modal == cfg.actionWhyPanel then modal:Hide()
     elseif cfg.themePreviewPanel and modal == cfg.themePreviewPanel then modal.cancel:Click()
     elseif cfg.themePriorityPanel and modal == cfg.themePriorityPanel then modal.closeButton:Click()
     elseif picker and modal == picker then picker.closeButton:Click()
@@ -819,6 +821,7 @@ end
 SelectTab = function(key)
   CloseSearch()
   cfg.curTab = key
+  if cfg.rankPanel then cfg.rankPanel:Hide() end
   if cfg.themePreviewPanel then cfg.themePreviewPanel:Hide() end
   if cfg.themePriorityPanel then cfg.themePriorityPanel:Hide() end
   if cfg.displayPanel then cfg.displayPanel:Hide() end
@@ -871,6 +874,7 @@ ApplyConfigMode = function()
     SelectTab(simple and "look" or (cfg.curTab or "look"))
   end
   appliedSimpleMode = simple
+  if simple and cfg.rankPanel then cfg.rankPanel:Hide() end
   if cfg.simpleModeBtn then
     cfg.simpleModeBtn:SetShown(true)
     cfg.simpleModeBtn:SetText(simple and L["Show all settings"] or L["Simple Mode"])
@@ -1106,6 +1110,179 @@ function AssignmentUI.CloseButton(panel, onClose)
   close:SetScript("OnClick", onClose)
   K.Register(close, panel, L["Close"], "button")
   return close
+end
+
+-- Bounded rank editor; core alone supplies observed ranks and cast policy.
+do
+  local function Reason()
+    if InCombatLockdown() then return L["Settings keyboard navigation is unavailable in combat or while dead."] end
+    if X.PlayerSuspended() then return L["Unavailable while dead or disconnected."] end
+    if X.Settings.SaveState()=="future" then return L["Unavailable with settings from a newer addon version."] end
+    if X.SimpleMode() then return L["Simple Mode hides advanced raid, assignment and diagnostic controls."] end
+    local model=X.RankCapSettingsModel and X.RankCapSettingsModel()
+    if not model or not model.available then
+      return model and model.reason=="unsupported" and L["Rank caps are only available in the Forever edition."]
+        or L["Spell information is not ready yet."]
+    end
+    return nil,model
+  end
+  local function Limit(buff)
+    if not buff.savedCap then return L["Highest Known"] end
+    for _,rank in ipairs(buff.learnedRanks) do
+      if rank==buff.savedCap then return string.format(L["Rank %d"],rank) end
+    end
+    return string.format(L["Saved Limit: Rank %d"],buff.savedCap)
+  end
+  local function Learned(buff)
+    if not buff.rankEvidenceComplete then return L["Learned rank information is incomplete. Highest Known remains available."] end
+    return buff.highestKnown and string.format(L["Currently learned: Rank %d"],buff.highestKnown) or L["No learned rank could be confirmed."]
+  end
+  local function Commit(panel,row,key,value,token)
+    local why,model=Reason()
+    if why then panel.notice:SetText(why);return false end
+    if not panel:IsVisible() or row.key~=key or row.token~=token then return false end
+    local found
+    for _,buff in ipairs(model.buffs) do if buff.key==key then found=buff;break end end
+    if not found then return false end
+    local allowed=value==nil
+    for _,rank in ipairs(found.learnedRanks) do if rank==value then allowed=true end end
+    if not allowed then return false end
+    local ok=X.SetPreference("rankCap."..key,value,"ui")
+    panel.notice:SetText(ok and L["Changes save immediately. Undo restores your last change."] or L["The rank limit could not be changed."])
+    X.RefreshRankCapSettings()
+    return ok
+  end
+  function X.RefreshRankCapSettings()
+    local panel=cfg and cfg.rankPanel
+    if not panel or not panel:IsVisible() then return end
+    local why,model=Reason()
+    if why then panel.notice:SetText(why) end
+    local buffs=model and model.buffs or {}
+    local pages=math.max(1,math.ceil(#buffs/5))
+    panel.page=math_min(panel.page or 1,pages)
+    panel.pageText:SetText(string.format(L["Page %d of %d"],panel.page,pages))
+    panel.previous:SetEnabled(panel.page>1);panel.next:SetEnabled(panel.page<pages)
+    panel.reset:SetEnabled(not why);panel.undo:SetEnabled(not why)
+    panel.empty:SetShown(#buffs==0)
+    for i,row in ipairs(panel.rows) do
+      local buff=buffs[(panel.page-1)*5+i]
+      row.token=(row.token or 0)+1;row.key=buff and buff.key or nil;row.buff=buff
+      row.choice:SetShown(buff~=nil);row.heading:SetShown(buff~=nil);row.detail:SetShown(buff~=nil)
+      if buff then
+        row.heading:SetText(buff.name);row.detail:SetText(Learned(buff))
+        row.choice.rankLabel=Limit(buff)
+        if row.choice.SetDefaultText then row.choice:SetDefaultText(row.choice.rankLabel) else row.choice:SetText(row.choice.rankLabel) end
+        row.choice:SetEnabled(not why)
+        row.searchEntry.label=buff.name.." "..L["Spell Ranks"]
+        row.searchEntry.keys=SearchKey(row.searchEntry.label)
+        if row.choice.GenerateMenu then row.choice:GenerateMenu() end
+      else
+        row.searchEntry.label="";row.searchEntry.keys=""
+      end
+    end
+    if K.active and not K.InScope(K.current) then K.Move(1)
+    elseif K.active and K.current then K.Focus(K.current) end
+  end
+  local function BuildRanks()
+    local panel=AssignmentUI.CreatePanel(cfg,"BuffRadarSpellRanks",574,480,cfg:GetFrameLevel()+8)
+    panel.searchTab="buffs";panel.searchOpen=X.OpenRankCapSettings;panel.page=1;panel.rows={}
+    local function Text(text,x,y,width,height,font)
+      local fs=panel:CreateFontString(nil,"OVERLAY",font or "GameFontHighlightSmall")
+      fs:SetPoint("TOPLEFT",x,y);fs:SetWidth(width);fs:SetHeight(height);fs:SetJustifyH("LEFT");fs:SetWordWrap(true);fs:SetText(text)
+      return fs
+    end
+    Text(L["Spell Ranks"],16,-15,490,28,"GameFontNormalLarge")
+    Text(L["Choose the highest rank BuffRadar may cast. Account settings and profiles keep these limits."],16,-48,540,32)
+    Text(L["Target level may require a lower rank. Limits affect single buffs, not greater or group versions; your cast method is unchanged."],16,-82,540,36)
+    panel.closeButton=AssignmentUI.CloseButton(panel,function() panel:Hide() end)
+    for i=1,5 do
+      local row={};panel.rows[i]=row
+      row.heading=Text("",18,-124-(i-1)*48,255,20,"GameFontHighlight")
+      row.heading:SetWordWrap(false)
+      row.detail=Text("",18,-144-(i-1)*48,536,28)
+      local function adjust(delta)
+        local buff=row.buff;if not buff then return end
+        local index=0
+        for n,rank in ipairs(buff.learnedRanks) do if rank==buff.savedCap then index=n end end
+        local at=(index+delta)%(#buff.learnedRanks+1)
+        Commit(panel,row,row.key,at>0 and buff.learnedRanks[at] or nil,row.token)
+      end
+      local ok,choice=pcall(CreateFrame,"DropdownButton",nil,panel,"WowStyle1DropdownTemplate")
+      if ok and choice and choice.SetupMenu then
+        choice:SetSize(274,22)
+        choice:SetupMenu(function(_,root)
+          local buff,key,token=row.buff,row.key,row.token
+          if not buff then return end
+          root:CreateRadio(L["Highest Known"],function() return not buff.savedCap end,
+            function() Commit(panel,row,key,nil,token) end)
+          for _,rank in ipairs(buff.learnedRanks) do
+            root:CreateRadio(string.format(L["Rank %d"],rank),function(value) return buff.savedCap==value end,
+              function(value) Commit(panel,row,key,value,token) end,rank)
+          end
+        end)
+      else
+        if ok and choice then choice:Hide() end
+        choice=MakeButton(panel,"",274,function() adjust(1) end)
+      end
+      row.choice=choice;choice:SetPoint("TOPRIGHT",-16,-122-(i-1)*48)
+      K.Register(choice,panel,function() return row.buff and row.buff.name or L["Spell Ranks"] end,"choice",
+        function() return row.buff and (Limit(row.buff)..", "..Learned(row.buff)) or "" end,adjust)
+      row.searchEntry=RegisterSearch(choice,panel,"")
+      Tip(choice,function() return row.buff and row.buff.name or "" end,
+        function() return row.buff and (Limit(row.buff).."\n"..Learned(row.buff)) end)
+    end
+    panel.empty=Text(L["You don't know any supported buffs yet."],18,-166,536,44)
+    panel.previous=MakeButton(panel,L["Previous"],125,function() panel.page=math.max(1,panel.page-1);X.RefreshRankCapSettings() end)
+    panel.previous:SetPoint("BOTTOMLEFT",16,83)
+    panel.next=MakeButton(panel,L["Next"],125,function() panel.page=panel.page+1;X.RefreshRankCapSettings() end)
+    panel.next:SetPoint("BOTTOMRIGHT",-16,83)
+    panel.pageText=Text("",155,-375,264,24);panel.pageText:SetJustifyH("CENTER")
+    panel.reset=MakeButton(panel,L["Use Highest Known for All Buffs"],330,function()
+      if not panel:IsVisible() then return end
+      local why=Reason()
+      if why then panel.notice:SetText(why);return end
+      local ok=X.SetPreference("rankCap",{},"ui")
+      panel.notice:SetText(ok and L["Changes save immediately. Undo restores your last change."] or L["The rank limit could not be changed."])
+      X.RefreshRankCapSettings()
+    end)
+    panel.reset:SetPoint("BOTTOMLEFT",16,49)
+    Tip(panel.reset,L["Use Highest Known for All Buffs"],L["Clears every saved rank limit on this account, including other classes. Undo restores the whole map."])
+    panel.undo=MakeButton(panel,L["Undo Last Change"],194,function()
+      if not panel:IsVisible() then return end
+      local why=Reason();if why then panel.notice:SetText(why);return end
+      local ok=X.Preferences.Undo()
+      panel.notice:SetText(L[ok and "Preference change undone." or "Undo refused. The current values or session changed."])
+      X.RefreshRankCapSettings()
+    end)
+    panel.undo:SetPoint("BOTTOMRIGHT",-16,49)
+    panel.notice=Text(L["Changes save immediately. Undo restores your last change."],16,-438,540,34)
+    panel:RegisterEvent("PLAYER_REGEN_DISABLED");panel:RegisterEvent("PLAYER_DEAD")
+    panel:SetScript("OnEvent",function(self) self:Hide() end)
+    panel:SetScript("OnShow",function(self)
+      self:EnableKeyboard(not InCombatLockdown() and not X.PlayerSuspended())
+      if not InCombatLockdown() then self:SetPropagateKeyboardInput(true) end
+    end)
+    panel:SetScript("OnKeyDown",function(self,key)
+      if key=="ESCAPE" and not K.active and not InCombatLockdown() then self:SetPropagateKeyboardInput(false);self:Hide() end
+    end)
+    panel:SetScript("OnHide",function(self)
+      self:EnableKeyboard(false)
+      for _,row in ipairs(self.rows) do row.token=(row.token or 0)+1 end
+      if not cfg:IsVisible() or cfg.curTab~="buffs" then return end
+      cfg.searchToggle:Show()
+      if K.active and cfg.rankButton and K.InScope(cfg.rankButton.navigation) then K.Focus(cfg.rankButton.navigation) end
+    end)
+    if UISpecialFrames then table.insert(UISpecialFrames,"BuffRadarSpellRanks") end
+    return panel
+  end
+  function X.OpenRankCapSettings()
+    local why=Reason();if why then Print(why);return false end
+    OpenConfig(true);SelectTab("buffs")
+    cfg.rankPanel=cfg.rankPanel or BuildRanks()
+    cfg.searchToggle:Hide();cfg.rankPanel:Show();X.RefreshRankCapSettings()
+    if K.active then K.Move(1) end
+    return true
+  end
 end
 
 function X.OpenDailyOptions()
@@ -3967,10 +4144,16 @@ local function BuildConfig()
   Tip(prioReset, L["Buff order"],
     L["Rows offer your buffs in the addon's normal order until you set your own: /br prio lists your buffs, /br prio <short name> <place> moves one. This button clears your order."])
   local prioHint = buffs:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  prioHint:SetPoint("LEFT", prioReset, "RIGHT", 8, 0)
+  prioHint:SetPoint("TOPLEFT", 14, -414)
   prioHint:SetText(L["Your own buff order: /br prio"])
   cfg.blessingButton = MakeButton(buffs, L["Blessings by class"], 190, OpenBlessingPanel)
   cfg.blessingButton:SetPoint("TOPRIGHT", -15, -346)
+  if CLASSIC_FEATURES then
+    cfg.rankButton=MakeButton(buffs,L["Spell Ranks…"],190,X.OpenRankCapSettings)
+    cfg.rankButton:SetPoint("TOPLEFT",174,-346)
+    X.CfgAlias(cfg.rankButton,{"rank","spell rank","cap","highest","cheaper","/br rank"})
+    Tip(cfg.rankButton,L["Spell Ranks"],L["Choose the highest rank BuffRadar may cast for each buff."])
+  end
   if CLASSIC_FEATURES then
     cfg.assignmentButton = MakeButton(buffs, L["Class & Role Assignments"], 275, function() X.OpenAssignments() end)
     cfg.assignmentButton:SetPoint("TOPLEFT", 14, -379)
@@ -4685,6 +4868,7 @@ local function BuildConfig()
     if cfg.themePreviewPanel then cfg.themePreviewPanel:Hide() end
     if cfg.themePriorityPanel then cfg.themePriorityPanel:Hide() end
     if cfg.assignmentPanel then cfg.assignmentPanel:Hide() end
+    if cfg.rankPanel then cfg.rankPanel:Hide() end
     if cfg.actionWhyPanel then cfg.actionWhyPanel:Hide() end
   end)
   cfg:RegisterEvent("DISPLAY_SIZE_CHANGED")
@@ -4697,6 +4881,7 @@ local function BuildConfig()
       if cfg.themePreviewPanel then cfg.themePreviewPanel:Hide() end
       if cfg.themePriorityPanel then cfg.themePriorityPanel:Hide() end
       if cfg.assignmentPanel then cfg.assignmentPanel:Hide() end
+      if cfg.rankPanel then cfg.rankPanel:Hide() end
       if cfg.actionWhyPanel then cfg.actionWhyPanel:Hide() end
     elseif cfg:IsShown() then ApplyConfigScale() end
   end)
@@ -4900,6 +5085,7 @@ RefreshConfig = function()
   cfg.noBuffs:SetShown(#items == 0)
   cfg.selfCheck:Update()
   AssignmentUI.Update()
+  if X.RefreshRankCapSettings then X.RefreshRankCapSettings() end
   if cfg.searchFooter:IsShown() then UpdateSearch() end
   if K.active and not K.edit and not K.InScope(K.current) then K.Move(1) end
 end
