@@ -1,0 +1,17 @@
+Use case: ui-mockup. Edit the provided BuffRadar Settings Concept image into a corrected v2 concept, preserving the restrained flat dark game-addon UI style, cyan accents, legible neutral sans-serif text, six-page left navigation, title and main proportions. This is a polished design proposal board, not a screenshot. Keep the label "Concept Mockup — Not Applied In Game" clearly visible.
+
+Correct the main Spell Ranks panel. There must be exactly ONE editable rank-limit dropdown per buff. Use a TWO-column table only, headers "Buff" and "Highest Rank To Cast". Do not create a second Saved Limit or Learned Choices editable column. Three rows:
+1. "Power Word: Fortitude" with ONE dropdown showing "Rank 2". A small plain-text line below this dropdown: "Learned: Rank 1, Rank 2, Rank 3".
+2. "Divine Spirit" with ONE dropdown showing "Highest Known". Small plain text: "Learned: Rank 1, Rank 2".
+3. "Shadow Protection" with ONE dropdown showing "Highest Known". Small plain text: "Learned: Rank 1".
+The learned information is explanatory text, with no dropdown arrow, no button border, no second control. Give each row enough height to make its help readable.
+
+Under "Spell Ranks", use exact help: "Limit single-target buff ranks. Greater and group ranks stay separate." Add small clear help: "A target's level may require a lower rank. Highest Known follows learned ranks."
+
+Bottom section heading "Saved With Account Settings And Profiles". Exact body: "Profiles can change these limits. Other classes keep their saved limits." Provide buttons "Use Highest Known For All" and "Undo Last Change" on one aligned row. Below them small note "Reset clears all classes. Undo restores the change." Keep a clear "Back To Buffs" text/button in the header breadcrumb or lower action area. Avoid absolute claims that every character always uses identical limits.
+
+Left navigation exactly: Window, Alerts, Buffs (selected), Behavior, Ignore & Stats, Readiness. Top search placeholder "Find Settings And Actions". Breadcrumb "Buffs / Spell Ranks".
+
+Retain compact bottom demonstration panels without crowding the main panel: "Keyboard Focus Example" with one focus outlined Rank 2 dropdown and help "Tab To Move · Enter To Select · Escape To Return"; "Behavior — Scan Conditions" with unchecked "Pause In Towns" and checked "Pause In Major Cities", note "Independent policies — proposed controls"; "Narration" text "Buff name, limit, learned rank and availability reason." These are concept illustrations, not claims of implemented native rendering or completed town detection.
+
+No logos from other addons, no app store/web browser frame, no extra rank sliders or controls, no decorative illustrations. Use consistent alignment, 16–24 pixel spacing, sufficient visual room for wrapped help, crisp readable text. The intent is more faithful rank semantics than the input board, while keeping its overall visual direction.
