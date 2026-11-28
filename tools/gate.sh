@@ -27,5 +27,6 @@ echo "== offline relog"; "$PY" -I tools/relog51.py tools/wowstub.lua BuffRadar/B
 echo "== theme preview"; "$PY" -I tools/theme_preview51.py --addon BuffRadar/BuffRadar.lua
 echo "== actions search"; "$PY" -I tools/actions51.py --addon BuffRadar/BuffRadar.lua
 echo "== battleground and blessing diagnostics"; "$PY" -I tools/diagnostics51.py --addon BuffRadar/BuffRadar.lua
+echo "== offline raid stress (quick)"; "$PY" -I tools/raid_stress51.py --profile quick --scheduler all --json work/raid-stress/posix-quick.json
 echo "== packaging regression tests"; "$PY" -I tools/test_package.py
 echo "Gate passed. Real luacheck 1.2.0: run tools/check.ps1 on Windows."
