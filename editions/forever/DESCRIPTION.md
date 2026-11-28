@@ -52,7 +52,20 @@ need them.
   Russian and Simplified Chinese packs cover settings, help and visible
   status and error messages.
 
-## What's new in 1.23.0
+## What's new in 1.23.1
+
+Clearer settings spacing keeps Find and Actions away from page headings. Solid
+settings backgrounds, a shorter minimap label and wider scale controls make
+settings easier to read. Your buff window keeps its chosen transparency.
+
+Simple Mode's blue Cast Next button sits below the next-buff line and hides with
+the window. Leaving Simple Mode restores your saved title and buff-toggle
+choices. Its hover help follows the next player and spell, and the existing
+hidden-window Cast Next keybind is preserved.
+
+Checked offline. A live-game recheck of these fixes has not been recorded.
+
+## Added in 1.23.0
 
 A cleaner flat buff window and settings layout keeps all six settings pages
 within easy reach. The buff window shows the next player and spell, while your

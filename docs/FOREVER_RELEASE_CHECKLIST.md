@@ -2,6 +2,21 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## 1.23.1 Settings And Mode Transitions
+
+These live checks remain Unverified for 1.23.1 until performed against its exact ZIP:
+
+- Open all six settings pages in your game language. Check Find/Actions, wrapped
+  labels, Readiness controls, solid panel backgrounds and both custom scale values.
+- With a short list, turn Simple Mode on. Hide/show the window through its normal
+  controls. No floating blue button or tooltip may remain; verify the existing
+  hidden-window Cast Next keybind still targets the intended player safely.
+- Leave Simple Mode with title and buff toggles each enabled and disabled. Check
+  header/strip/rows, finder, counter and locked click-through behavior. Repeat after
+  combat and death; Simple Mode must not restore its extra controls prematurely.
+- Recheck the earlier compact-footer, minimap/Idle Fade and scale-label reports.
+  Record the build, language, exact ZIP digest and each observed result.
+
 ## 1.22.0 Deadline and Keyboard Fixes
 
 These live scenarios are not covered by an offline pass:

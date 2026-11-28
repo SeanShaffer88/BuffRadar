@@ -27,6 +27,23 @@ INSTRUMENT = r'''function(env,viewportWidth,viewportHeight)
     o.projectionID=#objects+1; objects[#objects+1]=o
     o.projectionParent=parent; o.projectionLayer=layer; o.projectionFont=font;o.projectionSublevel=sublevel
     o.projectionPoints={}
+    -- Native SetSize replaces both dimensions, including prior SetHeight calls.
+    local size=o.SetSize
+    o.SetSize=function(self,width,height)
+      self.width,self.height=width,height
+      return size(self,width,height)
+    end
+    -- Declared approximate font metrics let source layouts reserve wrapped rows.
+    -- This is a fixture model, not a measurement of the game's fonts.
+    if o.kind=="FontString" then
+      o.GetStringWidth=function(self)
+        local text=tostring(self.text or ""):gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r","")
+        return #text:gsub("[\128-\191]","")*6
+      end
+      o.GetStringHeight=function(self)
+        return math.max(1,math.ceil(self:GetStringWidth()/(self.width or 10000)))*14
+      end
+    end
     local point=o.SetPoint
     o.SetPoint=function(self,p,a,b,c,d)
       local relative,rp,x,y
@@ -63,6 +80,15 @@ INSTRUMENT = r'''function(env,viewportWidth,viewportHeight)
   local create=env.CreateFrame
   env.CreateFrame=function(kind,name,parent,template)
     local f=create(kind,name,parent,template);instrument(f,parent)
+    if kind=="DropdownButton" then
+      -- Explicit mock native chrome: 12 left + 32 arrow/right units.
+      -- The model exposes the text region; it is not a captured client template.
+      f.Text=f:CreateFontString(nil,"OVERLAY","GameFontHighlight")
+      f.Text:SetPoint("LEFT",f,"LEFT",12,0);f.Text:SetPoint("RIGHT",f,"RIGHT",-32,0)
+      f.Text.GetWidth=function()return math.max(0,(f.width or (f.size and f.size[1]) or 120)-44)end
+      local default=f.SetDefaultText
+      f.SetDefaultText=function(self,text)default(self,text);self.Text:SetText(text)end
+    end
     if type(f.CloseButton)=="table" then instrument(f.CloseButton,f) end
     return f
   end
@@ -73,7 +99,8 @@ INSTRUMENT = r'''function(env,viewportWidth,viewportHeight)
       local item={id=o.projectionID,parent=p and p.projectionID or 0,name=o.frameName,kind=o.kind,
         layer=o.projectionLayer,sublevel=o.projectionSublevel,frameLevel=o.frameLevel,strata=o.strata,
         font=o.projectionFont,points=o.projectionPoints,all=o.projectionAll,
-        width=o.width or (o.size and o.size[1]),height=o.height or (o.size and o.size[2]),
+        width=o.width or (o.size and o.size[1]),height=o.height or (o.size and o.size[2]) or
+          (o.kind=="FontString" and o:GetStringHeight() or nil),
         shown=o.shown~=false,text=tostring(((type(o.text)=="string" or type(o.text)=="number") and o.text~="" and o.text) or
           (o.projectionSetDefaultText and o.projectionSetDefaultText[1]) or
           (o.projectionSetValueText and o.projectionSetValueText[1]) or ""),alpha=o.alpha,checked=o.checked,
@@ -82,6 +109,9 @@ INSTRUMENT = r'''function(env,viewportWidth,viewportHeight)
         fill=o.projectionSetColorTexture,customFont=o.projectionSetFont,
         justify=o.projectionSetJustifyH,wrap=o.projectionSetWordWrap,disabled=o.disabled}
       result[#result+1]=item
+      if o.kind=="DropdownButton" and type(o.Text)=="table" then
+        item.text="";item.nativeTextRegion=o.Text.projectionID
+      end
     end
     return result
   end
@@ -97,7 +127,7 @@ def plain(value):
     return value
 
 
-def make_client(root, locale="enUS"):
+def make_client(root, locale="enUS", setup_hook=None):
     sources = forever_sources(root / "BuffRadar/BuffRadar.lua")
     exporter = []
 
@@ -107,6 +137,8 @@ def make_client(root, locale="enUS"):
         assert client.env.UIParent.GetWidth() == VIEWPORT[0]
         assert client.env.UIParent.GetHeight() == VIEWPORT[1]
         assert client.env.UIParent.GetSize() == VIEWPORT
+        if setup_hook:
+            setup_hook(client)
 
     client = Client((root / "tools/wowstub.lua").read_text(encoding="utf-8"), sources,
                     "Alia", "Player-1-0001", setup=setup)
@@ -233,7 +265,7 @@ def rgba(values, default="transparent"):
     return "rgba(%d,%d,%d,%.3f)" % (*[round(max(0, min(1, v)) * 255) for v in values[:3]], values[3] if len(values) > 3 else 1)
 
 
-def project(objects, root_id):
+def project(objects, root_id, extra_roots=()):
     by_id = {o["id"]: o for o in objects}
     boxes, warnings = geometry(objects, root_id)
     z_indexes = stacking(objects)
@@ -245,7 +277,7 @@ def project(objects, root_id):
             if o["id"] in visited or not o.get("shown", True) or o.get("alpha") == 0:
                 return False
             visited.add(o["id"])
-            if o["id"] == root_id:
+            if o["id"] == root_id or o["id"] in extra_roots:
                 return True
             o = by_id.get(o.get("parent"))
         return False
@@ -289,6 +321,7 @@ def project(objects, root_id):
 
 
 def generate(root, output):
+    global VIEWPORT
     output.mkdir(parents=True, exist_ok=True)
     sources = forever_sources(root / "BuffRadar/BuffRadar.lua")
     assert any(path.endswith("UIStyle.lua") for path, _ in sources), "UIStyle must be in actual Forever TOC"
@@ -316,8 +349,27 @@ def generate(root, output):
     german, german_export = make_client(root, "deDE")
     german.ns.X.OpenConfig(True)
     gcfg = german.env.BuffRadarConfig
-    gcfg.tabBtns.behavior.Click(gcfg.tabBtns.behavior)
-    capture("German — Behavior", gcfg, "deDE", german_export)
+    for page in ("look", "behavior", "readiness"):
+        gcfg.tabBtns[page].Click(gcfg.tabBtns[page])
+        capture("German — " + page, gcfg, "deDE", german_export)
+    cfg.tabBtns.look.Click(cfg.tabBtns.look)
+    cfg.searchToggle.Click(cfg.searchToggle)
+    capture("Settings — search open", cfg)
+    cfg.searchToggle.Click(cfg.searchToggle)
+    capture("Settings — search closed", cfg)
+    client.ns.X.SetPreference("simpleMode", True)
+    capture("Settings — Simple Mode", cfg)
+    client.ns.X.SetPreference("simpleMode", False)
+    original_viewport = VIEWPORT
+    VIEWPORT = (800, 600)
+    small, small_export = make_client(root)
+    small.ns.X.GetDB().cfgScale = 2
+    small.ns.X.OpenConfig(True)
+    small.ns.X.RefreshConfig()
+    capture("Settings — 800x600 auto-fit", small.env.BuffRadarConfig, getter=small_export)
+    scenes[-1]["evidence"] = {"viewport": list(VIEWPORT), "requestedScale": 2,
+                              "actualScale": small.env.BuffRadarConfig.GetScale(small.env.BuffRadarConfig)}
+    VIEWPORT = original_viewport
     cfg.Hide(cfg)
     client.env.__combat = True
     client.api.fire("PLAYER_REGEN_DISABLED")
@@ -335,7 +387,7 @@ def generate(root, output):
     capture("Main window — empty", client.env.BuffRadarFrame)
     scenes[-1]["evidence"] = {"coreEntryCount": 0, "nextButtonEntry": None,
                               "auraFixture": "Every named requested aura confirmed present with permanent expiration"}
-    assert len(scenes) == 11 and len(set(s["name"] for s in scenes)) == 11
+    assert len(scenes) == 17 and len(set(s["name"] for s in scenes)) == 17
     final_identity = {path: hashlib.sha256(source.encode("utf-8")).hexdigest()
                       for path, source in forever_sources(root / "BuffRadar/BuffRadar.lua")}
     assert final_identity == identity, "addon sources changed during export; rerun on settled inputs"

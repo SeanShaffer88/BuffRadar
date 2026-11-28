@@ -2,6 +2,22 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.23.1 — WoW: Forever
+
+- Settings headings, Find and Actions now have separate space. Longer labels
+  fit their columns, and solid settings backgrounds keep game text from showing
+  through. Your buff window keeps its chosen transparency.
+- The minimap label no longer crowds Idle Fade. Both scale controls show the
+  full custom value, with more room around nearby controls.
+- Simple Mode's blue **Cast next buff** button has its own space below the
+  next-buff line. Hovering over it shows the current recipient and spell.
+- Hiding the buff window also hides its blue button, while keeping the existing
+  Cast Next keybind available. Showing the window restores the button.
+- Leaving Simple Mode respects your saved title, buff toggles, finder and lock
+  choices. Returning from combat keeps Simple Mode's extra controls hidden.
+
+Checked offline. A live-game recheck of these fixes has not been recorded.
+
 ## 1.23.0 — WoW: Forever
 
 - A cleaner buff window and settings layout, with six clearly labeled pages

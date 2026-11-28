@@ -90,7 +90,7 @@ return function(step,fresh)
     X.ApplyAppearance();local main=c.BuffRadarFrame
     assert(main.observedBackground[1]==1 and main.observedBackground[2]==1 and main.observedBackground[4]==0,'main custom RGB/opacity was replaced')
     local panel=c.CreateFrame('Frame',nil,c.UIParent);assert(X.UIStyle.Register(panel,'panel'))
-    assert(panel.observedBackground[4]==.97,'main opacity leaked into settings surface')
+    assert(panel.observedBackground[4]==1,'main opacity leaked into settings surface')
     local nav=c.CreateFrame('Button',nil,panel);assert(X.UIStyle.Register(nav,'button'));assert(X.UIStyle.Register(nav,'navigation',{selected=true}))
     for _,theme in ipairs(X.ThemeOrder())do
       if theme~=X.AUTO_THEME_ID then X.ApplyTheme(theme);X.UIStyle.Refresh();assert(nav.uiStyleState.indicatorContrast>=3,'selection lost contrast '..theme);assert(nav.uiStyleState.marker:IsShown(),'selected navigation lost non-color marker')end

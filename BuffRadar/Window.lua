@@ -24,14 +24,14 @@ local WIDTH     = X.Settings.Defaults.width
 local MIN_WIDTH, MAX_WIDTH = X.Settings.MinWidth, X.Settings.MaxWidth
 local HEADER_H  = 24
 local MAX_ICONS = 5
-local FOOTER_H  = 16
+local function FooterHeight() return db and db.simpleMode and 38 or 16 end
 
 local frame, title, countText, emptyText, overflowText, combatText, nextBtn, coverText
 local footerText, focusText, gear, closeButton, nextPreview, nearbyButton
 local selectedStatus, queueLayout
 local bar, stripButtons, chipButtons, stripState, findBar, findEdit
 local grip, leftGrip, widthHandle, groupBtn, pill
-local simpleApplied, simpleNextLabel, simpleNextTexture
+local simpleApplied, simpleNextLabel, simpleNextTexture, simpleNextShown, simpleVisualPending
 local advancedFrameNames = {
   "BuffRadarNearbyDiagnostics", "BuffRadarSupplies", "BuffRadarFirstCast",
   "BuffRadarWizard", "BuffRadarExportFrame", "BuffRadarDebuffWatch",
@@ -487,11 +487,15 @@ local function ShowNextPreview(owner)
 end
 
 function X.RefreshNextPreview()
-  if nextPreview and GameTooltip.IsShown and GameTooltip:IsShown()
-      and GameTooltip.GetOwner and GameTooltip:GetOwner() == nextPreview then
-    GameTooltip:ClearLines()
-    ShowNextPreview(nextPreview)
+  if not GameTooltip.IsShown or not GameTooltip:IsShown() or not GameTooltip.GetOwner then return end
+  local owner = GameTooltip:GetOwner()
+  if not owner or (owner ~= nextPreview and owner ~= nextBtn) then return end
+  if owner == nextBtn and (not nextBtn.entry or InCombatLockdown() or X.PlayerSuspended()) then
+    GameTooltip:Hide()
+    return
   end
+  GameTooltip:ClearLines()
+  ShowNextPreview(owner)
 end
 
 local function BuildNextButton()
@@ -510,6 +514,9 @@ local function BuildNextButton()
   simpleNextLabel:SetPoint("CENTER", 0, 0)
   simpleNextLabel:SetText(L["Cast next buff"])
   simpleNextLabel:Hide()
+  nextBtn:HookScript("OnShow", function() if X.ApplySimpleMode then X.ApplySimpleMode() end end)
+  nextBtn:HookScript("OnEnter", ShowNextPreview)
+  nextBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
   if RegisterStateDriver then
     local ok, accepted = pcall(RegisterStateDriver, nextBtn, "visibility", "[@player,dead][combat] hide; show")
     nextBtn.simpleVisibilityDriver = ok and accepted ~= false
@@ -1183,6 +1190,7 @@ local function ApplyAppearance()
   else
     combatText:SetPoint("TOPLEFT", frame, "TOPLEFT", 9, -8)
   end
+  if X.ApplySimpleMode then X.ApplySimpleMode() end
 end
 
 -- Briefly highlight the window when a pull ends or a countdown starts.
@@ -1329,13 +1337,14 @@ function X.ApplyClickThrough()
     local row = rows[i]
     if row and row.EnableMouse then row:EnableMouse(mouse) end
   end
-  if nextBtn and nextBtn.EnableMouse then nextBtn:EnableMouse(mouse) end
+  if nextBtn and nextBtn.EnableMouse then nextBtn:EnableMouse(mouse and db.simpleMode and frame:IsVisible() or false) end
   if nextPreview then nextPreview:EnableMouse(mouse) end
   if selectedStatus then selectedStatus:EnableMouse(mouse) end
   if frame.nextStatus then frame.nextStatus:EnableMouse(mouse) end
   if nearbyButton then nearbyButton:SetShown(mouse) end
   ApplyRowWheel()
   if X.UpdateFade then X.UpdateFade() end
+  if X.ApplySimpleMode then X.ApplySimpleMode() end
 end
 
 -- Compact rows, text scale and column layout. Re-anchoring secure rows
@@ -1687,7 +1696,7 @@ function X.ShowWindowStatus(text, keepPill)
   SetTextIfChanged(emptyText, text)
   SetShownIfChanged(emptyText, true)
   UpdateCounter()
-  SetHeightIfChanged(frame, topHeight + 26 + FOOTER_H)
+  SetHeightIfChanged(frame, topHeight + 26 + FooterHeight())
   SetShownIfChanged(frame, true)
 end
 
@@ -1771,7 +1780,7 @@ local function FitRows(n, extraHeight)
   height = height and height > 0 and height / scale - 12 or math.huge
   width = width and width > 0 and width / scale - 12 or math.huge
   local gap = db.rowGap or 0
-  local budget = height - topHeight - FOOTER_H - 8 - extraHeight + gap
+  local budget = height - topHeight - FooterHeight() - 8 - extraHeight + gap
   local pitch = rowHeight + gap
   local single = math_max(1, math_floor(budget / pitch))
   local cols = db.twoCol and width >= (db.width or WIDTH) * 2 + 6 and (n > 8 or n > single) and 2 or 1
@@ -1863,7 +1872,7 @@ local function PaintQueueLayout(hint, coverShown, focusLine)
   local nextShown = frame.nextStatus and frame.nextStatus.fullText ~= nil
   local extras = (coverShown and 13 or 0) + (focusLine and 13 or 0) + (selectedShown and 16 or 0)
   local height = X.ReadUnitNumber(UIParent.GetHeight, UIParent)
-  local minimum = topHeight + rowHeight + FOOTER_H + 8 + extras + 16 + ((viewportCount or 0) > 1 and 14 or 0)
+  local minimum = topHeight + rowHeight + FooterHeight() + 8 + extras + 16 + ((viewportCount or 0) > 1 and 14 or 0)
   if height and height / (db.scale or 1) - 12 < minimum then nextShown = false end
   if frame.nextStatus then
     frame.nextStatus.compact = not nextShown
@@ -1873,24 +1882,24 @@ local function PaintQueueLayout(hint, coverShown, focusLine)
   if frame.nextStatus then
     local status = frame.nextStatus
     status:ClearAllPoints()
-    status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, FOOTER_H + 3)
-    status:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, FOOTER_H + 3)
+    status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, FooterHeight() + 3)
+    status:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, FooterHeight() + 3)
   end
   if selectedStatus then
     selectedStatus:ClearAllPoints()
-    local y = FOOTER_H + 3 + (nextShown and 16 or 0) + (coverShown and 13 or 0) + (focusLine and 13 or 0)
+    local y = FooterHeight() + 3 + (nextShown and 16 or 0) + (coverShown and 13 or 0) + (focusLine and 13 or 0)
     selectedStatus:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, y)
     selectedStatus:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, y)
   end
   if coverText then
-    local y = FOOTER_H + 3 + (nextShown and 16 or 0)
+    local y = FooterHeight() + 3 + (nextShown and 16 or 0)
     coverText:ClearAllPoints()
     coverText:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, y)
     coverText:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, y)
   end
   if focusText then
     focusText:ClearAllPoints()
-    local y = FOOTER_H + 3 + (nextShown and 16 or 0) + (coverShown and 13 or 0)
+    local y = FooterHeight() + 3 + (nextShown and 16 or 0) + (coverShown and 13 or 0)
     focusText:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, y)
     focusText:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, y)
   end
@@ -1898,7 +1907,7 @@ local function PaintQueueLayout(hint, coverShown, focusLine)
   local h = topHeight + (shown > 0 and rowsTall * rowHeight + math_max(0, rowsTall - 1) * (db.rowGap or 0) or 18) + 8
   if hint then h = h + 13 end
   if viewportCount > visibleLimit then h = h + 14 end
-  SetHeightIfChanged(frame, h + extras + FOOTER_H)
+  SetHeightIfChanged(frame, h + extras + FooterHeight())
 end
 
 -- Bring a selected player into the visible rows and repaint the highlight.
@@ -2117,6 +2126,7 @@ function X.RenderQueue(entries, n, sessionShow, wasAfterCombat)
     if pill then SetShownIfChanged(pill, false) end
     SetShownIfChanged(frame, not (db.autoHide and n == 0 and not sessionShow))
   end
+  if X.ApplySimpleMode then X.ApplySimpleMode() end
 end
 
 -- Scale drag (1.11.0). Cursor-driven, but event-only: OnMouseDown captures
@@ -2205,7 +2215,7 @@ local function HideOwnedTooltip()
   if not owner then return end
   local config = _G.BuffRadarConfig
   while owner do
-    if owner == frame or owner == config or owner == _G.BuffRadarMinimapButton
+    if owner == frame or owner == nextBtn or owner == config or owner == _G.BuffRadarMinimapButton
        or owner == pill or owner == X.wizardFrame or owner == X.exportFrame then
       GameTooltip:Hide()
       return
@@ -2309,7 +2319,9 @@ local function BuildCloseControl()
   frame:HookScript("OnEnter", X.UpdateFade)
   frame:HookScript("OnLeave", X.UpdateFade)
   frame:HookScript("OnShow", X.UpdateFade)
+  frame:HookScript("OnShow", function() if X.ApplySimpleMode then X.ApplySimpleMode() end end)
   frame:HookScript("OnHide", function()
+    if X.ApplySimpleMode then X.ApplySimpleMode() end
     if X.SecureWriteAllowed() then
       close:Hide()
       if db.hidden then
@@ -2340,8 +2352,8 @@ local function BuildStatusLabels()
   -- Coverage line (1.4.0): "12/15 fully buffed · Fortitude 13/15 · ...",
   -- directly above the footer; Refresh() grows the window when it's shown.
   coverText = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  coverText:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, FOOTER_H + 3)
-  coverText:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, FOOTER_H + 3)
+  coverText:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, FooterHeight() + 3)
+  coverText:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, FooterHeight() + 3)
   coverText:SetJustifyH("LEFT")
   if coverText.SetWordWrap then coverText:SetWordWrap(false) end
   coverText:Hide()
@@ -2350,8 +2362,8 @@ local function BuildStatusLabels()
   -- Focus watch line (1.8.0): one line about your focus target's buffs,
   -- directly above the coverage line. Refresh fills and shows it.
   focusText = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  focusText:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, FOOTER_H + 17)
-  focusText:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, FOOTER_H + 17)
+  focusText:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, FooterHeight() + 17)
+  focusText:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, FooterHeight() + 17)
   focusText:SetJustifyH("LEFT")
   if focusText.SetWordWrap then focusText:SetWordWrap(false) end
   focusText:Hide()
@@ -2644,7 +2656,8 @@ local function HideAdvancedFrame(name)
 end
 
 local function ShowSimpleNext(show)
-  if not nextBtn then return end
+  if not nextBtn or simpleNextShown == show then return end
+  simpleNextShown = show
   if show then
     nextBtn:ClearAllPoints()
     nextBtn:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 8, 6)
@@ -2652,7 +2665,7 @@ local function ShowSimpleNext(show)
     nextBtn:SetHeight(26)
     nextBtn:SetFrameLevel((frame:GetFrameLevel() or 0) + 5)
     nextBtn:SetAlpha(1)
-    nextBtn:EnableMouse(true)
+    nextBtn:EnableMouse(not (db.clickThrough and db.locked))
     if simpleNextTexture then simpleNextTexture:Show() end
     if simpleNextLabel then simpleNextLabel:Show() end
   else
@@ -2663,6 +2676,7 @@ local function ShowSimpleNext(show)
     nextBtn:EnableMouse(false)
     if simpleNextTexture then simpleNextTexture:Hide() end
     if simpleNextLabel then simpleNextLabel:Hide() end
+    if GameTooltip.GetOwner and GameTooltip:GetOwner() == nextBtn then GameTooltip:Hide() end
   end
 end
 
@@ -2670,10 +2684,13 @@ end
 -- every saved preference intact, and exposes the existing secure next-buff
 -- button as a one-click control. No new casting path is introduced.
 function X.ApplySimpleMode(force)
-  if not built or not frame or not X.SecureWriteAllowed() then return end
+  if not built or not frame then return end
+  if not X.SecureWriteAllowed() then simpleVisualPending = true; return end
+  simpleVisualPending = nil
   local simple = db and db.simpleMode == true
-  if not force and simpleApplied == simple then return end
-  simpleApplied = simple
+  ShowSimpleNext(simple and frame:IsVisible())
+  -- Layout and click-through can reveal saved full-mode surfaces during resume.
+  -- Reapply the idempotent Simple mask even when the mode itself did not change.
   if simple then
     for _, widget in ipairs({ title, bar, findBar, coverText, focusText, footerText,
         nearbyButton, gear, pill, nextPreview, selectedStatus, combatText, countText, overflowText,
@@ -2681,14 +2698,15 @@ function X.ApplySimpleMode(force)
       if widget then SetShownIfChanged(widget, false) end
     end
     for _, name in ipairs(advancedFrameNames) do HideAdvancedFrame(name) end
-    ShowSimpleNext(true)
-  else
-    ShowSimpleNext(false)
-    for _, widget in ipairs({ gear, grip, leftGrip, widthHandle, title }) do
-      if widget then SetShownIfChanged(widget, true) end
-    end
-    if nearbyButton then SetShownIfChanged(nearbyButton, not (db.clickThrough and db.locked)) end
+  end
+  if not force and simpleApplied == simple then return end
+  simpleApplied = simple
+  if not simple then
+    if gear then SetShownIfChanged(gear, true) end
+    if nextPreview then SetShownIfChanged(nextPreview, true) end
+    ApplyAppearance()
     X.ApplyRowLayout()
+    X.ApplyClickThrough()
     X.UpdateCounter()
     if X.RefreshChips then X.RefreshChips() end
     QueueRefresh()
@@ -2698,7 +2716,7 @@ end
 
 function X.UpdateSimpleMode()
   local simple = db and db.simpleMode == true
-  if built and simpleApplied ~= simple then X.ApplySimpleMode(true) end
+  if built and (simpleVisualPending or simpleApplied ~= simple) then X.ApplySimpleMode() end
 end
 
 local function BuildUI()
@@ -2752,6 +2770,7 @@ function X.EndWindowCombat()
   X.ApplyRowLayout()
   X.ApplyClickThrough()
   ApplyNextRegistration()
+  X.ApplySimpleMode()
   return true
 end
 

@@ -100,7 +100,7 @@ local function Paint(widget,data)
   if selected then er,eg,eb=ar,ag,ab end
   if data.palette then er,eg,eb=edge[1],edge[2],edge[3]end
   if data.palette then r,g,b=bg[1],bg[2],bg[3]end
-  local alpha=data.alpha or .97
+  local alpha=data.alpha or(data.role=='panel'and 1 or .97)
   local border=data.border~=false
   data.background=data.background or{};data.accent=data.accent or{}
   data.background[1],data.background[2],data.background[3],data.background[4]=r,g,b,alpha

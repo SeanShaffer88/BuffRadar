@@ -1,6 +1,11 @@
 # Testing and verification
 
-**Version:** BuffRadar 1.23.0 · WoW: Forever · Interface 16001 · Release Preparation
+**Version:** BuffRadar 1.23.1 · WoW: Forever · Interface 16001 · Release Preparation
+
+Current release checks are recorded in [1.23.1 validation](docs/FOREVER_1.23.1_VALIDATION.md).
+User screenshots and reports identified the earlier layout and mode-transition
+bugs; they are not a field pass for the corrected 1.23.1 build. The new rendering,
+secure input and combat behavior still need their live-game recheck.
 
 The current UI checks are tracked in [Flat Unit Frame validation](docs/LOCAL_FLAT_UI_VALIDATION.md).
 The preceding combined rank/location checks remain in [town/city validation](docs/TOWN_CITY_PAUSE_VALIDATION.md).
