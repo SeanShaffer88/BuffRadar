@@ -67,11 +67,9 @@ local function Panel(name,title,width,height,key,offset)
   local panel=X.PanelWidget("Frame",name,UIParent,BackdropTemplateMixin and "BackdropTemplate" or nil)
   panel:SetSize(width,height);panel:SetPoint("CENTER");panel:SetClampedToScreen(true)
   local db=X.GetDB();panel:SetScale(db and db.cfgScale or 1)
-  if panel.SetBackdrop then
-    panel:SetBackdrop({bgFile="Interface\\Tooltips\\UI-Tooltip-Background",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",tile=true,tileSize=16,edgeSize=12})
-    panel:SetBackdropColor(.04,.05,.09,.97)
-  end
-  Label(panel,15,-12,width-30,L[title])
+  X.UIStyle.Register(panel,"panel")
+  local heading=Label(panel,15,-12,width-30,L[title])
+  X.UIStyle.Register(heading,"section",{font="title"})
   panel:SetMovable(true);panel:EnableMouse(true);panel:RegisterForDrag("LeftButton")
   panel:SetScript("OnDragStart",function(self) if not InCombatLockdown() then self:StartMoving() end end)
   if X.BindPanelPosition then X.BindPanelPosition(panel,key,offset) end

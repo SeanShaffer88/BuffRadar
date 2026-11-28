@@ -1,0 +1,157 @@
+-- BuffRadar: bounded, explicit cosmetics for addon-owned widgets only.
+-- Copyright (C) 2026 Malikor. GPLv3 or later.
+local _,ns=...
+local X=ns.X
+local S={}
+X.UIStyle=S
+S.Tokens={border=1,rowHeight=24,compactHeight=16,headerHeight=24}
+local registered=setmetatable({},{__mode='k'})
+local roles={panel=true,section=true,button=true,check=true,edit=true,slider=true,navigation=true,close=true,row=true}
+local fonts={title='GameFontHighlight',body='GameFontHighlight',help='GameFontDisableSmall'}
+local neutral={0.04,0.05,0.09}
+local accent={0.35,0.55,0.8}
+local backdrop={bgFile='Interface\\Buttons\\WHITE8X8',edgeFile='Interface\\Buttons\\WHITE8X8',
+  tile=false,edgeSize=1,insets={left=1,right=1,top=1,bottom=1}}
+local texture='Interface\\Buttons\\WHITE8X8'
+local function Safe()
+  return not InCombatLockdown() and not (X.PlayerSuspended and X.PlayerSuspended())
+    and not X.combatLatch
+end
+local function Options(data,options)
+  if not options then return end
+  for _,key in ipairs({'selected','disabled','border','palette'})do
+    if type(options[key])=='boolean'then data[key]=options[key]end
+  end
+  if fonts[options.font]then data.font=options.font end
+  if type(options.alpha)=='number'and options.alpha>=0 and options.alpha<=1 then data.alpha=options.alpha end
+end
+local function Surface(widget,data)
+  -- FontStrings are supported without frame/backdrop or child-region operations.
+  local kind=widget.GetObjectType and widget:GetObjectType()or widget.kind
+  if kind=='FontString'then data.textOnly=true;return end
+  if widget.SetBackdrop and data.role~='row'then
+    widget:SetBackdrop(backdrop)
+    data.nativeBackdrop=true
+  elseif widget.CreateTexture then
+    data.fill=widget:CreateTexture(nil,'BACKGROUND',nil,-8)
+    data.fill:SetTexture(texture);data.fill:SetAllPoints(widget)
+    data.edges={}
+    for i=1,4 do local edge=widget:CreateTexture(nil,'BORDER');edge:SetTexture(texture);data.edges[i]=edge end
+    data.edges[1]:SetPoint('TOPLEFT',widget,'TOPLEFT',0,0);data.edges[1]:SetPoint('TOPRIGHT',widget,'TOPRIGHT',0,0);data.edges[1]:SetHeight(1)
+    data.edges[2]:SetPoint('BOTTOMLEFT',widget,'BOTTOMLEFT',0,0);data.edges[2]:SetPoint('BOTTOMRIGHT',widget,'BOTTOMRIGHT',0,0);data.edges[2]:SetHeight(1)
+    data.edges[3]:SetPoint('TOPLEFT',widget,'TOPLEFT',0,0);data.edges[3]:SetPoint('BOTTOMLEFT',widget,'BOTTOMLEFT',0,0);data.edges[3]:SetWidth(1)
+    data.edges[4]:SetPoint('TOPRIGHT',widget,'TOPRIGHT',0,0);data.edges[4]:SetPoint('BOTTOMRIGHT',widget,'BOTTOMRIGHT',0,0);data.edges[4]:SetWidth(1)
+  end
+  if data.role=='button'or data.role=='navigation'or data.role=='close'or data.role=='check'then
+    for _,key in ipairs({'Left','Middle','Right','NineSlice','Border','TitleBg'})do
+      local region=widget[key];local regionKind=type(region);if (regionKind=='table'or regionKind=='userdata')and region.Hide then region:Hide()end
+    end
+    if widget.SetNormalTexture then widget:SetNormalTexture('')end
+    if widget.SetDisabledTexture then widget:SetDisabledTexture('')end
+    if widget.SetHighlightTexture then widget:SetHighlightTexture(texture,'ADD')end
+    if widget.SetPushedTexture then widget:SetPushedTexture(texture)end
+    if data.role=='check'and widget.SetCheckedTexture then widget:SetCheckedTexture(texture)end
+    if data.role=='close'and widget.SetText then widget:SetText('×')end
+  elseif data.role=='panel'then
+    for _,key in ipairs({'NineSlice','Bg','TitleBg','TopTileStreaks','Inset'})do
+      local region=widget[key];local regionKind=type(region);if (regionKind=='table'or regionKind=='userdata')and region.Hide then region:Hide()end
+    end
+  end
+end
+local function Label(widget,data,light)
+  if data.role=='row'then return end -- class, raid and semantic row text stay canonical
+  local font=fonts[data.font or(data.role=='section'and'title'or'body')]
+  if data.textOnly then
+    if widget.SetFontObject then widget:SetFontObject(_G[font]or font)end
+    if widget.SetTextColor then widget:SetTextColor(light,light,light)end
+  else
+    if widget.SetNormalFontObject then widget:SetNormalFontObject(_G[font]or font)end
+    if widget.SetHighlightFontObject then widget:SetHighlightFontObject(_G[font]or font)end
+    local label=widget.label or(widget.GetFontString and widget:GetFontString())
+    if label and label.SetTextColor then label:SetTextColor(light,light,light)end
+  end
+end
+local function Luminance(r,g,b)
+  local function channel(v) return v<=.04045 and v/12.92 or((v+.055)/1.055)^2.4 end
+  return .2126*channel(r)+.7152*channel(g)+.0722*channel(b)
+end
+local function Contrast(r,g,b,br,bg,bb)
+  local a,z=Luminance(r,g,b),Luminance(br,bg,bb)
+  return(math.max(a,z)+.05)/(math.min(a,z)+.05)
+end
+local function Paint(widget,data)
+  if not Safe()then data.pending=true;return false end
+  if not data.created then Surface(widget,data);data.created=true end
+  local bg=X.ThemeBackground and X.ThemeBackground()or neutral
+  local edge=X.ThemeBorder and X.ThemeBorder()or accent
+  local selected=data.selected
+  if data.role=='row'then selected=widget.selection and widget.selection:IsShown()or false end
+  local disabled=data.disabled==true or(widget.IsEnabled and widget:IsEnabled()==false)
+  local scale=(data.role=='row'and .52)or(data.role=='section'and .72)or 1
+  local r,g,b=math.min(.18,bg[1]*scale+.025),math.min(.18,bg[2]*scale+.025),math.min(.20,bg[3]*scale+.025)
+  if data.palette then r,g,b=bg[1],bg[2],bg[3]end
+  local ar,ag,ab=edge[1],edge[2],edge[3]
+  for i=0,10 do
+    local t=i/10;local target=Luminance(r,g,b)>.4 and 0 or 1
+    ar,ag,ab=edge[1]+(target-edge[1])*t,edge[2]+(target-edge[2])*t,edge[3]+(target-edge[3])*t
+    if Contrast(ar,ag,ab,r,g,b)>=3 then break end
+  end
+  local er,eg,eb=.22,.24,.28
+  if selected then er,eg,eb=ar,ag,ab end
+  if data.palette then er,eg,eb=edge[1],edge[2],edge[3]end
+  if data.palette then r,g,b=bg[1],bg[2],bg[3]end
+  local alpha=data.alpha or .97
+  local border=data.border~=false
+  data.background=data.background or{};data.accent=data.accent or{}
+  data.background[1],data.background[2],data.background[3],data.background[4]=r,g,b,alpha
+  data.accent[1],data.accent[2],data.accent[3]=edge[1],edge[2],edge[3]
+  data.paintAccent=data.paintAccent or{}
+  data.paintAccent[1],data.paintAccent[2],data.paintAccent[3]=ar,ag,ab
+  data.indicatorContrast=Contrast(ar,ag,ab,r,g,b)
+  data.selected=selected==true;data.isDisabled=disabled==true
+  if data.role=='navigation'and not data.marker and widget.CreateTexture then
+    data.marker=widget:CreateTexture(nil,'ARTWORK');data.marker:SetTexture(texture)
+    data.marker:SetPoint('TOPLEFT',widget,'TOPLEFT',1,-2);data.marker:SetPoint('BOTTOMLEFT',widget,'BOTTOMLEFT',1,2);data.marker:SetWidth(3)
+  end
+  if data.marker then data.marker:SetVertexColor(ar,ag,ab,1);data.marker:SetShown(data.selected)end
+  if data.nativeBackdrop then
+    if widget.SetBackdropColor then widget:SetBackdropColor(r,g,b,alpha)end
+    if widget.SetBackdropBorderColor then widget:SetBackdropBorderColor(er,eg,eb,border and 1 or 0)end
+  elseif data.fill then
+    data.fill:SetVertexColor(r,g,b,alpha)
+    for _,line in ipairs(data.edges)do line:SetVertexColor(er,eg,eb,border and 1 or 0)end
+  end
+  if widget.selection and widget.selection.SetVertexColor then widget.selection:SetVertexColor(ar,ag,ab,.16)end
+  if data.role=='button'or data.role=='navigation'or data.role=='close'or data.role=='check'then
+    local hover=widget.GetHighlightTexture and widget:GetHighlightTexture()
+    if hover and hover.SetVertexColor then hover:SetVertexColor(ar,ag,ab,.15)end
+    local pushed=widget.GetPushedTexture and widget:GetPushedTexture()
+    if pushed and pushed.SetVertexColor then pushed:SetVertexColor(ar,ag,ab,.27)end
+    local checked=widget.GetCheckedTexture and widget:GetCheckedTexture()
+    if checked and checked.SetVertexColor then
+      checked:SetVertexColor(ar,ag,ab,1)
+      if checked.ClearAllPoints then checked:ClearAllPoints();checked:SetPoint('CENTER',widget,'CENTER',0,0);checked:SetSize(10,10)end
+    end
+  end
+  local light=disabled and .48 or(data.font=='help'and .68 or .92)
+  if data.palette and .2126*r+.7152*g+.0722*b>.5 then light=disabled and .38 or .12 end
+  Label(widget,data,light)
+  data.revision=(data.revision or 0)+1;data.pending=nil
+  return true
+end
+function S.Apply(widget,role,options)
+  if not widget or not roles[role]then return false end
+  local data=widget.uiStyleState
+  if not data then data={role=role};widget.uiStyleState=data end
+  data.role=role
+  widget.uiStyleRole=role;Options(data,options)
+  return Paint(widget,data)
+end
+function S.Register(widget,role,options)
+  if not widget or not roles[role]then return false end
+  registered[widget]=true
+  return S.Apply(widget,role,options)
+end
+function S.Refresh()
+  for widget in pairs(registered)do local data=widget.uiStyleState;if data then Paint(widget,data)end end
+end

@@ -121,13 +121,9 @@ local function Panel(name, title, height)
   local frame = X.PanelWidget("Frame", name, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   frame:SetSize(480, height); frame:SetPoint("CENTER"); frame:SetClampedToScreen(true)
   frame:SetFrameStrata("DIALOG"); frame:EnableMouse(true)
-  if frame.SetBackdrop then
-    frame:SetBackdrop({ bgFile="Interface\\Tooltips\\UI-Tooltip-Background",
-      edgeFile="Interface\\Tooltips\\UI-Tooltip-Border", tile=true,tileSize=16,edgeSize=12,
-      insets={left=3,right=3,top=3,bottom=3} })
-    frame:SetBackdropColor(0.04,0.05,0.09,0.98)
-  end
+  X.UIStyle.Register(frame,"panel")
   frame.title=Label(frame,title,-16,24)
+  X.UIStyle.Register(frame.title,"section",{font="title"})
   RegisterPanel(frame)
   if UISpecialFrames then table.insert(UISpecialFrames,name) end
   return frame

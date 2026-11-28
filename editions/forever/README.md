@@ -430,7 +430,9 @@ and [roadmap](https://github.com/SeanShaffer88/BuffRadar/blob/main/docs/ROADMAP.
   show/hide keybind, a minimap button and an addon-compartment entry.
 - **Cast counter** for this session and all-time, plus per-spell cast statistics.
 - **Customizable look:** background color, opacity, title, border, width and scale —
-  in the six-tab settings window (Window / Alerts / Buffs / Behavior / Ignore & Stats / Readiness).
+  in the Flat settings window, with six pages in the left navigation
+  (Window / Alerts / Buffs / Behavior / Ignore & Stats / Readiness). Manual themes,
+  custom colors and Auto palettes remain available independently of the Flat look.
   Drag either bottom corner to scale the whole window (or set the width with `/br width`); pick a scale
   (50%–200%) for the list window and for the settings window from their dropdowns.
 

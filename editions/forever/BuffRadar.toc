@@ -26,6 +26,7 @@ Debuffs.lua
 Readiness.lua
 Minimap.lua
 Coordination.lua
+UIStyle.lua
 Window.lua
 Wizard.lua
 Config.lua

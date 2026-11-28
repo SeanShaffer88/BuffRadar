@@ -22,6 +22,7 @@ local function Frame(name,title)
   f.close=dialogs.Button(f,"Cancel",16,-476,448,function() f:Hide() end)
   local x=X.PanelWidget("Button",nil,f,"UIPanelCloseButton")
   x:SetPoint("TOPRIGHT",-3,-3);x:SetSize(24,24);x:SetScript("OnClick",function() f:Hide() end)
+  X.UIStyle.Register(x,"close")
   f.closeButton=x
   f:HookScript("OnHide",function(self)
     self.model=nil;self.workflowEpoch=(self.workflowEpoch or 0)+1
