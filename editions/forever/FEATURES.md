@@ -9,6 +9,12 @@ TOC remains a test fixture; 1.7.0 was the last Retail release.
 
 ## Local Candidate: Rank Settings And Location Pauses
 
+The main window and addon-owned settings use Flat Unit Frame styling. The six
+settings pages share left navigation while preserving their content width,
+search, keyboard/controller routes and narration. Existing manual themes,
+custom colors and Auto palettes color the same shared surfaces; Flat styling
+does not create a separate palette resolver or settings store.
+
 Behavior offers independent town and major-city pauses. Town pause starts off;
 the existing major-city value is preserved. Use `/br towns` or `/br cities` for
 the same policies. Town recognition uses a fixed supported-settlement catalog
@@ -24,8 +30,9 @@ unlearned ranks are preserved until explicitly changed. Reset All clears the
 account's full rank-limit map as one undoable change.
 
 Known single-target blessing families use the same cap policy. Greater/group
-spell versions retain their existing rank selection. Alternate window skins and
-multiple-window layouts remain design proposals, not applied runtime changes.
+spell versions retain their existing rank selection. Other visual concepts and
+multiple-window layouts remain proposals. Native Forever rendering and input
+behavior for the new Flat styling remain Unverified.
 
 ## 1.22.0: Controller Support and Queue Timing
 

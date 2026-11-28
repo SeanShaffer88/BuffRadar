@@ -16,7 +16,7 @@ lua.execute(open(stub_path, encoding="utf-8").read())
 audit_tests = lua.execute(Path(__file__).with_name("audit51.lua").read_text(encoding="utf-8"))
 support_tests = lua.execute(Path(__file__).with_name("support51.lua").read_text(encoding="utf-8"))
 audit_tests = lua.eval("function(a,b) return function(...) a(...); b(...) end end")(audit_tests, support_tests)
-for module in ("core-eight51.lua", "views-supplies51.lua", "ui-eight51.lua", "five-core51.lua", "five-ui51.lua", "audit-deadlines51.lua", "audit-ui51.lua", "rank_caps51.lua", "rank_settings51.lua", "town_pause51.lua", "town_settings51.lua"):
+for module in ("core-eight51.lua", "views-supplies51.lua", "ui-eight51.lua", "five-core51.lua", "five-ui51.lua", "audit-deadlines51.lua", "audit-ui51.lua", "rank_caps51.lua", "rank_settings51.lua", "town_pause51.lua", "town_settings51.lua", "flat_window51.lua", "flat_settings51.lua"):
     path = Path(__file__).with_name(module)
     extra = lua.execute(path.read_text(encoding="utf-8"))
     audit_tests = lua.eval("function(a,b) return function(...) a(...); b(...) end end")(audit_tests, extra)
@@ -445,7 +445,7 @@ step("open settings", function()
   if not (env.BuffRadarConfig and env.BuffRadarConfig.shown) then env.SlashCmdList.BUFFRADAR("config") end
   assert(env.BuffRadarConfig, "BuffRadarConfig not created")
 end)
-step("settings window: fallback look when templates are missing", function()
+step("settings window: flat sidebar also works when templates are missing", function()
   if not env.__noTemplates then return end
   local cfg = env.BuffRadarConfig
   assert(not cfg.nativeTabs, "bottom tabs used without PanelTemplates")
@@ -456,20 +456,19 @@ step("settings window: fallback look when templates are missing", function()
     assert(cfg.panels[key].shown, "fallback tab " .. key .. " didn't show its panel")
   end
 end)
-step("settings window uses the standard template and bottom tabs", function()
-  if env.__noTemplates then return end
+step("settings window uses a flat sidebar with six stable page routes", function()
   local cfg = env.BuffRadarConfig
-  assert(cfg.template == "ButtonFrameTemplate", "template: " .. tostring(cfg.template))
-  assert(cfg.nativeTabs, "bottom tabs not used")
-  assert(cfg.numTabs == 6, "PanelTemplates_SetNumTabs not called with 6")
+  assert(cfg.template ~= "ButtonFrameTemplate" and not cfg.nativeTabs, "settings retained native bottom-tab chrome")
+  assert(cfg.size[1] == 776 and cfg.size[2] == 610, "flat shell must add sidebar space without compressing pages")
   local keys = { "look", "alerts", "buffs", "behavior", "data", "readiness" }
   for i = 1, #keys do
     local tab = assert(env["BuffRadarConfigTab" .. i], "BuffRadarConfigTab" .. i .. " missing")
-    assert(tab.template == "PanelTabButtonTemplate", "tab template")
+    assert(tab == cfg.tabBtns[keys[i]] and tab.navigation.role == "tab", "sidebar page lost navigation identity")
+    assert(tab.points[1][2] == 12 and tab.points[1][3] == -70 - (i - 1) * 54, "sidebar page anchor")
     tab.scripts.OnClick(tab, "LeftButton")
-    assert(cfg.selectedTab == i, "tab " .. i .. " not selected")
+    assert(cfg.curTab == keys[i], "sidebar did not select requested page")
     for j, k in ipairs(keys) do
-      assert(cfg.panels[k].shown == (i == j), "tab " .. i .. ": panel " .. k .. " visibility wrong")
+      assert(cfg.panels[k].shown == (i == j), "page " .. i .. ": panel " .. k .. " visibility wrong")
     end
   end
 end)
@@ -8845,7 +8844,7 @@ step("1.12.0 badges: update pending (combat) and data hidden (secret)", function
   local function HasTitleMark(mark)
     for _, label in ipairs(env.__fontstrings) do
       local text = label:GetText()
-      if type(text) == "string" and text:find(NS.X.L["|cff33ccffBuff|rRadar"], 1, true) == 1
+      if type(text) == "string" and text:find("BuffRadar", 1, true) == 1
           and text:find(mark, 1, true) then return true end
     end
   end

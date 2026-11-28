@@ -4,6 +4,9 @@ All notable changes to BuffRadar are listed here. Newest first.
 
 ## Unreleased — 1.23.0 Local Candidate
 
+- Use a Flat Unit Frame look for the main window and addon-owned settings
+  dialogs, with clear left navigation across the six settings pages. Manual
+  themes, custom colors and Auto palettes keep their existing choices.
 - Pause scanning in supported towns independently of major cities. The new
   town option starts off; the existing major-city preference is preserved.
   Both controls are on Behavior, with `/br towns` and `/br cities` shortcuts.
@@ -17,8 +20,8 @@ All notable changes to BuffRadar are listed here. Newest first.
 - Clear player selection when the queue becomes empty so a returning player
   cannot revive an old selection.
 
-This candidate stays local. Alternate window and settings designs are mockups
-for review, not applied runtime skins.
+This candidate stays local. Flat styling is implemented locally; multiple
+windows and the other design concepts remain proposals.
 
 ## 1.22.0 — WoW: Forever
 

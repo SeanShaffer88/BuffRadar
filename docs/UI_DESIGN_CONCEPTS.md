@@ -1,10 +1,11 @@
 # BuffRadar Visual Concepts
 
-Design proposal, 2026-11-28. The images are generated concept illustrations,
-not in-game screenshots. Alternate skins, the settings redesign, and multiple
-windows have **not been applied**. The current local rank editor is a separate
-implemented feature; its native controls differ from these proposed visuals.
-No skin selection or multiwindow implementation is authorized by this guide.
+Design record, 2026-11-28. The images are generated concept illustrations,
+not in-game screenshots. The user subsequently selected Flat Unit Frame for
+local implementation in the main window and settings; see
+[the implementation contract](FLAT_UI_IMPLEMENTATION_DESIGN.md). Other skins
+and multiple windows remain proposals. Actual controls and content differ from
+the illustrative samples. This guide does not authorize extra runtime features.
 
 ## Concepts To Compare
 

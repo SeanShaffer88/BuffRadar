@@ -138,12 +138,7 @@ local function Create()
     BackdropTemplateMixin and "BackdropTemplate" or nil)
   frame:SetSize(410, 420); frame:SetPoint("CENTER"); frame:SetClampedToScreen(true)
   frame:SetFrameStrata("DIALOG"); frame:EnableMouse(true)
-  if frame.SetBackdrop then
-    frame:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, tileSize = 16, edgeSize = 12,
-      insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    frame:SetBackdropColor(0.04, 0.05, 0.09, 0.97)
-  end
+  X.UIStyle.Register(frame,"panel")
   local function text(font, y, height)
     local fs = frame:CreateFontString(nil, "OVERLAY", font)
     fs:SetPoint("TOPLEFT", 18, y); fs:SetWidth(374); fs:SetHeight(height)
@@ -151,6 +146,7 @@ local function Create()
     return fs
   end
   frame.title = text("GameFontNormalLarge", -18, 28); frame.title:SetText(L["First cast guide"])
+  X.UIStyle.Register(frame.title,"section",{font="title"})
   frame.body = text("GameFontHighlight", -58, 88)
   frame.delivery = text("GameFontHighlightSmall", -150, 94)
   local function button(label, y, action)

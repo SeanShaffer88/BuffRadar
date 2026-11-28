@@ -2,6 +2,9 @@
 
 **Local Candidate:** BuffRadar 1.23.0 · WoW: Forever · Interface 16001 · not published
 
+The current local UI slice is tracked in [Flat Unit Frame validation](docs/LOCAL_FLAT_UI_VALIDATION.md).
+The preceding combined rank/location checks remain in [town/city validation](docs/TOWN_CITY_PAUSE_VALIDATION.md).
+
 **Live-client verification:** **NOT RUN for this local candidate.** The new raid harness measures actual addon logic in a chronological fake client; see [raid stress evidence](docs/RAID_STRESS_VALIDATION.md). Rank-settings validation is tracked separately in [the local candidate record](docs/LOCAL_RANK_SETTINGS_VALIDATION.md). Historical release evidence remains in [the 1.22.0 validation report](docs/FOREVER_1.22.0_VALIDATION.md). The last recorded field pass was BuffRadar 1.20.2 on WoW: Forever 1.60.1.71037. Offline checks do not certify later live-client behavior.
 
 ## Automated verification
