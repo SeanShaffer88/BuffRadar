@@ -9,7 +9,21 @@ buffs — with their portrait, class-colored name and icons of what they still n
 Click a name to buff them. Press one key (or one macro) to buff the next person.
 Your character comes first by default.
 
-## New In 1.23.0
+## New In 1.23.1
+
+Find and Actions have their own space above the settings pages. Solid settings
+backgrounds and better label spacing make controls easier to read. The minimap
+label stays clear of Idle Fade, and custom scale values fit both scale controls.
+Your buff window keeps its chosen transparency.
+
+Simple Mode's blue **Cast next buff** button stays below the next-buff line and
+hides with the window. Its hover help follows the current recipient and spell.
+Leaving Simple Mode restores your saved title, buff-toggle and lock choices.
+The existing hidden-window Cast Next keybind is preserved.
+
+Checked offline. A live-game recheck of these fixes has not been recorded.
+
+## Added In 1.23.0
 
 The buff window and settings have a cleaner flat look, with six settings pages
 in the left navigation. A line at the bottom shows the actual next recipient

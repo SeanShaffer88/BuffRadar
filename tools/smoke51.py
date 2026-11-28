@@ -16,7 +16,7 @@ lua.execute(open(stub_path, encoding="utf-8").read())
 audit_tests = lua.execute(Path(__file__).with_name("audit51.lua").read_text(encoding="utf-8"))
 support_tests = lua.execute(Path(__file__).with_name("support51.lua").read_text(encoding="utf-8"))
 audit_tests = lua.eval("function(a,b) return function(...) a(...); b(...) end end")(audit_tests, support_tests)
-for module in ("core-eight51.lua", "views-supplies51.lua", "ui-eight51.lua", "five-core51.lua", "five-ui51.lua", "audit-deadlines51.lua", "audit-ui51.lua", "rank_caps51.lua", "rank_settings51.lua", "town_pause51.lua", "town_settings51.lua", "flat_window51.lua", "flat_settings51.lua"):
+for module in ("core-eight51.lua", "views-supplies51.lua", "ui-eight51.lua", "five-core51.lua", "five-ui51.lua", "audit-deadlines51.lua", "audit-ui51.lua", "rank_caps51.lua", "rank_settings51.lua", "town_pause51.lua", "town_settings51.lua", "flat_window51.lua", "flat_settings51.lua", "settings_polish51.lua", "ui_followup51.lua", "mode_transitions51.lua"):
     path = Path(__file__).with_name(module)
     extra = lua.execute(path.read_text(encoding="utf-8"))
     audit_tests = lua.eval("function(a,b) return function(...) a(...); b(...) end end")(audit_tests, extra)
@@ -5005,7 +5005,7 @@ step("settings controls and long labels stay within their columns", function()
   local cfg = env.BuffRadarConfig
   assert(cfg.growCheck.points[1][2] == 300 and cfg.growCheck.points[1][3] == -296,
     "Grow checkbox must clear the settings scale picker")
-  assert(cfg.themeBtn.points[1][3] == -336 and cfg.saveThemeBtn.points[1][3] == -336,
+  assert(cfg.themeBtn.points[1][3] == -344 and cfg.saveThemeBtn.points[1][3] == -344,
     "theme buttons must clear the pill checkbox")
   assert(cfg.findCheck.points[1][2] == 300 and cfg.displayBtn.points[1][2] == 300,
     "Window controls must stay in the right column")

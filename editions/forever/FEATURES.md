@@ -7,6 +7,22 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
+## 1.23.1: Settings Readability And Simple Mode Fixes
+
+Settings use solid backgrounds independently of the buff window's opacity.
+Find and Actions sit above page headings. Wrapped labels stay in their columns,
+the minimap label no longer crowds Idle Fade, and both scale controls retain
+complete custom values and the Custom label.
+
+Simple Mode reserves space for its blue Cast Next button below the next-buff
+line. Hiding the window hides the blue button while keeping the existing Cast
+Next keybind available. Leaving Simple Mode restores saved title, buff-toggle,
+finder and lock choices. Combat recovery keeps Simple Mode's extra controls
+hidden. The button's hover help follows the actual next recipient.
+
+Automated/offline checks passed. Native rendering, hidden-window secure input,
+combat taint behavior and these fixes' live recheck remain Unverified.
+
 ## 1.23.0: Flat Settings, Spell Ranks And Town Pauses
 
 The main window and addon-owned settings use Flat Unit Frame styling. The six

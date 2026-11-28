@@ -492,8 +492,8 @@ local function MakeCheck(parent, label, getter, setter)
     local w = self.label:GetStringWidth()
     if self.label.maxWidth then w = math_min(w, self.label.maxWidth) end
     local height = self.label.maxWidth and self.label:GetStringHeight() or 24
-    local extra = math.max(0, (height - 24) / 2)
-    self:SetHitRectInsets(0, -(w + 4), -extra, -extra)
+    local extra = math.max(0, (height or 0) + 2 - 24)
+    self:SetHitRectInsets(0, -(w + 4), 0, self.label.maxWidth and -extra or 0)
   end
   cb:FitLabel()
   X.UIStyle.Register(cb,"check")
@@ -508,6 +508,8 @@ end
 
 local function WrapCheckLabel(check)
   local label = check.label
+  label:ClearAllPoints()
+  label:SetPoint("TOPLEFT", check, "TOPRIGHT", 4, -2)
   label.maxWidth = 250
   label:SetWidth(label.maxWidth)
   label:SetJustifyH("LEFT")
@@ -783,7 +785,7 @@ local function MakeScaleDropdown(parent, getter, setter, label)
   end
   local ok, dd = pcall(CreateFrame, "DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
   if ok and dd and dd.SetupMenu then
-    dd:SetWidth(120)
+    dd:SetSize(160,22)
     X.UIStyle.Register(dd,"button")
     dd:SetupMenu(function(_, root)
       for _, v in ipairs(SCALE_PRESETS) do
@@ -794,16 +796,19 @@ local function MakeScaleDropdown(parent, getter, setter, label)
     end)
     dd.Update = function(self)
       if self.SetDefaultText then self:SetDefaultText(value()) end
+      local text = self.Text
+      local width = (type(text)=="table" or type(text)=="userdata") and text.GetStringWidth and text:GetStringWidth()
+      self:SetWidth(math_min(230, math.max(160, (type(width)=="number" and width or 186) + 44)))
       if self.GenerateMenu then self:GenerateMenu() end
     end
     K.Register(dd, parent, label, "choice", value, adjust)
     return dd
   end
-  local b = MakeButton(parent, "", 120, function(self)
+  local b = MakeButton(parent, "", 230, function(self)
     adjust(1)
     self:Update()
   end)
-  b.Update = function(self) self:SetText(PercentText(getter())) end
+  b.Update = function(self) self:SetText(value()) end
   K.Register(b, parent, label, "choice", value, adjust)
   return b
 end
@@ -834,12 +839,12 @@ SelectTab = function(key)
   end
   if cfg.searchToggle and cfg.panels[key] then
     cfg.searchToggle:ClearAllPoints()
-    cfg.searchToggle:SetPoint("TOPRIGHT", cfg.panels[key], "TOPRIGHT", -8, -4)
-    cfg.searchToggle:Show()
+    cfg.searchToggle:SetPoint("TOPRIGHT", cfg, "TOPRIGHT", -16, -40)
+    cfg.searchToggle:SetShown(not simple)
     if cfg.actionsToggle then
       cfg.actionsToggle:ClearAllPoints()
       cfg.actionsToggle:SetPoint("RIGHT", cfg.searchToggle, "LEFT", -4, 0)
-      cfg.actionsToggle:Show()
+      cfg.actionsToggle:SetShown(not simple)
     end
   end
 
@@ -3501,6 +3506,9 @@ function AssignmentUI.BuildReadinessSettings(panel)
     cb.preferenceKey = key
     cb:SetPoint("TOPLEFT", x, y)
     WrapCheckLabel(cb)
+    cb.label.maxWidth = x >= 299 and 224 or 250
+    cb.label:SetWidth(cb.label.maxWidth)
+    cb:FitLabel()
     if tip then Tip(cb, L[text], L[tip]) end
     r.checks[#r.checks + 1] = cb
   end
@@ -3540,17 +3548,17 @@ function AssignmentUI.BuildReadinessSettings(panel)
   section("Encounter debuffs", 14, -164)
   check("debuffWatch", "Show watched debuffs", 10, -184,
     "Track up to eight harmful spell IDs on you or your focus, when the client exposes them.")
-  label(L["Spell ID"], 16, -220)
-  label(L["Watch unit"], 111, -220)
-  label(L["Encounter ID (optional)"], 252, -220)
-  r.spell = field("Spell ID", 18, -238, 78, 7, true)
-  r.boss = field("Encounter ID (optional)", 254, -238, 121, 7, true)
+  label(L["Spell ID"], 16, -252)
+  label(L["Watch unit"], 111, -252)
+  label(L["Encounter ID (optional)"], 252, -252)
+  r.spell = field("Spell ID", 18, -270, 78, 7, true)
+  r.boss = field("Encounter ID (optional)", 254, -270, 121, 7, true)
   r.unit = "player"
   r.unitButton = MakeButton(panel, L["Player"], 123, function()
     r.unit = r.unit == "player" and "focus" or "player"
     r.unitButton:SetText(L[r.unit == "player" and "Player" or "Focus"])
   end)
-  r.unitButton:SetPoint("TOPLEFT", 111, -237)
+  r.unitButton:SetPoint("TOPLEFT", 111, -269)
   r.unitButton.navigation.label = L["Watch unit"]
   r.unitButton.navigation.value = function() return r.unitButton:GetText() end
   local add = MakeButton(panel, L["Save watch"], 151, function()
@@ -3561,10 +3569,10 @@ function AssignmentUI.BuildReadinessSettings(panel)
       RefreshConfig()
     end
   end)
-  add:SetPoint("TOPLEFT", 402, -237)
-  r.noRules = label(L["No debuffs are being tracked."], 15, -276)
+  add:SetPoint("TOPLEFT", 402, -269)
+  r.noRules = label(L["No debuffs are being tracked."], 15, -308)
   for i = 1, X.Settings.MaxDebuffRules do
-    local x, y = 16 + ((i - 1) % 2) * 278, -277 - math_floor((i - 1) / 2) * 30
+    local x, y = 16 + ((i - 1) % 2) * 278, -309 - math_floor((i - 1) / 2) * 26
     local row = { text = label("", x, y) }
     row.text:SetWidth(186)
     row.text:SetJustifyH("LEFT")
@@ -3801,9 +3809,10 @@ local function BuildConfig()
       ApplyGeometry()
       RefreshConfig()
     end, L["Window scale"])
-  cfg.scaleDrop:SetPoint("LEFT", scaleLabel, "RIGHT", 12, 0)
+  cfg.scaleDrop:SetPoint("TOPLEFT", 14, -198)
   local widthHint = look:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  widthHint:SetPoint("TOPLEFT", 14, -206)
+  widthHint:SetPoint("TOPLEFT", 14, -224)
+  widthHint:SetWidth(540)
   widthHint:SetText(L["Drag either bottom corner to scale the window. Width: /br width <180-400>."])
 
   local resetLook = MakeButton(look, L["Reset look"], 110, function()
@@ -3818,12 +3827,12 @@ local function BuildConfig()
       RefreshConfig()
     end
   end)
-  resetLook:SetPoint("TOPLEFT", 14, -232)
+  resetLook:SetPoint("TOPLEFT", 14, -244)
 
   cfg.pillCheck = MakeCheck(look, L["Collapse to a pill while everyone is buffed"],
     function() return db.pill end,
     function(v) db.pill = v; Refresh() end)
-  cfg.pillCheck:SetPoint("TOPLEFT", 10, -362)
+  cfg.pillCheck:SetPoint("TOPLEFT", 10, -372)
   WrapCheckLabel(cfg.pillCheck)
 
   -- Keep long left-column checkbox labels clear of right-column controls.
@@ -3841,12 +3850,12 @@ local function BuildConfig()
     K.Stop()
     X.OpenWizard()
   end)
-  cfg.wizardBtn:SetPoint("TOPLEFT", 134, -232)
+  cfg.wizardBtn:SetPoint("TOPLEFT", 134, -244)
 
   cfg.themeBtn = MakeButton(look, L["Theme: Midnight"], 170, function()
     X.OpenThemePreview()
   end)
-  cfg.themeBtn:SetPoint("TOPLEFT", 250, -336)
+  cfg.themeBtn:SetPoint("TOPLEFT", 250, -344)
   cfg.themeBtn.navigation.label = L["Theme"]
   cfg.themeBtn.navigation.value = function()
     if db.theme == X.AUTO_THEME_ID then return X.ThemeLabel(true) end
@@ -3854,7 +3863,7 @@ local function BuildConfig()
     return theme and not X.SavedTheme(db.theme) and theme.label or L["Custom theme"]
   end
   cfg.themePriorityBtn = MakeButton(look, L["Auto Theme Priority…"], 196, X.OpenAutoThemePriority)
-  cfg.themePriorityBtn:SetPoint("TOPLEFT", 14, -336)
+  cfg.themePriorityBtn:SetPoint("TOPLEFT", 14, -344)
 
   cfg.saveThemeBtn = MakeButton(look, L["Save as theme"], 150, function()
     local n = 1
@@ -3867,7 +3876,7 @@ local function BuildConfig()
       Print(L["You already have 4 saved themes — /br theme delete <name> one first."])
     end
   end)
-  cfg.saveThemeBtn:SetPoint("TOPLEFT", 428, -336)
+  cfg.saveThemeBtn:SetPoint("TOPLEFT", 428, -344)
 
   cfg.findCheck = MakeCheck(look, L["Show a name finder on the window"],
     function() return db.findBox end,
@@ -3910,10 +3919,13 @@ local function BuildConfig()
   cfg.dailyBtn:SetPoint("TOPLEFT",300,-465)
   X.CfgAlias(cfg.dailyBtn,{"/br daily","/br plates","/br nearby",L["find nearby players"],L["can't see players"]})
 
-  cfg.minimapCheck = MakeCheck(look, L["Minimap button (drag it around the minimap)"],
+  cfg.minimapCheck = MakeCheck(look, L["Minimap button"],
     function() return db.showMinimap end,
     function(v) db.showMinimap = v; if RefreshMinimapButton then RefreshMinimapButton() end end)
   cfg.minimapCheck:SetPoint("TOPLEFT", 10, -268)
+  WrapCheckLabel(cfg.minimapCheck)
+  X.CfgAlias(cfg.minimapCheck,{L["Minimap button (drag it around the minimap)"]})
+  cfg.minimapCheck.navigation.label = L["Minimap button (drag it around the minimap)"]
 
   local cfgScaleLabel = look:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   cfgScaleLabel:SetPoint("TOPLEFT", 14, -296)
@@ -3924,7 +3936,7 @@ local function BuildConfig()
       db.cfgScale = v
       RefreshConfig()
     end, L["Settings window scale"])
-  cfg.cfgScaleDrop:SetPoint("LEFT", cfgScaleLabel, "RIGHT", 12, 0)
+  cfg.cfgScaleDrop:SetPoint("TOPLEFT", 14, -316)
 
   ------------------------------------------------------------------
   -- Tab: Alerts
@@ -4228,14 +4240,14 @@ local function BuildConfig()
     RefreshConfig()
     Refresh()
   end)
-  cfg.sortBtn:SetPoint("TOPLEFT", 320, -140 + castY)
+  cfg.sortBtn:SetPoint("TOPLEFT", 320, -112 + castY)
   local sortHint = beh:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  sortHint:SetPoint("LEFT", cfg.sortBtn, "RIGHT", 8, 0)
-  sortHint:SetWidth(112)
+  sortHint:SetPoint("TOPLEFT", 320, -140 + castY)
+  sortHint:SetWidth(250)
   sortHint:SetJustifyH("LEFT")
   sortHint:SetText(L["role = tanks & leaders · distance = nearest · need = most missing"])
 
-  section(beh, L["Coordination"], 302, -176 + castY)
+  section(beh, L["Coordination"], 302, -174 + castY)
 
   cfg.syncCheck = MakeCheck(beh, L["Sync casts with other BuffRadar users"],
     function() return db.sync end,
@@ -4296,6 +4308,19 @@ local function BuildConfig()
   Tip(cfg.clickThroughCheck, L["Click-through while locked"],
     L["While the window is locked, it and its rows stop catching mouse clicks, so clicks land on the game world behind them. Unlock with /br lock to move or use the window again."])
 
+  -- Keep wrapped coordination labels top-aligned, with their whole hit target in each row.
+  do
+    local y = -198 + castY
+    for _, check in ipairs({ cfg.syncCheck, cfg.requestsCheck, cfg.digestCheck, cfg.queueCheck,
+        cfg.buddyCheck, cfg.readyPostCheck, cfg.weaponCheck, cfg.enterCheck,
+        cfg.clickThroughCheck, cfg.modClickCheck }) do
+      WrapCheckLabel(check)
+      check:ClearAllPoints()
+      check:SetPoint("TOPLEFT", 296, y)
+      y = y - math.max(24, (check.label:GetStringHeight() or 0) + 2) - 2
+    end
+  end
+
   cfg.throttleCheck = MakeCheck(beh, L["Adaptive scan throttle"],
     function() return db.scanThrottle end,
     function(v) X.SetPreference("scanThrottle", v); RefreshConfig() end)
@@ -4308,39 +4333,39 @@ local function BuildConfig()
   cfg.pullFlashCheck = MakeCheck(beh, L["Flash when a pull timer starts"],
     function() return db.pullFlash end,
     function(v) X.SetPreference("pullFlash", v) end)
-  cfg.pullFlashCheck:SetPoint("TOPLEFT", 10, -286)
+  cfg.pullFlashCheck:SetPoint("TOPLEFT", 10, -292)
 
-  section(beh, L["More watches"], 10, -316)
+  section(beh, L["More watches"], 10, -320)
 
   cfg.petsCheck = MakeCheck(beh, L["Watch group pets"],
     function() return db.pets end,
     function(v) db.pets = v; Refresh() end)
-  cfg.petsCheck:SetPoint("TOPLEFT", 10, -340)
+  cfg.petsCheck:SetPoint("TOPLEFT", 10, -344)
 
   cfg.auraCheck = MakeCheck(beh, L["Watch my aura or aspect"],
     function() return db.auraWatch end,
     function(v) db.auraWatch = v; pcall(BuildBuffList); Refresh() end)
-  cfg.auraCheck:SetPoint("TOPLEFT", 10, -366)
+  cfg.auraCheck:SetPoint("TOPLEFT", 10, -370)
 
   cfg.worldCheck = MakeCheck(beh, L["Watch my world buffs"],
     function() return db.worldWatch end,
     function(v) db.worldWatch = v; Refresh() end)
-  cfg.worldCheck:SetPoint("TOPLEFT", 10, -392)
+  cfg.worldCheck:SetPoint("TOPLEFT", 10, -396)
 
   cfg.drinkCheck = MakeCheck(beh, L["Mark healers who are drinking"],
     function() return db.drinkWatch end,
     function(v) db.drinkWatch = v; Refresh() end)
-  cfg.drinkCheck:SetPoint("TOPLEFT", 10, -418)
+  cfg.drinkCheck:SetPoint("TOPLEFT", 10, -422)
 
   cfg.deathCheck = MakeCheck(beh, L["Print a recap when I die"],
     function() return db.deathRecap end,
     function(v) db.deathRecap = v end)
-  cfg.deathCheck:SetPoint("TOPLEFT", 10, -444)
+  cfg.deathCheck:SetPoint("TOPLEFT", 10, -448)
 
   cfg.wipeCheck = MakeCheck(beh, L["Print a report after a wipe"],
     function() return db.wipeReport end,
     function(v) db.wipeReport = v end)
-  cfg.wipeCheck:SetPoint("TOPLEFT", 10, -470)
+  cfg.wipeCheck:SetPoint("TOPLEFT", 10, -474)
 
   if not CLASSIC_FEATURES then
     -- Aura, world-buff and drinking watches are Forever-only concepts.

@@ -9,7 +9,20 @@ BuffRadar is a focused click-to-buff queue for **WoW: Forever** (Interface
 **Cast next buff**. Your character goes first by default. The queue is the main
 thing; optional controls stay out of the way until you want them.
 
-## New In 1.23.0
+## New In 1.23.1
+
+Settings have clearer spacing and solid backgrounds. The minimap label stays
+clear of Idle Fade, and both scale controls show complete custom values.
+Your buff window keeps its chosen transparency.
+
+Simple Mode's blue **Cast next buff** button stays below the next-buff line and
+disappears with the window. Leaving Simple Mode restores your saved title and
+buff-toggle choices. The existing hidden-window Cast Next keybind is preserved.
+See the [release notes](editions/forever/CHANGELOG.md).
+
+These fixes have passed offline checks. Their live-game recheck remains Unverified.
+
+## Added In 1.23.0
 
 The buff window and settings have a cleaner flat look, with six pages in the
 left navigation. See the actual next player and spell below the buff list.

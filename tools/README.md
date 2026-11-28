@@ -118,10 +118,19 @@ then — just run `-Setup` again.
 | **Forever package** | If a ZIP for the current version exists in `dist\`, checks its bytes against the current source, TOC metadata, declared Lua load order, and XML bindings in a Forever mock, including `/br selftest` version readback. CI builds and checks the archive on every PR. |
 | **Two-client coordination** (`coordination51.py`) | Loads two independent Forever mock clients. Relays their real plan, cast, and session-proof packets. Checks plan acceptance, bidirectional cast sync, and replay rejection across roster and leadership changes. |
 | **Town and city pauses** (`town_pause51.lua`, `town_settings51.lua`, through `smoke51.py`) | Independent location policies, exact/localized area names, unknown and instance guards, travel/combat/death resume, preference migration/undo and keyboard/controller settings. Native location boundaries are separate field evidence. |
+| **UI readability and mode transitions** (`settings_polish51.lua`, `ui_followup51.lua`, `mode_transitions51.lua`, through `smoke51.py`) | Actual backdrop/fallback opacity, toolbar and wrapped-label spacing, dropdown Text-region padding, footer/action separation, real mock Hide/Show dispatch, hidden native-binding intent and saved full-mode restoration. The font and native-dropdown padding models are explicit fixture assumptions, not native measurements. |
 | **Offline relog** (`relog51.py`) | Restarts into a separate Lua runtime using copied durable game data. Checks settings, managed macros, bindings, rebuilt queue targets, and Auto themes without carrying transient addon state across clients. |
 | **Theme preview** (`theme_preview51.py`) | Checks transient rendering, Apply and Cancel, Auto candidate resolution, conflicting edits, combat invalidation, and the keyboard-accessible preview panel. |
 | **Actions search** (`actions51.py`) | Checks action categories, settings filters, paged results, read-only availability, activation guards, command equivalents, argument forms, keyboard navigation, narration and the optional Actions binding. |
 | **Battleground and blessing diagnostics** (`diagnostics51.py`) | Checks pause explanations, exact combat/PvP flags, cached blessing knowledge, selection precedence and complement reasons, unknown API values, report privacy, and isolated reads on success and error. |
+
+`python -I tools/flat_ui_snapshot.py --output work/flat-ui/visuals` exports
+source-driven HTML and JSON review scenes. The projection helper accepts
+`project(objects, root_id, extra_roots=())`: explicitly include the owned secure
+next-button ID when reviewing its UIParent-owned surface, including while the
+main window is hidden. This does not reparent the production frame. Font metrics,
+native dropdown chrome and geometry remain approximate; the output does not
+certify native rendering, input or taint behavior.
 
 ## Limits of the fake game client
 
