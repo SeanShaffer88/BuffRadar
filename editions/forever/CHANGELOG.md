@@ -7,7 +7,7 @@ All notable changes to BuffRadar are listed here. Newest first.
 - A cleaner buff window and settings layout, with six clearly labeled pages
   down the left. Your theme, custom colors and Auto theme choices stay as you
   set them.
-- See who **Cast next buff** will buff, and which spell and rank it will use,
+- See who **Cast next buff** will buff, and which buff it will cast,
   at the bottom of the buff window. On very short screens, hover over the
   bottom of the window for the same details.
 - Choose a buff's highest allowed rank in **Spell Ranks** on the Buffs page,
