@@ -204,13 +204,11 @@ local function Create()
   frame:SetMovable(true);frame:EnableMouse(true);frame:RegisterForDrag("LeftButton")
   frame:SetScript("OnDragStart",function(self) if not InCombatLockdown() then self:StartMoving() end end)
   if X.BindPanelPosition then X.BindPanelPosition(frame,"supplies",0) end
-  if frame.SetBackdrop then
-    frame:SetBackdrop({bgFile="Interface\\Tooltips\\UI-Tooltip-Background",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",tile=true,tileSize=16,edgeSize=12})
-    frame:SetBackdropColor(.04,.05,.09,.98)
-  end
+  X.UIStyle.Register(frame,"panel")
   local function text(y,h)
     local t=frame:CreateFontString(nil,"OVERLAY","GameFontHighlight")
     t:SetPoint("TOPLEFT",18,y);t:SetWidth(464);t:SetHeight(h);t:SetJustifyH("LEFT");t:SetWordWrap(true)
+    if y==-18 then X.UIStyle.Register(t,"section",{font="title"}) end
     return t
   end
   text(-18,24):SetText(L["Supplies"])

@@ -2,6 +2,32 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.23.0 — WoW: Forever
+
+- A cleaner buff window and settings layout, with six clearly labeled pages
+  down the left. Your theme, custom colors and Auto theme choices stay as you
+  set them.
+- See who **Cast next buff** will buff, and which buff it will cast,
+  at the bottom of the buff window. On very short screens, hover over the
+  bottom of the window for the same details.
+- Choose a buff's highest allowed rank in **Spell Ranks** on the Buffs page,
+  or use `/br rank settings`. Choose lower ranks when you want to save mana.
+  **Highest Known** follows new ranks as you learn them; a numbered limit stays
+  fixed. Lower-level players still receive a rank they can use.
+- Set limits for every single-target blessing you know. Greater and group
+  versions keep their existing rank choices.
+- Choose separate pauses for towns and major cities in **Behavior**. Town
+  pause starts off, and your existing city choice is kept. Supported towns
+  include Razor Hill and Booty Bay; `/br towns` and `/br cities` control the
+  same settings.
+- Clear player selection when the list becomes empty, so a returning player
+  does not bring back an old selection.
+- Add offline checks for long simulated raids, including players joining and
+  leaving, buffs running out, and repeated combat and death transitions.
+
+Checked offline. In-game verification for this version has not been recorded.
+Multiple windows and the other proposed layouts are not part of this release.
+
 ## 1.22.0 — WoW: Forever
 
 - Refresh buff needs when a rebuff or forecast deadline arrives, even when

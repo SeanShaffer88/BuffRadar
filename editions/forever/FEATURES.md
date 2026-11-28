@@ -7,6 +7,33 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
+## 1.23.0: Flat Settings, Spell Ranks And Town Pauses
+
+The main window and addon-owned settings use Flat Unit Frame styling. The six
+settings pages share left navigation while preserving their content width,
+search, keyboard/controller routes and narration. Existing manual themes,
+custom colors and Auto palettes color the same shared surfaces; Flat styling
+does not create a separate palette resolver or settings store.
+
+Behavior offers independent town and major-city pauses. Town pause starts off;
+the existing major-city value is preserved. Use `/br towns` or `/br cities` for
+the same policies. Town recognition uses a fixed supported-settlement catalog
+and exact readable current-area names, including Razor Hill and Booty Bay.
+Client-provided localized area names are used when available. Unknown locations
+and arbitrary wilderness inns are not treated as towns. Individual interior
+boundaries and native Forever location APIs remain Unverified.
+
+**Spell Ranks** on the Buffs page, or `/br rank settings`, opens a paged list
+of known buffs with their learned ranks and saved limits. Highest Known clears
+a limit and follows future learned ranks. Saved limits for other classes or
+unlearned ranks are preserved until explicitly changed. Reset All clears the
+account's full rank-limit map as one undoable change.
+
+Known single-target blessing families use the same cap policy. Greater/group
+spell versions retain their existing rank selection. Other visual concepts and
+multiple-window layouts remain proposals. Native Forever rendering and input
+behavior for the new Flat styling remain Unverified.
+
 ## 1.22.0: Controller Support and Queue Timing
 
 Rebuff and forecast deadlines refresh a quiet queue without waiting for an
@@ -111,7 +138,7 @@ Actual merchant behavior and native rendering remain **Unverified**.
   the managed action-bar macro with `/br macro`. The footer distinguishes
   direct-binding readiness from macro readiness, including parked and pending
   states. Use the stated reason; a queue alone does not prove either path ready.
-- **Settings:** `/br config find` searches all six tabs with `Tab > Setting`
+- **Settings:** `/br config find` searches all six pages with `Page > Setting`
   results, Previous/Next paging and exact-control focus. Selecting a result
   leaves its value unchanged. Escape closes search; keyboard navigation and
   narration remain available.

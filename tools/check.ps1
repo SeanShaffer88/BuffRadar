@@ -135,6 +135,10 @@ Section 'Battleground and blessing diagnostics (fake game client)'
 & $py -I (Join-Path $here 'diagnostics51.py') --addon $lua
 if ($LASTEXITCODE -ne 0) { $failed += 'battleground and blessing diagnostics' }
 
+Section 'Offline raid stress (quick)'
+& $py -I (Join-Path $here 'raid_stress51.py') --profile quick --scheduler all --json (Join-Path $project 'work/raid-stress/windows-quick.json')
+if ($LASTEXITCODE -ne 0) { $failed += 'offline raid stress' }
+
 Section 'Packaging regression tests'
 & $py -I (Join-Path $here 'test_package.py')
 if ($LASTEXITCODE -ne 0) { $failed += 'packaging regression tests' }

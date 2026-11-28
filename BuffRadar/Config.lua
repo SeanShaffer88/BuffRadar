@@ -31,8 +31,8 @@ do
 local cfg
 local appliedSimpleMode
 local SelectTab
-local CONFIG_WIDTH, CONFIG_HEIGHT = 600, 610
-local NATIVE_TAB_DEPTH = 30  -- 32-unit native tabs start 2 units above the bottom edge
+local CONFIG_WIDTH, CONFIG_HEIGHT = 776, 610
+local CONTENT_LEFT = 184  -- original 600-unit shell plus a 176-unit sidebar
 local K = {}  -- keyboard navigation and speech are opt-in for this settings session
 local Actions = { definitions = {}, byID = {} }
 local diagnosticActions = { why=true, nearby=true, firstcast=true, support=true, selftest=true }
@@ -67,6 +67,7 @@ function K.Available(entry)
 end
 
 function K.Modal()
+  if cfg.rankPanel and cfg.rankPanel:IsVisible() then return cfg.rankPanel end
   if cfg.actionWhyPanel and cfg.actionWhyPanel:IsVisible() then return cfg.actionWhyPanel end
   if cfg.themePreviewPanel and cfg.themePreviewPanel:IsVisible() then return cfg.themePreviewPanel end
   if cfg.dailyOptions and cfg.dailyOptions:IsVisible() then return cfg.dailyOptions end
@@ -325,17 +326,14 @@ function K.Build()
   end)
   cfg.navButton = button
   local status = cfg:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  status:SetPoint("BOTTOMLEFT", cfg, "BOTTOMLEFT", 16, 12)
+  status:SetPoint("BOTTOMLEFT", cfg, "BOTTOMLEFT", CONTENT_LEFT + 8, 12)
   status:SetPoint("RIGHT", button, "LEFT", -10, 0)
   status:SetJustifyH("LEFT")
   status:SetWordWrap(false)
   status:Hide()
   cfg.navStatus = status
   local border = X.PanelWidget("Frame", nil, cfg, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  if border.SetBackdrop then
-    border:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
-    border:SetBackdropBorderColor(1, 0.82, 0.24, 1)
-  end
+  X.UIStyle.Register(border,"section",{selected=true,alpha=0})
   border:SetFrameLevel(cfg:GetFrameLevel() + 20)
   border:Hide()
   cfg.navOutline = border
@@ -356,7 +354,8 @@ function K.Build()
   input:SetScript("OnEscapePressed", function()
     local picker = cfg.assignmentPanel and cfg.assignmentPanel.picker
     local modal = K.Modal()
-    if cfg.actionWhyPanel and modal == cfg.actionWhyPanel then modal:Hide()
+    if cfg.rankPanel and modal == cfg.rankPanel then modal:Hide()
+    elseif cfg.actionWhyPanel and modal == cfg.actionWhyPanel then modal:Hide()
     elseif cfg.themePreviewPanel and modal == cfg.themePreviewPanel then modal.cancel:Click()
     elseif cfg.themePriorityPanel and modal == cfg.themePriorityPanel then modal.closeButton:Click()
     elseif picker and modal == picker then picker.closeButton:Click()
@@ -390,9 +389,7 @@ local function ApplyConfigScale()
   local scale = db.cfgScale or 1
   local width, height = UIParent:GetSize()
   if width and height and width > 12 and height > 12 then
-    -- Reserve room below a centered window for the tabs drawn outside it.
-    local tabDepth = cfg.nativeTabs and NATIVE_TAB_DEPTH or 0
-    scale = math_min(scale, (width - 12) / CONFIG_WIDTH, (height - 12) / (CONFIG_HEIGHT + 2 * tabDepth))
+    scale = math_min(scale, (width - 12) / CONFIG_WIDTH, (height - 12) / CONFIG_HEIGHT)
   end
   if cfg:GetScale() ~= scale then cfg:SetScale(scale) end
 end
@@ -499,6 +496,7 @@ local function MakeCheck(parent, label, getter, setter)
     self:SetHitRectInsets(0, -(w + 4), -extra, -extra)
   end
   cb:FitLabel()
+  X.UIStyle.Register(cb,"check")
   cb:SetScript("OnClick", function(self) setter(self:GetChecked() and true or false) end)
   cb.Update = function(self) self:SetChecked(getter() and true or false) end
   K.Register(cb, parent, function() return cb.label:GetText() end, "check")
@@ -668,15 +666,8 @@ local function MakeSlider(parent, x, y, width, minV, maxV, step, onChange, label
   slider:SetOrientation("HORIZONTAL")
   slider:SetSize(width, 17)
   slider:SetPoint("TOPLEFT", x, y)
-  if slider.SetBackdrop then
-    slider:SetBackdrop({
-      bgFile = "Interface\\Buttons\\UI-SliderBar-Background",
-      edgeFile = "Interface\\Buttons\\UI-SliderBar-Border",
-      tile = true, tileSize = 8, edgeSize = 8,
-      insets = { left = 3, right = 3, top = 6, bottom = 6 },
-    })
-  end
   slider:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
+  X.UIStyle.Register(slider,"slider")
   slider:SetMinMaxValues(minV, maxV)
   slider:SetValueStep(step)
   if slider.SetObeyStepOnDrag then slider:SetObeyStepOnDrag(true) end
@@ -793,6 +784,7 @@ local function MakeScaleDropdown(parent, getter, setter, label)
   local ok, dd = pcall(CreateFrame, "DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
   if ok and dd and dd.SetupMenu then
     dd:SetWidth(120)
+    X.UIStyle.Register(dd,"button")
     dd:SetupMenu(function(_, root)
       for _, v in ipairs(SCALE_PRESETS) do
         root:CreateRadio(PercentText(v),
@@ -819,6 +811,7 @@ end
 SelectTab = function(key)
   CloseSearch()
   cfg.curTab = key
+  if cfg.rankPanel then cfg.rankPanel:Hide() end
   if cfg.themePreviewPanel then cfg.themePreviewPanel:Hide() end
   if cfg.themePriorityPanel then cfg.themePriorityPanel:Hide() end
   if cfg.displayPanel then cfg.displayPanel:Hide() end
@@ -828,12 +821,11 @@ SelectTab = function(key)
   if cfg.actionWhyPanel then cfg.actionWhyPanel:Hide() end
   local simple = db and db.simpleMode
   for k, panel in pairs(cfg.panels) do panel:SetShown(k == key) end
-  if cfg.nativeTabs then
-    PanelTemplates_SetNumTabs(cfg, 6)
-  end
   for k, btn in pairs(cfg.tabBtns) do
     btn:SetShown(not simple or k == "look")
+    X.UIStyle.Register(btn,"navigation",{selected=k==key})
   end
+  if cfg.pageTitle then cfg.pageTitle:SetText(cfg.tabBtns[key]:GetText()) end
   if cfg.searchToggle then cfg.searchToggle:SetShown(not simple) end
   if cfg.actionsToggle then cfg.actionsToggle:SetShown(not simple) end
   if cfg.simpleModeBtn then
@@ -850,13 +842,7 @@ SelectTab = function(key)
       cfg.actionsToggle:Show()
     end
   end
-  if cfg.nativeTabs then
-    PanelTemplates_SetTab(cfg, cfg.tabBtns[key]:GetID())
-  else
-    for k, btn in pairs(cfg.tabBtns) do
-      if k == key then btn:LockHighlight() else btn:UnlockHighlight() end
-    end
-  end
+
 end
 
 -- Simple Mode keeps the common Window controls reachable while hiding
@@ -871,6 +857,7 @@ ApplyConfigMode = function()
     SelectTab(simple and "look" or (cfg.curTab or "look"))
   end
   appliedSimpleMode = simple
+  if simple and cfg.rankPanel then cfg.rankPanel:Hide() end
   if cfg.simpleModeBtn then
     cfg.simpleModeBtn:SetShown(true)
     cfg.simpleModeBtn:SetText(simple and L["Show all settings"] or L["Simple Mode"])
@@ -913,6 +900,7 @@ local function MakeBlessingSelector(parent, class, label)
   local ok, dd = pcall(CreateFrame, "DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
   if ok and dd and dd.SetupMenu then
     dd:SetWidth(290)
+    X.UIStyle.Register(dd,"button")
     dd:SetupMenu(function(_, root)
       for _, option in ipairs(X.BlessingOptions(class)) do
         root:CreateRadio(BlessingOptionLabel(option),
@@ -944,16 +932,9 @@ local function OpenBlessingPanel()
     panel:SetFrameStrata("DIALOG")
     panel:SetFrameLevel((cfg:GetFrameLevel() or 0) + 10)
     panel:EnableMouse(true)
-    if panel.SetBackdrop then
-      panel:SetBackdrop({
-        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true, tileSize = 16, edgeSize = 14,
-        insets = { left = 4, right = 4, top = 4, bottom = 4 },
-      })
-      panel:SetBackdropColor(0.05, 0.06, 0.1, 0.98)
-    end
+    X.UIStyle.Register(panel,"panel")
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    X.UIStyle.Register(title,"section",{font="title"})
     title:SetPoint("TOPLEFT", 20, -18)
     title:SetText(L["Blessings by class"])
     local close = X.PanelWidget("Button", nil, panel, "UIPanelCloseButton")
@@ -1092,9 +1073,7 @@ function AssignmentUI.CreatePanel(parent, name, width, height, level)
   panel:SetPoint("CENTER")
   panel:SetFrameLevel(level)
   panel:EnableMouse(true)
-  local bg = panel:CreateTexture(nil, "BACKGROUND")
-  bg:SetAllPoints(panel)
-  bg:SetColorTexture(0.06, 0.065, 0.095, 1)
+  X.UIStyle.Register(panel,"panel")
   if X.DailyAPI then X.DailyAPI.RegisterHost(panel) end
   panel:Hide()
   return panel
@@ -1108,6 +1087,180 @@ function AssignmentUI.CloseButton(panel, onClose)
   return close
 end
 
+-- Bounded rank editor; core alone supplies observed ranks and cast policy.
+do
+  local function Reason()
+    if InCombatLockdown() then return L["Settings keyboard navigation is unavailable in combat or while dead."] end
+    if X.PlayerSuspended() then return L["Unavailable while dead or disconnected."] end
+    if X.Settings.SaveState()=="future" then return L["Unavailable with settings from a newer addon version."] end
+    if X.SimpleMode() then return L["Simple Mode hides advanced raid, assignment and diagnostic controls."] end
+    local model=X.RankCapSettingsModel and X.RankCapSettingsModel()
+    if not model or not model.available then
+      return model and model.reason=="unsupported" and L["Rank caps are only available in the Forever edition."]
+        or L["Spell information is not ready yet."]
+    end
+    return nil,model
+  end
+  local function Limit(buff)
+    if not buff.savedCap then return L["Highest Known"] end
+    for _,rank in ipairs(buff.learnedRanks) do
+      if rank==buff.savedCap then return string.format(L["Rank %d"],rank) end
+    end
+    return string.format(L["Saved Limit: Rank %d"],buff.savedCap)
+  end
+  local function Learned(buff)
+    if not buff.rankEvidenceComplete then return L["Learned rank information is incomplete. Highest Known remains available."] end
+    return buff.highestKnown and string.format(L["Currently learned: Rank %d"],buff.highestKnown) or L["No learned rank could be confirmed."]
+  end
+  local function Commit(panel,row,key,value,token)
+    local why,model=Reason()
+    if why then panel.notice:SetText(why);return false end
+    if not panel:IsVisible() or row.key~=key or row.token~=token then return false end
+    local found
+    for _,buff in ipairs(model.buffs) do if buff.key==key then found=buff;break end end
+    if not found then return false end
+    local allowed=value==nil
+    for _,rank in ipairs(found.learnedRanks) do if rank==value then allowed=true end end
+    if not allowed then return false end
+    local ok=X.SetPreference("rankCap."..key,value,"ui")
+    panel.notice:SetText(ok and L["Changes save immediately. Undo restores your last change."] or L["The rank limit could not be changed."])
+    X.RefreshRankCapSettings()
+    return ok
+  end
+  function X.RefreshRankCapSettings()
+    local panel=cfg and cfg.rankPanel
+    if not panel or not panel:IsVisible() then return end
+    local why,model=Reason()
+    if why then panel.notice:SetText(why) end
+    local buffs=model and model.buffs or {}
+    local pages=math.max(1,math.ceil(#buffs/5))
+    panel.page=math_min(panel.page or 1,pages)
+    panel.pageText:SetText(string.format(L["Page %d of %d"],panel.page,pages))
+    panel.previous:SetEnabled(panel.page>1);panel.next:SetEnabled(panel.page<pages)
+    panel.reset:SetEnabled(not why);panel.undo:SetEnabled(not why)
+    panel.empty:SetShown(#buffs==0)
+    for i,row in ipairs(panel.rows) do
+      local buff=buffs[(panel.page-1)*5+i]
+      row.token=(row.token or 0)+1;row.key=buff and buff.key or nil;row.buff=buff
+      row.choice:SetShown(buff~=nil);row.heading:SetShown(buff~=nil);row.detail:SetShown(buff~=nil)
+      if buff then
+        row.heading:SetText(buff.name);row.detail:SetText(Learned(buff))
+        row.choice.rankLabel=Limit(buff)
+        if row.choice.SetDefaultText then row.choice:SetDefaultText(row.choice.rankLabel) else row.choice:SetText(row.choice.rankLabel) end
+        row.choice:SetEnabled(not why)
+        row.searchEntry.label=buff.name.." "..L["Spell Ranks"]
+        row.searchEntry.keys=SearchKey(row.searchEntry.label)
+        if row.choice.GenerateMenu then row.choice:GenerateMenu() end
+      else
+        row.searchEntry.label="";row.searchEntry.keys=""
+      end
+    end
+    if K.active and not K.InScope(K.current) then K.Move(1)
+    elseif K.active and K.current then K.Focus(K.current) end
+  end
+  local function BuildRanks()
+    local panel=AssignmentUI.CreatePanel(cfg,"BuffRadarSpellRanks",574,480,cfg:GetFrameLevel()+8)
+    panel.searchTab="buffs";panel.searchOpen=X.OpenRankCapSettings;panel.page=1;panel.rows={}
+    local function Text(text,x,y,width,height,font)
+      local fs=panel:CreateFontString(nil,"OVERLAY",font or "GameFontHighlightSmall")
+      fs:SetPoint("TOPLEFT",x,y);fs:SetWidth(width);fs:SetHeight(height);fs:SetJustifyH("LEFT");fs:SetWordWrap(true);fs:SetText(text)
+      return fs
+    end
+    Text(L["Spell Ranks"],16,-15,490,28,"GameFontNormalLarge")
+    Text(L["Choose the highest rank BuffRadar may cast. Account settings and profiles keep these limits."],16,-48,540,32)
+    Text(L["Target level may require a lower rank. Limits affect single buffs, not greater or group versions; your cast method is unchanged."],16,-82,540,36)
+    panel.closeButton=AssignmentUI.CloseButton(panel,function() panel:Hide() end)
+    for i=1,5 do
+      local row={};panel.rows[i]=row
+      row.heading=Text("",18,-124-(i-1)*48,255,20,"GameFontHighlight")
+      row.heading:SetWordWrap(false)
+      row.detail=Text("",18,-144-(i-1)*48,536,28)
+      local function adjust(delta)
+        local buff=row.buff;if not buff then return end
+        local index=0
+        for n,rank in ipairs(buff.learnedRanks) do if rank==buff.savedCap then index=n end end
+        local at=(index+delta)%(#buff.learnedRanks+1)
+        Commit(panel,row,row.key,at>0 and buff.learnedRanks[at] or nil,row.token)
+      end
+      local ok,choice=pcall(CreateFrame,"DropdownButton",nil,panel,"WowStyle1DropdownTemplate")
+      if ok and choice and choice.SetupMenu then
+        choice:SetSize(274,22)
+        X.UIStyle.Register(choice,"button")
+        choice:SetupMenu(function(_,root)
+          local buff,key,token=row.buff,row.key,row.token
+          if not buff then return end
+          root:CreateRadio(L["Highest Known"],function() return not buff.savedCap end,
+            function() Commit(panel,row,key,nil,token) end)
+          for _,rank in ipairs(buff.learnedRanks) do
+            root:CreateRadio(string.format(L["Rank %d"],rank),function(value) return buff.savedCap==value end,
+              function(value) Commit(panel,row,key,value,token) end,rank)
+          end
+        end)
+      else
+        if ok and choice then choice:Hide() end
+        choice=MakeButton(panel,"",274,function() adjust(1) end)
+      end
+      row.choice=choice;choice:SetPoint("TOPRIGHT",-16,-122-(i-1)*48)
+      K.Register(choice,panel,function() return row.buff and row.buff.name or L["Spell Ranks"] end,"choice",
+        function() return row.buff and (Limit(row.buff)..", "..Learned(row.buff)) or "" end,adjust)
+      row.searchEntry=RegisterSearch(choice,panel,"")
+      Tip(choice,function() return row.buff and row.buff.name or "" end,
+        function() return row.buff and (Limit(row.buff).."\n"..Learned(row.buff)) end)
+    end
+    panel.empty=Text(L["You don't know any supported buffs yet."],18,-166,536,44)
+    panel.previous=MakeButton(panel,L["Previous"],125,function() panel.page=math.max(1,panel.page-1);X.RefreshRankCapSettings() end)
+    panel.previous:SetPoint("BOTTOMLEFT",16,83)
+    panel.next=MakeButton(panel,L["Next"],125,function() panel.page=panel.page+1;X.RefreshRankCapSettings() end)
+    panel.next:SetPoint("BOTTOMRIGHT",-16,83)
+    panel.pageText=Text("",155,-375,264,24);panel.pageText:SetJustifyH("CENTER")
+    panel.reset=MakeButton(panel,L["Use Highest Known for All Buffs"],330,function()
+      if not panel:IsVisible() then return end
+      local why=Reason()
+      if why then panel.notice:SetText(why);return end
+      local ok=X.SetPreference("rankCap",{},"ui")
+      panel.notice:SetText(ok and L["Changes save immediately. Undo restores your last change."] or L["The rank limit could not be changed."])
+      X.RefreshRankCapSettings()
+    end)
+    panel.reset:SetPoint("BOTTOMLEFT",16,49)
+    Tip(panel.reset,L["Use Highest Known for All Buffs"],L["Clears every saved rank limit on this account, including other classes. Undo restores the whole map."])
+    panel.undo=MakeButton(panel,L["Undo Last Change"],194,function()
+      if not panel:IsVisible() then return end
+      local why=Reason();if why then panel.notice:SetText(why);return end
+      local ok=X.Preferences.Undo()
+      panel.notice:SetText(L[ok and "Preference change undone." or "Undo refused. The current values or session changed."])
+      X.RefreshRankCapSettings()
+    end)
+    panel.undo:SetPoint("BOTTOMRIGHT",-16,49)
+    panel.notice=Text(L["Changes save immediately. Undo restores your last change."],16,-438,540,34)
+    panel:RegisterEvent("PLAYER_REGEN_DISABLED");panel:RegisterEvent("PLAYER_DEAD")
+    panel:SetScript("OnEvent",function(self) self:Hide() end)
+    panel:SetScript("OnShow",function(self)
+      self:EnableKeyboard(not InCombatLockdown() and not X.PlayerSuspended())
+      if not InCombatLockdown() then self:SetPropagateKeyboardInput(true) end
+    end)
+    panel:SetScript("OnKeyDown",function(self,key)
+      if key=="ESCAPE" and not K.active and not InCombatLockdown() then self:SetPropagateKeyboardInput(false);self:Hide() end
+    end)
+    panel:SetScript("OnHide",function(self)
+      self:EnableKeyboard(false)
+      for _,row in ipairs(self.rows) do row.token=(row.token or 0)+1 end
+      if not cfg:IsVisible() or cfg.curTab~="buffs" then return end
+      cfg.searchToggle:Show()
+      if K.active and cfg.rankButton and K.InScope(cfg.rankButton.navigation) then K.Focus(cfg.rankButton.navigation) end
+    end)
+    if UISpecialFrames then table.insert(UISpecialFrames,"BuffRadarSpellRanks") end
+    return panel
+  end
+  function X.OpenRankCapSettings()
+    local why=Reason();if why then Print(why);return false end
+    OpenConfig(true);SelectTab("buffs")
+    cfg.rankPanel=cfg.rankPanel or BuildRanks()
+    cfg.searchToggle:Hide();cfg.rankPanel:Show();X.RefreshRankCapSettings()
+    if K.active then K.Move(1) end
+    return true
+  end
+end
+
 function X.OpenDailyOptions()
   if InCombatLockdown() or X.PlayerSuspended() then return end
   OpenConfig(true); SelectTab("look")
@@ -1117,6 +1270,7 @@ function X.OpenDailyOptions()
     p.searchTab="look"; p.searchOpen=X.OpenDailyOptions
     cfg.dailyOptions=p
     local title=p:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+    X.UIStyle.Register(title,"section",{font="title"})
     title:SetPoint("TOPLEFT",18,-18); title:SetText(L["Optional Views"])
     p.matrix=MakeCheck(p,L["Enable Coverage Matrix"],function() return X.GetDB().matrixView end,function(v)
       X.SetPreference("matrixView",v); if X.Views then X.Views.Refresh() end
@@ -1181,6 +1335,7 @@ end
 function AssignmentUI.BuildPicker(panel)
   local picker = AssignmentUI.CreatePanel(panel, "BuffRadarAssignmentPicker", 574, 405, panel:GetFrameLevel() + 5)
   picker.title = picker:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  X.UIStyle.Register(picker.title,"section",{font="title"})
   picker.title:SetPoint("TOPLEFT", 16, -14)
   picker.title:SetPoint("TOPRIGHT", -45, -14)
   picker.title:SetJustifyH("LEFT")
@@ -1371,6 +1526,7 @@ function AssignmentUI.BuildReview(blockers, practice)
   local panel = AssignmentUI.CreatePanel(blockers, name, 574, 405, blockers:GetFrameLevel() + 10)
   panel.practice = practice
   local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  X.UIStyle.Register(title,"section",{font="title"})
   title:SetPoint("TOPLEFT", 16, -14)
   title:SetText(L["Review Changes"])
   local function cancel()
@@ -1384,6 +1540,7 @@ function AssignmentUI.BuildReview(blockers, practice)
   end
   AssignmentUI.CloseButton(panel, cancel)
   local header = CreateFrame("Button", nil, panel)
+    X.UIStyle.Register(header,"button")
   panel.header = header
   header:SetSize(542, 52)
   header:SetPoint("TOPLEFT", 16, -42)
@@ -1401,9 +1558,11 @@ function AssignmentUI.BuildReview(blockers, practice)
   panel.rows = {}
   for index = 1, 5 do
     local row = CreateFrame("Button", nil, panel)
+    X.UIStyle.Register(row,"button")
     row:SetSize(542, 49)
     row:SetPoint("TOPLEFT", 16, -96 - (index - 1) * 51)
     row.heading = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    X.UIStyle.Register(row.heading,"section",{font="body"})
     row.heading:SetPoint("TOPLEFT")
     row.detail = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     row.detail:SetPoint("TOPLEFT", 0, -17)
@@ -1469,6 +1628,7 @@ end
 function AssignmentUI.BuildPractice(parent)
   local panel = AssignmentUI.CreatePanel(parent, "BuffRadarPractice", 574, 405, parent:GetFrameLevel() + 5)
   local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  X.UIStyle.Register(title,"section",{font="title"})
   title:SetPoint("TOPLEFT", 16, -14)
   title:SetText(L["Practice Mode"] .. " · " .. L["Sample Raid"])
   AssignmentUI.CloseButton(panel, function() panel:Hide() end)
@@ -1586,6 +1746,7 @@ function AssignmentUI.OpenExceptionEditor(panel, action)
     editor = AssignmentUI.CreatePanel(panel, "BuffRadarBlockerExceptionEditor", 574, 405, panel:GetFrameLevel() + 5)
     panel.exceptionEditor = editor
     editor.title = editor:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    X.UIStyle.Register(editor.title,"section",{font="title"})
     editor.title:SetPoint("TOPLEFT", 16, -14)
     editor.title:SetPoint("TOPRIGHT", -45, -14)
     editor.title:SetJustifyH("LEFT")
@@ -1649,6 +1810,7 @@ function AssignmentUI.OpenBlockers(preview, member)
     preview.blockers = panel
     panel.preview = preview
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    X.UIStyle.Register(title,"section",{font="title"})
     title:SetPoint("TOPLEFT", 16, -14)
     title:SetText(L["Group Cast Blockers"])
     AssignmentUI.CloseButton(panel, function() panel:Hide() end)
@@ -1662,6 +1824,7 @@ function AssignmentUI.OpenBlockers(preview, member)
     panel:SetScript("OnMouseWheel", function(_, delta) move(delta > 0 and -1 or 1) end)
     for i = 1, 6 do
       local row = CreateFrame("Button", nil, panel)
+    X.UIStyle.Register(row,"button")
       row:SetSize(542, 50)
       row:SetPoint("TOPLEFT", 16, -45 - (i - 1) * 53)
       row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -1836,6 +1999,7 @@ function AssignmentUI.BuildRoleEditor(preview)
   local editor = AssignmentUI.CreatePanel(preview, "BuffRadarAssignmentRoleEditor", 574, 405,
     preview:GetFrameLevel() + 5)
   editor.title = editor:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  X.UIStyle.Register(editor.title,"section",{font="title"})
   editor.title:SetPoint("TOPLEFT", 16, -14)
   editor.title:SetPoint("TOPRIGHT", -45, -14)
   editor.title:SetJustifyH("LEFT")
@@ -1896,6 +2060,7 @@ function AssignmentUI.BuildPreview(panel)
   local preview = AssignmentUI.CreatePanel(panel, "BuffRadarAssignmentPreview", 574, 405, panel:GetFrameLevel() + 5)
   preview.page, preview.members, preview.rows = 1, {}, {}
   local title = preview:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  X.UIStyle.Register(title,"section",{font="title"})
   title:SetPoint("TOPLEFT", 16, -14)
   title:SetPoint("TOPRIGHT", -45, -14)
   title:SetJustifyH("LEFT")
@@ -1919,6 +2084,7 @@ function AssignmentUI.BuildPreview(panel)
 
   for index = 1, 7 do
     local row = CreateFrame("Button", nil, preview)
+    X.UIStyle.Register(row,"button")
     row:SetSize(542, 39)
     row:SetPoint("TOPLEFT", 16, -65 - (index - 1) * 42)
     row:EnableMouse(true)
@@ -2049,6 +2215,7 @@ function AssignmentUI.BuildCoverage(panel)
   view.searchFilter = function(widget) return widget == view.refresh end
   view.rows = {}
   view.title = view:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  X.UIStyle.Register(view.title,"section",{font="title"})
   view.title:SetPoint("TOPLEFT", 16, -14)
   view.title:SetPoint("TOPRIGHT", -44, -14)
   view.title:SetJustifyH("LEFT")
@@ -2061,6 +2228,7 @@ function AssignmentUI.BuildCoverage(panel)
   view.refresh:SetPoint("TOPRIGHT", -16, -37)
   for index = 1, 7 do
     local row = CreateFrame("Button", nil, view)
+    X.UIStyle.Register(row,"button")
     row:SetSize(542, 39)
     row:SetPoint("TOPLEFT", 16, -69 - (index - 1) * 42)
     row.heading = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -2298,6 +2466,7 @@ function AssignmentUI.BuildPreparation(panel)
   view:SetScript("OnMouseWheel", wheel)
   for index = 1, 6 do
     local row = CreateFrame("Button", nil, view)
+    X.UIStyle.Register(row,"button")
     row:SetSize(542, 37)
     row:SetPoint("TOPLEFT", 16, -130 - (index - 1) * 38)
     row.heading = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -2444,6 +2613,7 @@ end
 function AssignmentUI.BuildSubgroup(panel)
   local view = AssignmentUI.CreatePanel(panel, "BuffRadarSubgroupResponsibilities", 574, 405, panel:GetFrameLevel() + 5)
   local title = view:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  X.UIStyle.Register(title,"section",{font="title"})
   title:SetPoint("TOPLEFT", 16, -14)
   title:SetText(L["Subgroup Responsibilities"])
   local function close()
@@ -2515,6 +2685,7 @@ function AssignmentUI.BuildSubgroup(panel)
   view:SetScript("OnMouseWheel", wheel)
   for index = 1, 5 do
     local row = CreateFrame("Button", nil, view)
+    X.UIStyle.Register(row,"button")
     row:SetSize(542, 41)
     row:SetPoint("TOPLEFT", 16, -142 - (index - 1) * 42)
     row.title = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -2721,6 +2892,7 @@ end
 function AssignmentUI.BuildCoordination(panel)
   local view = AssignmentUI.CreatePanel(panel, "BuffRadarCasterCoordination", 574, 405, panel:GetFrameLevel() + 5)
   local title = view:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  X.UIStyle.Register(title,"section",{font="title"})
   title:SetPoint("TOPLEFT", 16, -14)
   title:SetText(L["Caster Coordination"])
   AssignmentUI.CloseButton(view, function() view:Hide() end)
@@ -2762,6 +2934,7 @@ function AssignmentUI.BuildCoordination(panel)
   view.rows = {}
   for index = 1, 5 do
     local row = CreateFrame("Button", nil, view)
+    X.UIStyle.Register(row,"button")
     row:SetSize(542, 40)
     row:SetPoint("TOPLEFT", 16, -109 - (index - 1) * 42)
     row.title = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -2858,6 +3031,7 @@ function AssignmentUI.Build()
   panel.searchTab = "buffs"
   panel.searchOpen = function() X.OpenAssignments() end
   local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  X.UIStyle.Register(title,"section",{font="title"})
   title:SetPoint("TOPLEFT", 15, -14)
   title:SetPoint("TOPRIGHT", -241, -14)
   title:SetJustifyH("LEFT")
@@ -2887,6 +3061,7 @@ function AssignmentUI.Build()
   panel.cells = {}
   for column, slot in ipairs(X.ASSIGNMENT_SLOTS) do
     local heading = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    X.UIStyle.Register(heading,"section",{font="body"})
     heading:SetPoint("TOP", panel, "TOPLEFT", 166 + (column - 1) * 87, -110)
     heading:SetText(AssignmentUI.labels[slot])
   end
@@ -2987,12 +3162,14 @@ do
     panel.searchTab = "look"
     panel.searchOpen = function() X.OpenAutoThemePriority() end
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    X.UIStyle.Register(title,"section",{font="title"})
     title:SetPoint("TOPLEFT", 18, -14)
     title:SetText(L["Auto Theme Priority"])
     local help = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     help:SetPoint("TOPLEFT", 18, -42)
     help:SetText(L["Auto uses the first loaded addon in this list."])
     panel.statusRow = CreateFrame("Button", nil, panel)
+    X.UIStyle.Register(panel.statusRow,"button")
     panel.statusRow:SetPoint("TOPLEFT", 18, -62)
     panel.statusRow:SetPoint("TOPRIGHT", -18, -62)
     panel.statusRow:SetHeight(22)
@@ -3077,6 +3254,7 @@ do
     local panel = AssignmentUI.CreatePanel(cfg, "BuffRadarThemePreview", 540, 300, cfg:GetFrameLevel() + 9)
     panel.searchTab, panel.searchOpen = "look", function() X.OpenThemePreview() end
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    X.UIStyle.Register(title,"section",{font="title"})
     title:SetPoint("TOPLEFT", 18, -14)
     title:SetText(L["Theme Preview"])
     local help = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -3098,6 +3276,7 @@ do
     panel.next = MakeButton(panel, L["Next theme"], 122, function() move(1) end)
     panel.next:SetPoint("TOPRIGHT", -18, -85)
     panel.choice = CreateFrame("Button", nil, panel)
+    X.UIStyle.Register(panel.choice,"button")
     panel.choice:SetPoint("TOPLEFT", 150, -85)
     panel.choice:SetSize(240, 22)
     local choiceLabel = panel.choice:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -3107,6 +3286,7 @@ do
     K.Register(panel.choice, panel, L["Theme"], "choice", function() return panel.choice:GetText() end, move)
     panel.choice:SetScript("OnClick", function() move(1) end)
     panel.statusRow = CreateFrame("Button", nil, panel)
+    X.UIStyle.Register(panel.statusRow,"button")
     panel.statusRow:SetPoint("TOPLEFT", 18, -119)
     panel.statusRow:SetSize(504, 24)
     panel.status = panel.statusRow:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -3116,7 +3296,7 @@ do
     panel.sample = X.PanelWidget("Frame", nil, panel, BackdropTemplateMixin and "BackdropTemplate" or nil)
     panel.sample:SetSize(504, 76)
     panel.sample:SetPoint("TOPLEFT", 18, -151)
-    panel.sample:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12 })
+    X.UIStyle.Apply(panel.sample,"panel")
     local sample = panel.sample:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     sample:SetPoint("TOPLEFT", 14, -12)
     sample:SetText(addonName .. "\n" .. L["Missing buff"])
@@ -3187,6 +3367,7 @@ function Actions.OpenWhy()
     panel = AssignmentUI.CreatePanel(cfg, "BuffRadarWhyAction", 510, 200, cfg:GetFrameLevel() + 10)
     cfg.actionWhyPanel = panel
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    X.UIStyle.Register(title,"section",{font="title"})
     title:SetPoint("TOPLEFT", 18, -16)
     title:SetText(L["Why This Buff?"])
     local hint = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -3437,17 +3618,9 @@ end
 
 local function BuildConfig()
   db = X.GetDB()
-  -- Blizzard's standard window (title bar, BuffRadar icon in the portrait
-  -- corner, close button, inset content area) so it matches the retail UI.
-  -- A client without that template gets the original hand-drawn window.
-  local templateOK, built = pcall(CreateFrame, "Frame", "BuffRadarConfig", UIParent, "ButtonFrameTemplate")
-  local native = templateOK and built and built.SetTitle and built.Inset and built.CloseButton
-  if native then
-    cfg = built
-  else
-    if templateOK and built then built:Hide() end
-    cfg = X.PanelWidget("Frame", "BuffRadarConfig", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  end
+  -- Flat shell adds a sidebar without compressing existing page coordinates.
+  cfg = X.PanelWidget("Frame", "BuffRadarConfig", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  X.UIStyle.Register(cfg,"panel")
   cfg:SetSize(CONFIG_WIDTH, CONFIG_HEIGHT)
   cfg.navControls = {}
   cfg:SetPoint("CENTER")
@@ -3458,102 +3631,39 @@ local function BuildConfig()
   cfg:HookScript("OnMouseDown", function() K.Stop() end)
   if X.DailyAPI then cfg.configWorkflowHost=true;X.DailyAPI.RegisterHost(cfg) end
   cfg:RegisterForDrag("LeftButton")
-  cfg:SetScript("OnDragStart", function(self)
-    K.Stop()
-    self:StartMoving()
-  end)
-  if UISpecialFrames then table.insert(UISpecialFrames, "BuffRadarConfig") end -- Esc closes it
-
-  if native then
-    cfg.closeButton = cfg.CloseButton
-    cfg:SetTitle(L["BuffRadar Settings"])
-    if ButtonFrameTemplate_HideButtonBar then ButtonFrameTemplate_HideButtonBar(cfg) end
-    if cfg.SetPortraitToAsset then
-      cfg:SetPortraitToAsset("Interface\\AddOns\\BuffRadar\\Media\\icon.png")
-    elseif ButtonFrameTemplate_HidePortrait then
-      ButtonFrameTemplate_HidePortrait(cfg)
-    end
-  else
-    if cfg.SetBackdrop then
-      cfg:SetBackdrop({
-        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true, tileSize = 16, edgeSize = 14,
-        insets = { left = 4, right = 4, top = 4, bottom = 4 },
-      })
-      cfg:SetBackdropColor(0.05, 0.06, 0.1, 0.97)
-      cfg:SetBackdropBorderColor(0.35, 0.55, 0.8, 1)
-    end
-    local head = cfg:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    head:SetPoint("TOP", 0, -12)
-    head:SetText(L["|cff33ccffBuff|rRadar Settings"])
-    local close = X.PanelWidget("Button", nil, cfg, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", -2, -2)
-    close:SetScript("OnClick", function() cfg:Hide() end)
-    cfg.closeButton = close
-  end
+  cfg:SetScript("OnDragStart", function(self) K.Stop();self:StartMoving() end)
+  if UISpecialFrames then table.insert(UISpecialFrames, "BuffRadarConfig") end
+  local settingsHeader = cfg:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  settingsHeader:SetPoint("TOPLEFT",16,-12);settingsHeader:SetWidth(152);settingsHeader:SetHeight(44);settingsHeader:SetJustifyH("LEFT");settingsHeader:SetWordWrap(true);settingsHeader:SetText(L["BuffRadar Settings"])
+  X.UIStyle.Register(settingsHeader,"section",{font="title"})
+  cfg.closeButton = X.PanelWidget("Button", nil, cfg, "UIPanelCloseButton")
+  cfg.closeButton:SetPoint("TOPRIGHT", -2, -2)
+  cfg.closeButton:SetScript("OnClick", function() cfg:Hide() end)
   K.Register(cfg.closeButton, cfg, L["Close settings"], "button")
-
-  -- Tabs: Blizzard's bottom tabs on the standard window (named
-  -- BuffRadarConfigTab1..6, as PanelTemplates expects), otherwise the
-  -- original row of buttons along the top.
+  cfg.pageTitle=cfg:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+  cfg.pageTitle:SetPoint("TOPLEFT",CONTENT_LEFT,-18);cfg.pageTitle:SetWidth(360);cfg.pageTitle:SetJustifyH("LEFT")
+  X.UIStyle.Register(cfg.pageTitle,"section",{font="title"})
   cfg.panels, cfg.tabBtns = {}, {}
-  cfg.nativeTabs = native and PanelTemplates_SetNumTabs and PanelTemplates_SetTab and true or false
+  cfg.nativeTabs = false
   local tabDefs = {
-    { "look", L["Window"], 75 }, { "alerts", L["Alerts"], 75 }, { "buffs", L["Buffs"], 70 },
-    { "behavior", L["Behavior"], 98 }, { "data", L["Ignore & Stats"], 126 }, { "readiness", L["Readiness"], 106 },
+    { "look", L["Window"] }, { "alerts", L["Alerts"] }, { "buffs", L["Buffs"] },
+    { "behavior", L["Behavior"] }, { "data", L["Ignore & Stats"] }, { "readiness", L["Readiness"] },
   }
-  local tabList, prevTab, fallbackX = {}, nil, 14
-  if cfg.nativeTabs then
-    for i = 1, #tabDefs do
-      local ok, tab = pcall(CreateFrame, "Button", "BuffRadarConfigTab" .. i, cfg, "PanelTabButtonTemplate")
-      if not ok or not tab then
-        cfg.nativeTabs = false
-        for _, item in ipairs(tabList) do item:Hide() end
-        break
-      end
-      tabList[i] = tab
-    end
-  end
   for i, td in ipairs(tabDefs) do
-    local key, label = td[1], td[2]
-    local function onClick() SelectTab(key); RefreshConfig() end
-    local btn
-    if cfg.nativeTabs then
-      btn = tabList[i]
-      btn:SetID(i)
-      btn:SetText(label)
-      btn:SetScript("OnClick", onClick)
-      if PanelTemplates_TabResize then PanelTemplates_TabResize(btn, 0) end
-      if prevTab then
-        btn:SetPoint("TOPLEFT", prevTab, "TOPRIGHT", 3, 0)
-      else
-        btn:SetPoint("TOPLEFT", cfg, "BOTTOMLEFT", 11, 2)
-      end
-      prevTab = btn
-    else
-      btn = MakeButton(cfg, "", td[3], onClick)
-      btn:SetText(label)
-      btn:SetPoint("TOPLEFT", fallbackX, -40)
-      fallbackX = fallbackX + td[3] + 4
-    end
-    K.Register(btn, cfg, label, "tab").key = key
-    cfg.tabBtns[key] = btn
-    local panel = CreateFrame("Frame", nil, cfg)
-    panel.searchTab = key
-    if cfg.nativeTabs then  -- inside the template's inset area, below the title bar
-      panel:SetPoint("TOPLEFT", cfg.Inset, "TOPLEFT", 4, -4)
-    else
-      panel:SetPoint("TOPLEFT", 8, -70)
-    end
-    panel:SetPoint("BOTTOMRIGHT", cfg, "BOTTOMRIGHT", native and -10 or -8, 38)
-    panel:Hide()
-    cfg.panels[key] = panel
-  end
-  if cfg.nativeTabs then
-    cfg.Tabs = tabList  -- newer PanelTemplates look here; older ones use the names
-    PanelTemplates_SetNumTabs(cfg, #tabList)
-    cfg:SetClampRectInsets(0, 0, 0, -NATIVE_TAB_DEPTH)
+    local key,label=td[1],td[2]
+    local btn=X.PanelWidget("Button","BuffRadarConfigTab"..i,cfg,"UIPanelButtonTemplate")
+    btn:SetSize(152,46);btn:SetText(label);btn:SetPoint("TOPLEFT",12,-70-(i-1)*54)
+    btn:SetScript("OnClick",function() SelectTab(key);RefreshConfig() end)
+    local text=btn.GetFontString and btn:GetFontString()
+    if text then text:SetWidth(136);text:SetWordWrap(true);text:SetJustifyH("LEFT") end
+    X.UIStyle.Register(btn,"navigation",{selected=key=="look"})
+    K.Register(btn,cfg,label,"tab").key=key
+    cfg.tabBtns[key]=btn
+    local panel=CreateFrame("Frame",nil,cfg)
+    panel.searchTab=key
+    panel:SetPoint("TOPLEFT",CONTENT_LEFT,-70)
+    panel:SetPoint("BOTTOMRIGHT",cfg,"BOTTOMRIGHT",-8,38)
+    panel:Hide();cfg.panels[key]=panel
   end
   cfg.simpleModeBtn = MakeButton(cfg, "", 150, function()
     X.SetPreference("simpleMode", not (db and db.simpleMode))
@@ -3570,6 +3680,7 @@ local function BuildConfig()
     local fs = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     fs:SetPoint("TOPLEFT", x, y)
     fs:SetText(text)
+    X.UIStyle.Register(fs,"section",{font="body"})
     return fs
   end
 
@@ -3967,10 +4078,16 @@ local function BuildConfig()
   Tip(prioReset, L["Buff order"],
     L["Rows offer your buffs in the addon's normal order until you set your own: /br prio lists your buffs, /br prio <short name> <place> moves one. This button clears your order."])
   local prioHint = buffs:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  prioHint:SetPoint("LEFT", prioReset, "RIGHT", 8, 0)
+  prioHint:SetPoint("TOPLEFT", 14, -414)
   prioHint:SetText(L["Your own buff order: /br prio"])
   cfg.blessingButton = MakeButton(buffs, L["Blessings by class"], 190, OpenBlessingPanel)
   cfg.blessingButton:SetPoint("TOPRIGHT", -15, -346)
+  if CLASSIC_FEATURES then
+    cfg.rankButton=MakeButton(buffs,L["Spell Ranks…"],190,X.OpenRankCapSettings)
+    cfg.rankButton:SetPoint("TOPLEFT",174,-346)
+    X.CfgAlias(cfg.rankButton,{"rank","spell rank","cap","highest","cheaper","/br rank"})
+    Tip(cfg.rankButton,L["Spell Ranks"],L["Choose the highest rank BuffRadar may cast for each buff."])
+  end
   if CLASSIC_FEATURES then
     cfg.assignmentButton = MakeButton(buffs, L["Class & Role Assignments"], 275, function() X.OpenAssignments() end)
     cfg.assignmentButton:SetPoint("TOPLEFT", 14, -379)
@@ -4038,25 +4155,40 @@ local function BuildConfig()
     function(v) db.groupOnly = v; Refresh() end)
   cfg.groupCheck:SetPoint("TOPLEFT", 10, -30)
 
+  local function PauseChoice(widget,key)
+    local ok=not InCombatLockdown() and not X.PlayerSuspended()
+      and X.SetPreference(key,widget:GetChecked() and true or false,"ui")
+    if not ok then Print(L["Pause setting could not be changed."]) end
+    widget:Update()
+    if ok then RefreshConfig() end
+  end
   cfg.cityCheck = MakeCheck(beh, L["Pause scanning in major cities"],
-    function() return db.pauseInCities end,
-    function(v) db.pauseInCities = v; Refresh() end)
+    function() return db.pauseInCities end, function() end)
   cfg.cityCheck:SetPoint("TOPLEFT", 10, -56)
+  cfg.cityCheck:SetScript("OnClick",function(self) PauseChoice(self,"pauseInCities") end)
+  WrapCheckLabel(cfg.cityCheck)
+  cfg.townCheck = MakeCheck(beh,L["Pause in towns"],
+    function() return db.pauseInTowns end,function() end)
+  cfg.townCheck:SetPoint("TOPLEFT",10,-88)
+  cfg.townCheck:SetScript("OnClick",function(self) PauseChoice(self,"pauseInTowns") end)
+  WrapCheckLabel(cfg.townCheck)
+  X.CfgAlias(cfg.cityCheck,{"city","capital","/br cities"})
+  X.CfgAlias(cfg.townCheck,{"town","settlement","Razor Hill","Booty Bay","/br towns"})
 
   cfg.bgCheck = MakeCheck(beh, L["Pause in battlegrounds and arenas"],
     function() return db.pauseInBG end,
     function(v) db.pauseInBG = v; Refresh() end)
-  cfg.bgCheck:SetPoint("TOPLEFT", 10, -82)
+  cfg.bgCheck:SetPoint("TOPLEFT", 10, -120)
 
   cfg.taxiCheck = MakeCheck(beh, L["Pause on flight paths"],
     function() return db.pauseTaxi end,
     function(v) db.pauseTaxi = v; Refresh() end)
-  cfg.taxiCheck:SetPoint("TOPLEFT", 10, -108)
+  cfg.taxiCheck:SetPoint("TOPLEFT", 10, -152)
 
   cfg.consCheck = MakeCheck(beh, L["Track flasks, food and runes (coverage line)"],
     function() return db.consumables end,
     function(v) db.consumables = v; Refresh() end)
-  cfg.consCheck:SetPoint("TOPLEFT", 10, -134)
+  cfg.consCheck:SetPoint("TOPLEFT", 10, -184)
   WrapCheckLabel(cfg.consCheck)
 
   section(beh, L["Casting & order"], 302, -6)
@@ -4167,48 +4299,48 @@ local function BuildConfig()
   cfg.throttleCheck = MakeCheck(beh, L["Adaptive scan throttle"],
     function() return db.scanThrottle end,
     function(v) X.SetPreference("scanThrottle", v); RefreshConfig() end)
-  cfg.throttleCheck:SetPoint("TOPLEFT", 10, -215)
+  cfg.throttleCheck:SetPoint("TOPLEFT", 10, -230)
   cfg.fastAuraCheck = MakeCheck(beh, L["Skip rescans for aura changes that touch no watched buff"],
     function() return db.fastAura end,
     function(v) db.fastAura = v end)
-  cfg.fastAuraCheck:SetPoint("TOPLEFT", 10, -240)
+  cfg.fastAuraCheck:SetPoint("TOPLEFT", 10, -256)
   WrapCheckLabel(cfg.fastAuraCheck)
   cfg.pullFlashCheck = MakeCheck(beh, L["Flash when a pull timer starts"],
     function() return db.pullFlash end,
     function(v) X.SetPreference("pullFlash", v) end)
-  cfg.pullFlashCheck:SetPoint("TOPLEFT", 10, -270)
+  cfg.pullFlashCheck:SetPoint("TOPLEFT", 10, -286)
 
-  section(beh, L["More watches"], 10, -298)
+  section(beh, L["More watches"], 10, -316)
 
   cfg.petsCheck = MakeCheck(beh, L["Watch group pets"],
     function() return db.pets end,
     function(v) db.pets = v; Refresh() end)
-  cfg.petsCheck:SetPoint("TOPLEFT", 10, -322)
+  cfg.petsCheck:SetPoint("TOPLEFT", 10, -340)
 
   cfg.auraCheck = MakeCheck(beh, L["Watch my aura or aspect"],
     function() return db.auraWatch end,
     function(v) db.auraWatch = v; pcall(BuildBuffList); Refresh() end)
-  cfg.auraCheck:SetPoint("TOPLEFT", 10, -348)
+  cfg.auraCheck:SetPoint("TOPLEFT", 10, -366)
 
   cfg.worldCheck = MakeCheck(beh, L["Watch my world buffs"],
     function() return db.worldWatch end,
     function(v) db.worldWatch = v; Refresh() end)
-  cfg.worldCheck:SetPoint("TOPLEFT", 10, -374)
+  cfg.worldCheck:SetPoint("TOPLEFT", 10, -392)
 
   cfg.drinkCheck = MakeCheck(beh, L["Mark healers who are drinking"],
     function() return db.drinkWatch end,
     function(v) db.drinkWatch = v; Refresh() end)
-  cfg.drinkCheck:SetPoint("TOPLEFT", 10, -400)
+  cfg.drinkCheck:SetPoint("TOPLEFT", 10, -418)
 
   cfg.deathCheck = MakeCheck(beh, L["Print a recap when I die"],
     function() return db.deathRecap end,
     function(v) db.deathRecap = v end)
-  cfg.deathCheck:SetPoint("TOPLEFT", 10, -426)
+  cfg.deathCheck:SetPoint("TOPLEFT", 10, -444)
 
   cfg.wipeCheck = MakeCheck(beh, L["Print a report after a wipe"],
     function() return db.wipeReport end,
     function(v) db.wipeReport = v end)
-  cfg.wipeCheck:SetPoint("TOPLEFT", 10, -452)
+  cfg.wipeCheck:SetPoint("TOPLEFT", 10, -470)
 
   if not CLASSIC_FEATURES then
     -- Aura, world-buff and drinking watches are Forever-only concepts.
@@ -4217,11 +4349,6 @@ local function BuildConfig()
     cfg.drinkCheck:Hide()
   end
 
-  local behHint = beh:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  behHint:SetPoint("TOPLEFT", cfg.consCheck, "BOTTOMLEFT", 4, -8)
-  behHint:SetWidth(270)
-  behHint:SetJustifyH("LEFT")
-  behHint:SetText(L["Right-click any name in the BuffRadar window to ignore that player; manage the list on the Ignore & Stats tab."])
 
   ------------------------------------------------------------------
   -- Tab: Ignore & Stats
@@ -4405,7 +4532,17 @@ local function BuildConfig()
   Tip(setKey, L["Set keybind"], L["Open the BuffRadar section of the game's key bindings."])
   Tip(makeMacro, L["Create macro"], L["Puts a BuffRadar macro on your cursor. Drop it on an action bar; pressing it casts the next buff."])
   -- Behavior
-  Tip(cfg.groupCheck, L["Only show in a party or raid"], L["Hide the window while you're solo. The Cast next buff key still works."])
+  Tip(cfg.groupCheck, L["Only show in a party or raid"], L["Hide the window while you're solo. The Cast next buff key still works."] .. "\n" .. L["Right-click any name in the BuffRadar window to ignore that player; manage the list on the Ignore & Stats tab."])
+  Tip(cfg.townCheck,L["Pause in towns"],function()
+    local help=L["Pauses only in supported settlements, including Razor Hill and Booty Bay. Unknown locations and arbitrary inns are not treated as towns."]
+    local location=X.LocationContext and X.LocationContext()
+    if location then
+      local kinds={city=L["Major City"],town=L["Town"],other=L["Outside Supported Settlements"],unknown=L["Unknown"],instance=L["Instance"]}
+      local name=location.subzone and location.subzone~="" and location.subzone or location.zone or L["Unknown"]
+      help=help.."\n"..string.format(L["Current Location: %s — %s"],name,kinds[location.kind] or L["Unknown"])
+    end
+    return help
+  end)
   Tip(cfg.cityCheck, L["Pause in major cities"], L["No scanning in capital cities, where crowds would fill the list. /br debug shows whether your zone counts as a city."])
   Tip(cfg.bgCheck, L["Pause in battlegrounds and arenas"], L["No scanning in PvP instances."])
   Tip(cfg.taxiCheck, L["Pause on flight paths"], L["While you're on a flight path you can't cast anyway, so the list pauses (like the city pause) instead of showing buffs you can't hand out. Same as /br taxi."])
@@ -4439,20 +4576,12 @@ local function BuildConfig()
   dpanel.searchOpen = function() cfg.displayBtn:Click() end
   dpanel:SetSize(470, 484)
   dpanel:SetPoint("CENTER", cfg, "CENTER", 0, 0)
-  if dpanel.SetBackdrop then
-    dpanel:SetBackdrop({
-      bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-      edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-      tile = true, tileSize = 32, edgeSize = 24,
-      insets = { left = 8, right = 8, top = 8, bottom = 8 },
-    })
-    local bc = X.ThemeBorder()
-    dpanel:SetBackdropBorderColor(bc[1], bc[2], bc[3])
-  end
+  X.UIStyle.Register(dpanel,"panel")
   dpanel:EnableMouse(true)
   dpanel:Hide()
   cfg.displayPanel = dpanel
   local dtitle = dpanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  X.UIStyle.Register(dtitle,"section",{font="body"})
   dtitle:SetPoint("TOPLEFT", 18, -14)
   dtitle:SetText(L["Display options"])
   local dclose = MakeButton(dpanel, L["Close"], 70, function() dpanel:Hide(); SelectTab(cfg.curTab or "look") end)
@@ -4566,7 +4695,7 @@ local function BuildConfig()
   -- Keep search in a separate footer below the tab content.
   local footer = CreateFrame("Frame", nil, cfg)
   footer:SetSize(360, 20)
-  footer:SetPoint("BOTTOMLEFT", cfg, "BOTTOMLEFT", 16, 10)
+  footer:SetPoint("BOTTOMLEFT", cfg, "BOTTOMLEFT", CONTENT_LEFT + 8, 10)
   cfg.searchFooter = footer
   local searchBox = X.PanelWidget("EditBox", nil, footer, "InputBoxTemplate")
   searchBox:SetSize(180, 20)
@@ -4610,12 +4739,7 @@ local function BuildConfig()
   results:SetPoint("BOTTOMLEFT", cfg, "BOTTOMLEFT", 14, 38)
   results:SetSize(572, 342)
   results:SetFrameLevel(cfg:GetFrameLevel() + 25)
-  if results.SetBackdrop then
-    results:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8",
-      edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    results:SetBackdropColor(0.04, 0.05, 0.08, 1)
-    results:SetBackdropBorderColor(0.35, 0.55, 0.8, 1)
-  end
+  X.UIStyle.Register(results,"panel")
   cfg.searchResultsPanel, cfg.searchRows = results, {}
   cfg.searchModes = {}
   for index, mode in ipairs({ { "all", L["All"] }, { "settings", L["Settings"] }, { "actions", L["Actions"] } }) do
@@ -4685,6 +4809,7 @@ local function BuildConfig()
     if cfg.themePreviewPanel then cfg.themePreviewPanel:Hide() end
     if cfg.themePriorityPanel then cfg.themePriorityPanel:Hide() end
     if cfg.assignmentPanel then cfg.assignmentPanel:Hide() end
+    if cfg.rankPanel then cfg.rankPanel:Hide() end
     if cfg.actionWhyPanel then cfg.actionWhyPanel:Hide() end
   end)
   cfg:RegisterEvent("DISPLAY_SIZE_CHANGED")
@@ -4697,6 +4822,7 @@ local function BuildConfig()
       if cfg.themePreviewPanel then cfg.themePreviewPanel:Hide() end
       if cfg.themePriorityPanel then cfg.themePriorityPanel:Hide() end
       if cfg.assignmentPanel then cfg.assignmentPanel:Hide() end
+      if cfg.rankPanel then cfg.rankPanel:Hide() end
       if cfg.actionWhyPanel then cfg.actionWhyPanel:Hide() end
     elseif cfg:IsShown() then ApplyConfigScale() end
   end)
@@ -4764,6 +4890,7 @@ RefreshConfig = function()
   cfg.keyText2:SetText(L["Show / hide window"] .. ": " .. KeybindText("BUFFRADAR_TOGGLE") .. "    " .. L["Mute / unmute sound"] .. ": " .. KeybindText("BUFFRADAR_MUTE"))
   cfg.groupCheck:Update()
   cfg.cityCheck:Update()
+  if cfg.townCheck then cfg.townCheck:Update() end
   cfg.bgCheck:Update()
   if cfg.taxiCheck then cfg.taxiCheck:Update() end
   cfg.groupCastCheck:Update()
@@ -4900,7 +5027,9 @@ RefreshConfig = function()
   cfg.noBuffs:SetShown(#items == 0)
   cfg.selfCheck:Update()
   AssignmentUI.Update()
+  if X.RefreshRankCapSettings then X.RefreshRankCapSettings() end
   if cfg.searchFooter:IsShown() then UpdateSearch() end
+  X.UIStyle.Refresh()
   if K.active and not K.edit and not K.InScope(K.current) then K.Move(1) end
 end
 

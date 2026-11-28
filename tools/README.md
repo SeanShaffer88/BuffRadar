@@ -58,6 +58,36 @@ timers, and addon closures are recreated. The checks cover graceful logout and
 abrupt restart, macro newline handling, changed recipients, bindings, empty
 queues, and Auto theme resolution against the new client's loaded addons.
 
+## Offline Raid Stress
+
+The quick raid replay runs in both gates. To run it separately with the existing
+Python environment that has Lupa installed:
+
+```powershell
+& 'C:\path\to\brlua\Scripts\python.exe' -I tools/raid_stress51.py --profile quick --scheduler all --json work/raid-stress/quick.json
+& 'C:\path\to\brlua\Scripts\python.exe' -I tools/raid_stress51.py --profile long --hours 8 --seed 1128 --scheduler all --json work/raid-stress/long.json
+& 'C:\path\to\brlua\Scripts\python.exe' -I tools/raid_stress51.py --profile quick --self-test --json work/raid-stress/controls.json
+```
+
+Eight hours means simulated time for **each** selected scheduler, not eight
+hours of sleeping. Profiles cover cancellable timers with tickers, After with a
+ticker, and After alone. Seeded roster/nameplate churn, absolute aura deadlines,
+combat/death recovery and real addon cast-intent paths run against the Forever
+TOC under Lua 5.1. JSON records the effective workload, source-text hashes,
+coverage, work counts, timer peaks, memory samples and bounded failure trace.
+
+Exit 0 means every selected baseline and requested negative control passed its
+contract. A negative control passes only when its deliberate fault is caught in
+the expected category. Failures return nonzero and retain a JSON report. Same-seed
+deterministic projections can be compared; wall time and heap readings are
+excluded from that comparison. The gate wrappers use separate JSON paths.
+
+Memory results measure retained **whole fake-client Lua heap**, including fixture
+overhead, after garbage collection at equivalent settled checkpoints. They are
+not allocation rate, process RSS, addon-only memory, or proof of live-game leak
+freedom. The harness does not execute secure snippets or native macro targeting,
+and cannot certify game taint, hardware, rendering or live raid CPU performance.
+
 ## First time (or if the tools went missing)
 
 ```powershell
@@ -81,11 +111,13 @@ then — just run `-Setup` again.
 | **Lua 5.1 limits** (`lualimits.py`) | Estimates headroom against Lua 5.1's limits of 200 active locals and 60 upvalues per function. The checker warns from 195 locals or 55 upvalues. The estimates are advisory. |
 | **Trial run** (`smoke51.py` + `wowstub.lua`) | Loads each edition in its TOC order. Checks startup and save migrations, cast attributes and event bookkeeping, window layout and controls, profile round trips, slash commands, and scan performance. `audit51.lua` contains isolated hardening regressions. Runs seven setups: both declared TOCs, plus variations for Extras on Retail, timers, UI templates, and German. |
 | **Deadline and input regressions** (`audit-deadlines51.lua`, `audit-ui51.lua`, loaded by the trial run) | Advances the clock without aura or cooldown events, checks replacement and suspension of deadline callbacks, and exercises roster focus, post-combat keyboard restoration and selected-recipient feedback. |
+| **Rank settings** (`rank_caps51.lua`, `rank_settings51.lua`, loaded by the trial run) | Checks cached rank evidence, effective ordinary/blessing caps, actual cast preparation, settings/search/slash access, page recycling, undo/profile/reset behavior and read-only or suspended states. |
 | **Translations** (`localecheck.py`) | Each `Locales\*.lua` against BuffRadar's English text: keys BuffRadar doesn't use (typos, outdated text) and `%d` / `%s` / color codes that differ — both fail the check. Missing German keys fail; untranslated keys in partial locales are reported. |
 | **Lua pattern arguments** (`patterncheck.py`) | Every `find` / `match` / `gmatch` / `gsub` pattern must be a string literal, or the call must be a plain find (`:find(x, 1, true)`), so player names, chat and imports can never be read as patterns. One line at a time; a non-literal pattern fails the check. |
 | **Packaging regressions** (`test_package.py`) | Rebuilds from independent source trees and checks repeat bytes, version/tag rejection, link and path refusal, source drift, archive metadata, checksums and exact bindings. |
 | **Forever package** | If a ZIP for the current version exists in `dist\`, checks its bytes against the current source, TOC metadata, declared Lua load order, and XML bindings in a Forever mock, including `/br selftest` version readback. CI builds and checks the archive on every PR. |
 | **Two-client coordination** (`coordination51.py`) | Loads two independent Forever mock clients. Relays their real plan, cast, and session-proof packets. Checks plan acceptance, bidirectional cast sync, and replay rejection across roster and leadership changes. |
+| **Town and city pauses** (`town_pause51.lua`, `town_settings51.lua`, through `smoke51.py`) | Independent location policies, exact/localized area names, unknown and instance guards, travel/combat/death resume, preference migration/undo and keyboard/controller settings. Native location boundaries are separate field evidence. |
 | **Offline relog** (`relog51.py`) | Restarts into a separate Lua runtime using copied durable game data. Checks settings, managed macros, bindings, rebuilt queue targets, and Auto themes without carrying transient addon state across clients. |
 | **Theme preview** (`theme_preview51.py`) | Checks transient rendering, Apply and Cancel, Auto candidate resolution, conflicting edits, combat invalidation, and the keyboard-accessible preview panel. |
 | **Actions search** (`actions51.py`) | Checks action categories, settings filters, paged results, read-only availability, activation guards, command equivalents, argument forms, keyboard navigation, narration and the optional Actions binding. |

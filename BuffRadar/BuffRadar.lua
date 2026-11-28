@@ -211,31 +211,96 @@ local CITY_NAMES = {
   ["Dornogal"]=true,
 }
 
--- returns isCity, mapID, zoneName (the last two for /br debug)
-local function InMajorCity()
-  local mapID, zone
-  if C_Map and C_Map.GetBestMapForUnit then
-    local ok, id = pcall(C_Map.GetBestMapForUnit, "player")
-    if ok and type(id) == "number" then mapID = id end
+-- Fixed AreaTable facts reviewed against AzerothCore's 3.3.5a reference:
+-- https://github.com/azerothcore/wiki/blob/master/docs/cn/areatable.md
+-- These are area-name lookup IDs, never UiMap IDs or proof of Forever boundaries.
+-- Razor Hill Barracks is explicit; separate Booty Bay inn interiors remain unverified.
+local InMajorCity
+do
+  local settlements = {
+    {35,"Booty Bay"}, {362,"Razor Hill"}, {2337,"Razor Hill Barracks"},
+    {87,"Goldshire"}, {42,"Darkshire"}, {69,"Lakeshire"}, {108,"Sentinel Hill"},
+    {131,"Kharanos"}, {144,"Thelsamar"}, {150,"Menethil Harbor"}, {159,"Brill"},
+    {186,"Dolanaar"}, {271,"Southshore"}, {272,"Tarren Mill"}, {367,"Sen'jin Village"},
+    {378,"Camp Taurajo"}, {380,"The Crossroads"}, {392,"Ratchet"}, {415,"Astranaar"},
+    {442,"Auberdine"}, {976,"Gadgetzan"}, {2255,"Everlook"},
+  }
+  local capitals = { {1519,"Stormwind City"}, {1637,"Orgrimmar"}, {1638,"Thunder Bluff"},
+    {1537,"Ironforge"}, {1657,"Darnassus"}, {1497,"Undercity"} }
+  local aliases, aliasLookup, aliasLocale
+  local function Text(api, ...)
+    if type(api) ~= "function" then return nil end
+    local ok, value = pcall(api, ...)
+    if ok and X.Readable(value) and type(value) == "string" and #value <= 128 then return value end
   end
-  if GetRealZoneText then
-    local ok, z = pcall(GetRealZoneText)
-    if ok and type(z) == "string" then zone = z end
+  local function ID(value)
+    if X.Readable(value) and type(value) == "number" and value > 0
+        and value < 10000000 and value == math_floor(value) then return value end
   end
-  if zone and CITY_NAMES[zone] then return true, mapID, zone end
-  -- walk up a couple of parent maps (city sub-areas report their own map ID)
-  local id, hops = mapID, 0
-  while id and hops < 3 do
-    if CITY_MAP_IDS[id] then return true, mapID, zone end
-    local info
-    if C_Map and C_Map.GetMapInfo then
-      local ok, i = pcall(C_Map.GetMapInfo, id)
-      if ok then info = i end
+  local function Field(container, key)
+    if not X.Readable(container) or type(container) ~= "table" then return nil end
+    local ok, value = pcall(function() return container[key] end)
+    if ok and X.Readable(value) then return value end
+  end
+  local function Names()
+    local lookup = Field(_G.C_Map, "GetAreaInfo")
+    if type(lookup) ~= "function" then lookup = _G.GetAreaInfo end
+    local locale = Text(_G.GetLocale)
+    if aliases and lookup == aliasLookup and locale == aliasLocale then return aliases end
+    aliases, aliasLookup, aliasLocale = { towns = {}, cities = {} }, lookup, locale
+    for _, pair in ipairs({{settlements,aliases.towns},{capitals,aliases.cities}}) do
+      for _, entry in ipairs(pair[1]) do
+        local name = Text(lookup, entry[1])
+        if name and name ~= "" then pair[2][name] = true end
+      end
     end
-    id = info and info.parentMapID
-    hops = hops + 1
+    return aliases
   end
-  return false, mapID, zone
+  function X.InvalidateLocationNames() aliases = nil end
+  function X.LocationContext()
+    local zone, subzone, minimap = Text(_G.GetRealZoneText), Text(_G.GetSubZoneText), Text(_G.GetMinimapZoneText)
+    local result = { kind = "unknown", evidence = "unreadable", zone = zone, subzone = subzone }
+    local map = _G.C_Map
+    local best = Field(map, "GetBestMapForUnit")
+    if type(best) == "function" then
+      local ok, value = pcall(best, "player")
+      if ok then result.mapID = ID(value) end
+    end
+    local ok, inside = pcall(function() return _G.IsInInstance() end)
+    if not ok or not X.Readable(inside) or type(inside) ~= "boolean" then return result end
+    if inside then result.kind, result.evidence = "instance", "instance"; return result end
+    local names = Names()
+    if zone and (CITY_NAMES[zone] or names.cities[zone]) then
+      result.kind, result.evidence = "city", "city_name"; return result
+    end
+    -- Preserve the existing supported UiMap city sets, with guarded bounded parents.
+    local id, seen = result.mapID, {}
+    for _ = 1, 3 do
+      if not id or seen[id] then break end
+      seen[id] = true
+      if CITY_MAP_IDS[id] then result.kind, result.evidence = "city", "city_map"; return result end
+      local read, parent = pcall(function()
+        local lookup = Field(map, "GetMapInfo")
+        local info = type(lookup) == "function" and lookup(id)
+        return Field(info, "parentMapID")
+      end)
+      id = read and ID(parent) or nil
+    end
+    for _, current in ipairs({subzone or false, minimap or false, zone or false}) do
+      if current and names.towns[current] then
+        result.kind, result.evidence = "town", "town_area_name"; return result
+      end
+      for _, entry in ipairs(settlements) do
+        if current == entry[2] then result.kind, result.evidence = "town", "town_name"; return result end
+      end
+    end
+    if zone and zone ~= "" and (subzone ~= nil or minimap ~= nil) then result.kind, result.evidence = "other", "outdoor" end
+    return result
+  end
+  InMajorCity = function()
+    local location = X.LocationContext()
+    return location.kind == "city", location.mapID, location.zone
+  end
 end
 
 -- The Forever engine can hand addons "secret" values that throw when compared or used
@@ -1069,6 +1134,43 @@ function X.BlessingKnowledge()
     if completeRanks then result.maxRank[key] = rank end
   end
   return result
+end
+
+-- Fresh settings evidence from the existing spellbook cache; opening settings
+-- never discovers spells, warms rank-level caches or changes saved caps.
+function X.RankCapSettingsModel()
+  local model = { available = false, buffs = {} }
+  if not CLASSIC_FEATURES then model.reason = "unsupported"; return model end
+  if not db or not bookCacheReady then model.reason = "not_ready"; return model end
+  model.available = true
+  local function Add(key, name)
+    if #model.buffs >= 64 then return end
+    local list, learned, seen = ranks[name] or {}, {}, {}
+    local complete, highest = #list > 0 and #list <= 600, nil
+    for i = 1, math_min(#list, 600) do
+      local observed = list[i].observedRank
+      if type(observed) ~= "number" or observed < 1 or observed > 20 or observed ~= math_floor(observed) then
+        complete = false
+      elseif not seen[observed] then
+        seen[observed] = true
+        learned[#learned + 1] = observed
+        highest = math_max(highest or 0, observed)
+      end
+    end
+    table_sort(learned)
+    local cap = db.rankCap and db.rankCap[key]
+    if type(cap) ~= "number" or cap < 1 or cap > 20 or cap ~= math_floor(cap) then cap = nil end
+    model.buffs[#model.buffs + 1] = { key = key, name = name, savedCap = cap,
+      learnedRanks = learned, highestKnown = complete and highest or nil, rankEvidenceComplete = complete }
+  end
+  for _, buff in ipairs(myBuffs) do
+    if not buff.custom and not buff.aura then Add(buff.key, buff.name) end
+  end
+  for _, key in ipairs(X.BLESSING_KEYS) do
+    local blessing = blessKnown[key]
+    if blessing then Add("BLESS_" .. key, blessing.name) end
+  end
+  return model
 end
 
 local function BlessingKey(blessing)
@@ -3025,6 +3127,8 @@ function X.RankCapFor(name)
   for _, b in ipairs(myBuffs) do
     if b.name == name then return caps[b.key] end
   end
+  local key = blessKeys[name] -- normal blessings only; greater ranks have a different scale
+  if key then return caps[key] end
 end
 
 -- Index of the highest rank at or below the cap (all ranks when uncapped).
@@ -4104,6 +4208,10 @@ X.PickRank, X.CastText = PickRank, CastText
 -- /br rank [KEY 1-20|max]: cap one buff at a cheaper rank (Forever).
 X.ext.rank = function(rest)
   if not CLASSIC_FEATURES then Print(L["Rank caps are only available in the Forever edition."]); return true end
+  if rest:lower() == "settings" then
+    if X.OpenRankCapSettings then X.OpenRankCapSettings() end
+    return true
+  end
   local usage = L["Usage: /br rank <BUFF_KEY> <1-20|max>   (/br buffs lists keys)"]
   if rest == "" then
     local keys = {}
@@ -4118,16 +4226,27 @@ X.ext.rank = function(rest)
   key = key:upper()
   local def
   for _, d in ipairs(X.BUFF_DEFS or {}) do if d.key == key then def = d; break end end
+  if not def then
+    local blessing = key:match("^BLESS_(%u+)$")
+    def = blessing and blessKnown[blessing]
+  end
   if not def then Print(L["Unknown buff key. Use /br buffs to see keys."]); return true end
   local label = def.name or key
   for _, b in ipairs(myBuffs) do if b.key == key then label = b.name; break end end
+  if not X.CombatSafe() or X.combatLatch then
+    Print(L["The rank limit could not be changed."]); return true
+  end
   value = value:lower()
   local rank = value:match("^%d%d?$") and tonumber(value)
   if value == "max" then
-    X.SetPreference("rankCap." .. key, nil)
+    if not X.SetPreference("rankCap." .. key, nil) then
+      Print(L["The rank limit could not be changed."]); return true
+    end
     Print(string_format(L["%s casts its highest known rank again."], label))
   elseif rank and rank >= 1 and rank <= 20 then
-    X.SetPreference("rankCap." .. key, rank)
+    if not X.SetPreference("rankCap." .. key, rank) then
+      Print(L["The rank limit could not be changed."]); return true
+    end
     Print(string_format(L["%s is capped at Rank %d."], label, rank))
   else
     Print(usage)
@@ -4598,7 +4717,9 @@ local function FocusLine()
 end
 
 local function PauseReason()
-  if db.pauseInCities and InMajorCity() then return L["Paused in a major city."], true, "city" end
+  local location = X.LocationContext()
+  if db.pauseInCities and location.kind == "city" then return L["Paused in a major city."], true, "city" end
+  if db.pauseInTowns and location.kind == "town" then return L["Paused in a town."], true, "town" end
   if db.pauseInBG then
     local instance = InInstanceNow()
     if instance == "pvp" or instance == "arena" then return L["Paused in a battleground."], true, "battleground" end
@@ -4611,6 +4732,17 @@ local function PauseReason()
   return nil, nil, "none"
 end
 
+X.ext.towns = function(rest)
+  local mode = rest:lower()
+  if mode ~= "" and mode ~= "on" and mode ~= "off" then Print(L["Usage: /br towns [on|off]"]); return true end
+  if not X.CombatSafe() or X.combatLatch then Print(L["Pause setting could not be changed."]); return true end
+  local value = mode == "on" or (mode == "" and not db.pauseInTowns)
+  if not X.SetPreference("pauseInTowns", value, "slash") then Print(L["Pause setting could not be changed."]); return true end
+  Print(string_format(L["Pause in towns %s"], X.OnOff(db.pauseInTowns)))
+  if X.RefreshConfig then X.RefreshConfig() end
+  return true
+end
+
 -- Live context, kept separate from cached discovery results and recipient needs.
 function X.DiagnosticContext()
   local function flag(api, ...)
@@ -4618,7 +4750,9 @@ function X.DiagnosticContext()
     local ok, value = pcall(api, ...)
     if ok and Readable(value) and type(value) == "boolean" then return value end
   end
-  local context = { instance = "unknown", policy = "unknown", blocker = "unknown" }
+  local location = X.LocationContext()
+  local context = { instance = "unknown", policy = "unknown", blocker = "unknown",
+    locationKind = location.kind, locationEvidence = location.evidence }
   local ok, inside, kind = pcall(function() return IsInInstance() end)
   if ok and Readable(inside) and type(inside) == "boolean" then
     if not inside then context.instance = "none"
@@ -4632,6 +4766,7 @@ function X.DiagnosticContext()
   local paused, _, _, policy = pcall(PauseReason)
   if paused then context.policy = policy end
   if context.policy == "none" then
+    if (db.pauseInCities or db.pauseInTowns) and location.kind == "unknown" then context.policy = "unknown" end
     if db.pauseInBG and context.instance == "unknown" then context.policy = "unknown" end
     if db.pauseTaxi and flag(_G.UnitOnTaxi, "player") == nil then context.policy = "unknown" end
   end
@@ -4773,6 +4908,7 @@ local function Refresh()
 
   -- The native keys and bar macro follow the scan even when the list is hidden,
   -- and a player picked with Select next/previous while they are still listed.
+  if n == 0 then X.selectedGuid = nil end
   X.SetNextCast(n > 0 and (X.SelectedEntry(entries, n) or entries[1]) or nil)
   X.SyncCastMacro()
   if db.hidden or groupHidden then
@@ -5359,6 +5495,7 @@ driver:SetScript("OnEvent", function(self, event, arg1, ...)
     return
   end
   if event == "PLAYER_ENTERING_WORLD" then
+    X.InvalidateLocationNames()
     X.macroParked = nil
     ClearCastQueue()
     X.OnCoordinationRoster()
@@ -5478,6 +5615,7 @@ driver:SetScript("OnEvent", function(self, event, arg1, ...)
     end
     if (event == "ZONE_CHANGED_NEW_AREA" or event == "ZONE_CHANGED"
         or event == "ZONE_CHANGED_INDOORS") and db then
+      X.InvalidateLocationNames()
       if X.AutoProfileCheck then X.AutoProfileCheck() end
       if event == "ZONE_CHANGED_NEW_AREA" then
         X.Intel.ResetContext()

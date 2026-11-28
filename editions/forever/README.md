@@ -9,6 +9,19 @@ buffs — with their portrait, class-colored name and icons of what they still n
 Click a name to buff them. Press one key (or one macro) to buff the next person.
 Your character comes first by default.
 
+## New In 1.23.0
+
+The buff window and settings have a cleaner flat look, with six settings pages
+in the left navigation. A line at the bottom shows the actual next recipient
+and spell. Your existing themes, custom colors and Auto choices are kept.
+
+Open **Buffs → Spell Ranks** to choose the highest rank to cast. Use a lower
+rank when you want to save mana, or **Highest Known** to follow newly learned
+ranks. **Behavior** now has separate town and major-city pauses. Town pause is
+off by default; your existing city choice is unchanged.
+
+Checked offline. In-game verification for 1.23.0 has not been recorded.
+
 ## Current Forever Workflow
 
 Rebuff and forecast deadlines keep the queue current while your group is
@@ -425,12 +438,14 @@ and [roadmap](https://github.com/SeanShaffer88/BuffRadar/blob/main/docs/ROADMAP.
   presets (`/br preset`), and named profiles that load themselves by
   context — raid, dungeon, battleground, grouped world, solo
   (`/br autoprofile`).
-- **Stays out of the way:** pauses in major cities (and, optionally, in
-  battlegrounds), can show only while you're in a party or raid, and has a
+- **Stays out of the way:** pauses independently in major cities, supported towns
+  (opt-in), and battlegrounds, can show only while you're in a party or raid, and has a
   show/hide keybind, a minimap button and an addon-compartment entry.
 - **Cast counter** for this session and all-time, plus per-spell cast statistics.
 - **Customizable look:** background color, opacity, title, border, width and scale —
-  in the six-tab settings window (Window / Alerts / Buffs / Behavior / Ignore & Stats / Readiness).
+  in the Flat settings window, with six pages in the left navigation
+  (Window / Alerts / Buffs / Behavior / Ignore & Stats / Readiness). Manual themes,
+  custom colors and Auto palettes remain available independently of the Flat look.
   Drag either bottom corner to scale the whole window (or set the width with `/br width`); pick a scale
   (50%–200%) for the list window and for the settings window from their dropdowns.
 
@@ -523,7 +538,8 @@ outside a capital, or turn off the default city pause with `/br cities`.
 | `/br key` · `/br gamepad` | Open the BuffRadar key bindings for a keyboard or controller |
 | `/br select next` · `prev` · `clear` | Choose which listed player Cast next buff will buff |
 | `/br rumble on` · `off` | Turn the controller rumble alert on or off (off by default) |
-| `/br rank KEY 1-20` · `max` | Cast a buff at a lower rank to save mana (keys come from `/br buffs`) |
+| `/br rank settings` | Open Spell Ranks settings |
+| `/br rank KEY 1-20` · `max` | Limit a single-target buff's rank, or return to Highest Known |
 | `/br macro` | Create the BuffRadar macro |
 | `/br buffs` | List the buffs you can cast and whether each is on |
 | `/br toggle KEY` | Turn one buff on or off (keys come from `/br buffs`) |
@@ -531,6 +547,7 @@ outside a capital, or turn off the default city pause with `/br cities`.
 | `/br sound` | Turn the water droplet alert on or off |
 | `/br group` | Only show the window in a party or raid (off by default) |
 | `/br cities` | Pause scanning in major cities (on by default) |
+| `/br towns` | Pause scanning in supported towns (off by default), independently of cities |
 | `/br count` · `/br resetcount` | Show or reset the cast counter |
 | `/br rebuff <seconds>` · `/br rebuff KEY <seconds>` | Re-offer a buff when less than this much time is left (default 30; per-buff override by key; also on Settings > Buffs) |
 | `/br groupcast [on\|off\|<n>]` | Offer group buff versions when n+ group members need the same buff |
@@ -598,6 +615,11 @@ outside a capital, or turn off the default city pause with `/br cities`.
 - **Major cities:** Stormwind, Ironforge, Darnassus, Orgrimmar, Thunder Bluff, Undercity,
   The Exodar, Silvermoon and Shattrath. If a city isn't detected, `/br debug` shows the
   zone and map ID BuffRadar sees.
+- **Town pause:** a bounded settlement catalog includes Razor Hill, Booty Bay,
+  Goldshire, The Crossroads and other supported towns. Exact current-area names
+  are used, including client-provided localized names when available. Resting
+  alone never means town; unknown areas stay active. Separate interior names
+  and native Forever boundaries still require field verification.
 - **Cast counter:** the session count resets on login or `/reload`. The all-time count
   is shared by all your characters.
 - **Languages:** German (`deDE`), French (`frFR`), Spanish (`esES`), Russian

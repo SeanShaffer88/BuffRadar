@@ -54,11 +54,13 @@ return function(step, fresh)
     for _, key in ipairs({ "addon.supported", "settings.includeSelf", "settings.groupOnly", "settings.hidden",
       "settings.groupCast", "settings.modClick", "settings.assignmentEnabled", "settings.sync",
       "discovery.partial", "report.truncated", "sync.available" }) do allowed[key]="boolean" end
-    for _, key in ipairs({"settings.pauseInBG","settings.pauseInCities","settings.pauseTaxi","settings.avoidPvP","settings.blessingComplement","player.dead","player.combat","player.pvp","blessings.cacheReady"}) do allowed[key]="boolean" end
+    for _, key in ipairs({"settings.pauseInBG","settings.pauseInCities","settings.pauseInTowns","settings.pauseTaxi","settings.avoidPvP","settings.blessingComplement","player.dead","player.combat","player.pvp","blessings.cacheReady"}) do allowed[key]="boolean" end
     allowed["context.instance"]={none=true,party=true,raid=true,pvp=true,arena=true}
-    local pauses={none=true,city=true,battleground=true,taxi=true,low_mana=true}
+    allowed["location.kind"]={city=true,town=true,other=true,unknown=true,instance=true}
+    allowed["location.evidence"]={city_name=true,city_map=true,town_area_name=true,town_name=true,outdoor=true,unreadable=true,instance=true}
+    local pauses={none=true,city=true,town=true,battleground=true,taxi=true,low_mana=true}
     allowed["pause.policy"]=pauses
-    allowed["pause.blocker"]={none=true,city=true,battleground=true,taxi=true,low_mana=true,dead=true,combat=true,no_buffs=true}
+    allowed["pause.blocker"]={none=true,city=true,town=true,battleground=true,taxi=true,low_mana=true,dead=true,combat=true,no_buffs=true}
     allowed["player.class"]={WARRIOR=true,PALADIN=true,HUNTER=true,ROGUE=true,PRIEST=true,SHAMAN=true,MAGE=true,WARLOCK=true,DRUID=true}
     allowed["blessings.bookEntries"]="number"
     for _, key in ipairs(X.BLESSING_KEYS) do

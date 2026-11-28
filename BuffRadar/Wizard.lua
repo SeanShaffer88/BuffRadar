@@ -114,14 +114,9 @@ function X.OpenWizard()
     w:SetClampedToScreen(true)
     w:SetFrameStrata("DIALOG")
     w:EnableMouse(true)
-    if w.SetBackdrop then
-      w:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-        edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-        tile = true, tileSize = 32, edgeSize = 24,
-        insets = { left = 8, right = 8, top = 8, bottom = 8 } })
-    end
-    if w.SetBackdropColor then w:SetBackdropColor(0, 0, 0, 0.92) end
+    X.UIStyle.Register(w,"panel")
     w.title = w:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    X.UIStyle.Register(w.title,"section",{font="title"})
     w.title:SetPoint("TOP", 0, -17)
     w.body = w:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     w.body:SetPoint("TOPLEFT", 20, -54)
@@ -261,7 +256,7 @@ local function DiagnosticWord(value)
 end
 local diagnosticLabels = {
   none="None", unknown="Unknown", party="Party", raid="Raid", pvp="Battleground", arena="Arena",
-  dead="Dead", combat="In combat", no_buffs="No cached buffs detected", city="Paused in a major city.",
+  dead="Dead", combat="In combat", no_buffs="No cached buffs detected", city="Paused in a major city.", town="Paused in a town.",
   battleground="Paused in a battleground.", taxi="Paused on a flight path.", low_mana="Low mana -- buffing paused.",
   off="Off", group="Group", self="Self", explicit="Explicit assignment", eligible="Nearby players",
   mine="Your blessing", other="Another Paladin", absent="Missing", preferred_kept="Preferred blessing retained",
@@ -853,14 +848,9 @@ function X.ShowExport(text, forImport, titleText, mode)
     f:SetClampedToScreen(true)
     f:SetFrameStrata("DIALOG")
     f:EnableMouse(true)
-    if f.SetBackdrop then
-      f:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, tileSize = 16, edgeSize = 12,
-        insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-      f:SetBackdropColor(0.04, 0.05, 0.09, 0.97)
-      f:SetBackdropBorderColor(0.35, 0.55, 0.8, 1)
-    end
+    X.UIStyle.Register(f,"panel")
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    X.UIStyle.Register(f.title,"section",{font="body"})
     f.title:SetPoint("TOPLEFT", 12, -10)
     local close = X.PanelWidget("Button", nil, f, "UIPanelCloseButton")
     close:SetSize(22, 22)
@@ -868,6 +858,7 @@ function X.ShowExport(text, forImport, titleText, mode)
     close:SetScript("OnClick", function() f:Hide() end)
     f.closeButton=close
     local eb = CreateFrame("EditBox", nil, f)
+    X.UIStyle.Register(eb,"edit")
     eb:SetPoint("TOPLEFT", 12, -38)
     eb:SetPoint("BOTTOMRIGHT", -12, 38)
     eb:SetMultiLine(true)

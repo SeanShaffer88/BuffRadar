@@ -9,15 +9,27 @@ BuffRadar is a focused click-to-buff queue for **WoW: Forever** (Interface
 **Cast next buff**. Your character goes first by default. The queue is the main
 thing; optional controls stay out of the way until you want them.
 
+## New In 1.23.0
+
+The buff window and settings have a cleaner flat look, with six pages in the
+left navigation. See the actual next player and spell below the buff list.
+Your theme, custom colors and Auto theme choices are kept.
+
+Choose lower buff ranks in **Buffs → Spell Ranks** when you want to save mana,
+or use **Highest Known** to follow newly learned ranks. **Behavior** offers
+separate town and major-city pauses; town pause starts off and your existing
+city choice is preserved. See the [release notes](editions/forever/CHANGELOG.md).
+
+Checked offline. In-game verification for this version has not been recorded.
+
 ## Safe, smart, streamlined
 
 - **Simple core loop:** one small queue, one click or keypress. Turn on Simple
   Mode to hide advanced settings without changing your buff choices.
-- **More control than a minimal buff list:** compared with Manners, BuffRadar
-  adds optional sorting by role, distance, or need; per-buff rebuff thresholds;
+- **Optional queue controls:** BuffRadar offers sorting by role, distance, or need; per-buff rebuff thresholds;
   and a persistent ignore list. Use only the controls that help your group.
 - **Safety first:** casts use secure game buttons and stop during combat
-  lockdown. City, battleground, and flight-path pauses are available when you
+  lockdown. Independent city, town, battleground, and flight-path pauses are available when you
   want them. The read-only status bridge cannot cast or change settings.
 
 The [Forever Player Guide](editions/forever/README.md) describes the current
@@ -89,15 +101,15 @@ The view and restock controls are also available in **Settings → Readiness**.
   setup. Use `/br why <name>` for a player's eligibility and assignment.
 - Click **?** on the buff window or run `/br nearby` to check friendly
   nameplates, the last scan count, and your current target's eligibility.
-- Find settings across all six tabs with `/br config find`. Select a
-  `Tab > Setting` result to open its tab and focus the control; selecting
+- Find settings across all six pages with `/br config find`. Select a
+  `Page > Setting` result to open its tab and focus the control; selecting
   a result does not change its value. Use Previous/Next for more matches
   and Escape to close search.
 
 ## Screenshots
 
-A look at the live buff queue and the settings tabs. Select an image to view it
-at full size.
+These screenshots show an earlier live interface. Version 1.23.0 uses the new
+flat layout described above. Select an image to view it at full size.
 
 <table>
   <tr>
@@ -301,9 +313,9 @@ aura and Hunter aspect reminders with `/br aura`.
   green (`+`), ordinary needs yellow (`!`), critical needs red (`!!`), and
   unknown coverage gray (`?`). A paused scan has no mark. `/br visual on`
   adds quiet highlights independently of sound and respects Reduced Motion.
-- **Accessible settings.** Search every tab with `/br config find`. Results
-  show their destination tab and setting, including unavailable controls.
-  The six tabs are **Window**, **Alerts**, **Buffs**, **Behavior**,
+- **Keyboard and controller settings.** Search every page with `/br config find`. Results
+  show their destination page and setting, including unavailable controls.
+  The six pages are **Window**, **Alerts**, **Buffs**, **Behavior**,
   **Ignore & Stats**, and **Readiness**. Use
   `/br config navigate` for keyboard controls or `/br config narrate`
   for the game's configured text-to-speech voice. Tab or Shift+Tab moves,

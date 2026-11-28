@@ -138,12 +138,7 @@ local function Create()
     BackdropTemplateMixin and "BackdropTemplate" or nil)
   frame:SetSize(410, 420); frame:SetPoint("CENTER"); frame:SetClampedToScreen(true)
   frame:SetFrameStrata("DIALOG"); frame:EnableMouse(true)
-  if frame.SetBackdrop then
-    frame:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, tileSize = 16, edgeSize = 12,
-      insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    frame:SetBackdropColor(0.04, 0.05, 0.09, 0.97)
-  end
+  X.UIStyle.Register(frame,"panel")
   local function text(font, y, height)
     local fs = frame:CreateFontString(nil, "OVERLAY", font)
     fs:SetPoint("TOPLEFT", 18, y); fs:SetWidth(374); fs:SetHeight(height)
@@ -151,6 +146,7 @@ local function Create()
     return fs
   end
   frame.title = text("GameFontNormalLarge", -18, 28); frame.title:SetText(L["First cast guide"])
+  X.UIStyle.Register(frame.title,"section",{font="title"})
   frame.body = text("GameFontHighlight", -58, 88)
   frame.delivery = text("GameFontHighlightSmall", -150, 94)
   local function button(label, y, action)
@@ -245,14 +241,17 @@ function G.Report()
   put("settings.castMethod", Enum(Field(db, "castMethod"), { target=true, rank=true, id=true, macro=true }))
   put("settings.sortMode", Enum(Field(db, "sortMode"), { name=true, need=true, role=true, distance=true }))
   put("settings.roleFilter", Enum(Field(db, "roleFilter"), { ALL=true, TANK=true, HEALER=true, DAMAGER=true }))
-  for _, key in ipairs({ "pauseInBG", "pauseInCities", "pauseTaxi", "avoidPvP", "blessingComplement" }) do
+  for _, key in ipairs({ "pauseInBG", "pauseInCities", "pauseInTowns", "pauseTaxi", "avoidPvP", "blessingComplement" }) do
     put("settings." .. key, Bool(Field(db, key)))
   end
   local context = Data(X.DiagnosticContext)
   put("context.instance", Enum(Field(context, "instance"), {none=true,party=true,raid=true,pvp=true,arena=true}))
-  local pauseCodes = {none=true,city=true,battleground=true,taxi=true,low_mana=true}
+  local pauseCodes = {none=true,city=true,town=true,battleground=true,taxi=true,low_mana=true}
+  put("location.kind", Enum(Field(context, "locationKind"), {city=true,town=true,other=true,unknown=true,instance=true}))
+  put("location.evidence", Enum(Field(context, "locationEvidence"), {city_name=true,city_map=true,town_area_name=true,
+    town_name=true,outdoor=true,unreadable=true,instance=true}))
   put("pause.policy", Enum(Field(context, "policy"), pauseCodes))
-  put("pause.blocker", Enum(Field(context, "blocker"), {none=true,city=true,battleground=true,taxi=true,
+  put("pause.blocker", Enum(Field(context, "blocker"), {none=true,city=true,town=true,battleground=true,taxi=true,
     low_mana=true,dead=true,combat=true,no_buffs=true}))
   for _, key in ipairs({ "dead", "combat", "pvp" }) do put("player." .. key, Bool(Field(context, key))) end
   put("player.class", Enum(Field(context, "class"), {WARRIOR=true,PALADIN=true,HUNTER=true,ROGUE=true,

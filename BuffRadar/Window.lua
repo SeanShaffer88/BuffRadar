@@ -442,7 +442,8 @@ local function BindCached(btn, unit, spell, guid)
   btn.bActionID, btn.bGroupID, btn.bSpellText = id, gid, X.CastText(spell, pick)
   btn.bGroupText = gspell and X.CastText(gspell, gpick)
   if method == "macro" then
-    btn.bActionID, btn.bGroupID, btn.bSpellText, btn.bGroupText = nil, nil, spell, gspell
+    btn.bActionID, btn.bGroupID = nil, nil
+    btn.bSpellText, btn.bGroupText = X.RankCapFor(spell) and X.CastText(spell, pick) or spell, gspell
   end
   btn.isClear = false
   return btn:GetAttribute("type") ~= nil
@@ -919,6 +920,7 @@ local function CreateRow(i)
   ]])
 
   BuildRowVisuals(b)
+  X.UIStyle.Register(b, "row")
 
   -- HookScript, never SetScript: SetScript would REPLACE the
   -- SecureActionButtonTemplate's own OnClick (SecureActionButton_OnClick),
@@ -1079,7 +1081,7 @@ local function UpdateTitleMarks()
   local key = (geometryPending and "p" or "") .. (hid and "h" or "")
   if titleKey == key then return end
   titleKey = key
-  local txt = "|cff33ccffBuff|rRadar"
+  local txt = "BuffRadar"
   if geometryPending then txt = txt .. " |cffffa040(update pending)|r" end
   if hid then txt = txt .. " |cffffa040(data hidden)|r" end
   title:SetText(txt)
@@ -1089,22 +1091,17 @@ end
 -- change in combat; callers retry after combat (PLAYER_REGEN_ENABLED).
 function X.PanelWidget(kind, name, parent, template)
   local ok, widget = pcall(CreateFrame, kind, name, parent, template)
-  if ok and widget then return widget end
-  widget = CreateFrame(kind, name, parent)
-  if kind == "Button" then
-    widget:SetNormalFontObject(GameFontNormal)
-    widget:SetHighlightFontObject(GameFontHighlight)
-    local texture = widget:CreateTexture(nil, "BACKGROUND")
-    texture:SetAllPoints()
-    texture:SetColorTexture(0.12, 0.16, 0.21, 0.95)
-    if template == "UIPanelCloseButton" then widget:SetSize(22, 22); widget:SetText("×") end
-  elseif kind == "EditBox" then
-    widget:SetFontObject(GameFontHighlight)
-  elseif template == "BackdropTemplate" and kind == "Frame" and not widget.SetBackdrop then
-    local texture = widget:CreateTexture(nil, "BACKGROUND")
-    texture:SetAllPoints()
-    texture:SetColorTexture(0.04, 0.06, 0.10, 0.95)
+  if not ok or not widget then
+    widget = CreateFrame(kind, name, parent)
+    if template == "UIPanelCloseButton" then widget:SetSize(22, 22) end
   end
+  if kind == "EditBox" and widget.SetFontObject then widget:SetFontObject(GameFontHighlight) end
+  local role
+  if template == "UIPanelCloseButton" then role = "close"
+  elseif template == "UIPanelButtonTemplate" or template == "PanelTabButtonTemplate" then role = "button"
+  elseif template == "InputBoxTemplate" then role = "edit"
+  elseif template == "ButtonFrameTemplate" then role = "panel" end
+  if role then X.UIStyle.Register(widget, role) end
   return widget
 end
 
@@ -1166,17 +1163,15 @@ local function ApplyAppearance()
   end
   appearancePending = nil
   flashPending = nil
-  local c = X.ThemeBackground()
-  local bc = X.ThemeBorder()
-  if frame.SetBackdropColor then
-    frame:SetBackdropColor(c[1], c[2], c[3], db.bgAlpha or 0.92)
-    frame:SetBackdropBorderColor(bc[1], bc[2], bc[3], db.showBorder and 1 or 0)
-  end
+  X.UIStyle.Register(frame, "panel", { border = db.showBorder, alpha = db.bgAlpha or 0.92, palette = true })
+  if pill then X.UIStyle.Register(pill, "panel", { border = db.showBorder, alpha = db.bgAlpha or 0.92, palette = true }) end
   for i = 1, #rows do TintRowHover(rows[i]) end
-  if pill and pill.SetBackdropColor then
-    pill:SetBackdropColor(c[1], c[2], c[3], db.bgAlpha or 0.92)
-    pill:SetBackdropBorderColor(bc[1], bc[2], bc[3], db.showBorder and 1 or 0)
+  X.UIStyle.Register(title, "section", { font = "title", palette = true })
+  for _, label in ipairs({ countText, emptyText, overflowText, footerText, focusText, coverText,
+      selectedStatus and selectedStatus.text, frame.nextStatus and frame.nextStatus.text }) do
+    X.UIStyle.Register(label, "section", { font = "help", palette = true })
   end
+  X.UIStyle.Refresh()
   if grip then grip:SetShown(not db.locked) end
   if leftGrip then leftGrip:SetShown(not db.locked) end
   if widthHandle then widthHandle:SetShown(not db.locked) end
@@ -1337,6 +1332,7 @@ function X.ApplyClickThrough()
   if nextBtn and nextBtn.EnableMouse then nextBtn:EnableMouse(mouse) end
   if nextPreview then nextPreview:EnableMouse(mouse) end
   if selectedStatus then selectedStatus:EnableMouse(mouse) end
+  if frame.nextStatus then frame.nextStatus:EnableMouse(mouse) end
   if nearbyButton then nearbyButton:SetShown(mouse) end
   ApplyRowWheel()
   if X.UpdateFade then X.UpdateFade() end
@@ -1617,6 +1613,7 @@ local function RenderRow(row, e, cached)
   RenderRaidMarker(row, e)
   RenderRowTint(row, e)
   if row.selection then SetShownIfChanged(row.selection, X.selectedGuid ~= nil and e.guid == X.selectedGuid) end
+  X.UIStyle.Apply(row, "row")
   local m = e.missing
   RenderRowIcons(row, m)
   if cached and not X.RowTargetMatches(e) then
@@ -1674,6 +1671,7 @@ end
 -- A pause whose status is suppressed leaves an already-collapsed pill alone.
 function X.ShowWindowStatus(text, keepPill)
   if selectedStatus then selectedStatus.fullText = nil; SetShownIfChanged(selectedStatus, false) end
+  if frame and frame.nextStatus then frame.nextStatus.fullText = nil; SetTextIfChanged(frame.nextStatus.text, ""); SetShownIfChanged(frame.nextStatus, false) end
   queueLayout = nil
   ClearRowViewport()
   for _, row in ipairs(rows) do ClearRow(row) end
@@ -1837,6 +1835,16 @@ end
 function X.RefreshSelectedStatus()
   if not selectedStatus then return false end
   local entry = nextBtn and nextBtn.entry
+  local status = frame and frame.nextStatus
+  if status then
+    local ready = entry and X.CombatSafe() and not X.combatLatch and X.RowTargetMatches(entry)
+      and nextBtn:GetAttribute("type") ~= nil
+    local line = ready and string_format(L["Next buff: %s — %s"],
+      entry.fullName or entry.name, nextBtn.bSpellText or entry.missing[1]) or nil
+    status.fullText = line
+    SetTextIfChanged(status.text, line or "")
+    if X.SecureWriteAllowed() then SetShownIfChanged(status, line ~= nil and not status.compact) end
+  end
   local text = db.viewMode == "buffs" and X.selectedGuid and entry
     and entry.guid == X.selectedGuid and not X.PlayerSuspended()
     and string_format(L["Selected player: %s"], entry.fullName or entry.name) or nil
@@ -1852,16 +1860,37 @@ end
 local function PaintQueueLayout(hint, coverShown, focusLine)
   queueLayout = {hint, coverShown, focusLine}
   local selectedShown = X.RefreshSelectedStatus()
+  local nextShown = frame.nextStatus and frame.nextStatus.fullText ~= nil
   local extras = (coverShown and 13 or 0) + (focusLine and 13 or 0) + (selectedShown and 16 or 0)
+  local height = X.ReadUnitNumber(UIParent.GetHeight, UIParent)
+  local minimum = topHeight + rowHeight + FOOTER_H + 8 + extras + 16 + ((viewportCount or 0) > 1 and 14 or 0)
+  if height and height / (db.scale or 1) - 12 < minimum then nextShown = false end
+  if frame.nextStatus then
+    frame.nextStatus.compact = not nextShown
+    SetShownIfChanged(frame.nextStatus, nextShown and true or false)
+  end
+  extras = extras + (nextShown and 16 or 0)
+  if frame.nextStatus then
+    local status = frame.nextStatus
+    status:ClearAllPoints()
+    status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, FOOTER_H + 3)
+    status:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, FOOTER_H + 3)
+  end
   if selectedStatus then
     selectedStatus:ClearAllPoints()
-    local y = FOOTER_H + 3 + (coverShown and 13 or 0) + (focusLine and 13 or 0)
+    local y = FOOTER_H + 3 + (nextShown and 16 or 0) + (coverShown and 13 or 0) + (focusLine and 13 or 0)
     selectedStatus:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, y)
     selectedStatus:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, y)
   end
+  if coverText then
+    local y = FOOTER_H + 3 + (nextShown and 16 or 0)
+    coverText:ClearAllPoints()
+    coverText:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, y)
+    coverText:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, y)
+  end
   if focusText then
     focusText:ClearAllPoints()
-    local y = FOOTER_H + 3 + (coverShown and 13 or 0)
+    local y = FOOTER_H + 3 + (nextShown and 16 or 0) + (coverShown and 13 or 0)
     focusText:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, y)
     focusText:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, y)
   end
@@ -2255,22 +2284,14 @@ local function BuildWindowFrame()
     self.isMoving = false
     SavePosition()
   end)
-  if frame.SetBackdrop then
-    frame:SetBackdrop({
-      bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-      tile = true, tileSize = 16, edgeSize = 12,
-      insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    frame:SetBackdropColor(0.04, 0.05, 0.09, 0.92)
-    frame:SetBackdropBorderColor(0.35, 0.55, 0.8, 1)
-  end
+  X.UIStyle.Register(frame, "panel", { border = db.showBorder, alpha = db.bgAlpha or 0.92, palette = true })
 end
 
 local function BuildCloseControl()
   title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   title:SetPoint("TOPLEFT", 9, -7)
-  title:SetText(L["|cff33ccffBuff|rRadar"])
+  local text = L["|cff33ccffBuff|rRadar"]:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  title:SetText(text)
 
   local close = X.PanelWidget("Button", nil, frame, "UIPanelCloseButton")
   closeButton = close
@@ -2324,6 +2345,7 @@ local function BuildStatusLabels()
   coverText:SetJustifyH("LEFT")
   if coverText.SetWordWrap then coverText:SetWordWrap(false) end
   coverText:Hide()
+  frame.coverageText = coverText
 
   -- Focus watch line (1.8.0): one line about your focus target's buffs,
   -- directly above the coverage line. Refresh fills and shows it.
@@ -2389,6 +2411,7 @@ local function BuildFooter()
     preview:SetScript("OnEnter", ShowNextPreview)
     preview:SetScript("OnLeave", function() GameTooltip:Hide() end)
     nextPreview = preview
+    frame.nextPreview = preview
   end
   selectedStatus = CreateFrame("Frame", nil, frame)
   selectedStatus:SetHeight(16)
@@ -2405,6 +2428,17 @@ local function BuildFooter()
   selectedStatus:SetScript("OnLeave", function() GameTooltip:Hide() end)
   selectedStatus:Hide()
   frame.selectedStatus = selectedStatus
+  local status = CreateFrame("Frame", nil, frame)
+  status:SetHeight(16)
+  status.text = status:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  status.text:SetAllPoints(status); status.text:SetJustifyH("LEFT"); status.text:SetWordWrap(false)
+  if status.text.SetMaxLines then status.text:SetMaxLines(1) end
+  status:EnableMouse(true)
+  status:SetScript("OnEnter", function(self)
+    if self.fullText then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(self.fullText); GameTooltip:Show() end
+  end)
+  status:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  status:Hide(); frame.nextStatus = status
 end
 
 local function BuildPill()
@@ -2416,16 +2450,7 @@ local function BuildPill()
   if X.PlayerSuspended() then pill:Hide() end
   pill:SetSize(150, 22)
   pill:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
-  if pill.SetBackdrop then
-    pill:SetBackdrop({
-      bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-      tile = true, tileSize = 16, edgeSize = 12,
-      insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    pill:SetBackdropColor(0.04, 0.05, 0.09, 0.92)
-    pill:SetBackdropBorderColor(0.35, 0.55, 0.8, 1)
-  end
+  X.UIStyle.Register(pill, "panel", { border = db.showBorder, alpha = db.bgAlpha or 0.92, palette = true })
   pill.text = pill:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   pill.text:SetPoint("CENTER", 0, 0)
   pill.text:SetText(L["All buffed"])
@@ -2700,6 +2725,7 @@ local function BuildUI()
 end
 
 function X.BeginWindowCombat()
+  X.RefreshSelectedStatus()
   wipe(rowMouseButtons)
   if X.ReadUnitBool(_G.IsMouseButtonDown, "LeftButton") == false then rowLeftPress = nil end
   if combatText then combatText:Show() end
@@ -2722,7 +2748,7 @@ function X.EndWindowCombat()
   if nextBtn then nextBtn.bGuid, nextBtn.isClear = nil, false end
   if groupBtn then groupBtn.bGuid, groupBtn.isClear = nil, false end
   ApplyGeometry()  -- a scale/width change made during combat lands now
-  if appearancePending or flashPending then ApplyAppearance() end
+  if appearancePending or flashPending then ApplyAppearance() else X.UIStyle.Refresh() end
   X.ApplyRowLayout()
   X.ApplyClickThrough()
   ApplyNextRegistration()
@@ -2732,7 +2758,7 @@ end
 function X.PrepareWindowScan()
   -- The next scan reuses entry tables. Do not scroll the previous view while it runs.
   viewport = nil
-  if flashPending then ApplyAppearance() end
+  if flashPending or appearancePending then ApplyAppearance() end
 end
 
 function X.RefreshWindowHeader()
