@@ -425,8 +425,8 @@ and [roadmap](https://github.com/SeanShaffer88/BuffRadar/blob/main/docs/ROADMAP.
   presets (`/br preset`), and named profiles that load themselves by
   context — raid, dungeon, battleground, grouped world, solo
   (`/br autoprofile`).
-- **Stays out of the way:** pauses in major cities (and, optionally, in
-  battlegrounds), can show only while you're in a party or raid, and has a
+- **Stays out of the way:** pauses independently in major cities, supported towns
+  (opt-in), and battlegrounds, can show only while you're in a party or raid, and has a
   show/hide keybind, a minimap button and an addon-compartment entry.
 - **Cast counter** for this session and all-time, plus per-spell cast statistics.
 - **Customizable look:** background color, opacity, title, border, width and scale —
@@ -532,6 +532,7 @@ outside a capital, or turn off the default city pause with `/br cities`.
 | `/br sound` | Turn the water droplet alert on or off |
 | `/br group` | Only show the window in a party or raid (off by default) |
 | `/br cities` | Pause scanning in major cities (on by default) |
+| `/br towns` | Pause scanning in supported towns (off by default), independently of cities |
 | `/br count` · `/br resetcount` | Show or reset the cast counter |
 | `/br rebuff <seconds>` · `/br rebuff KEY <seconds>` | Re-offer a buff when less than this much time is left (default 30; per-buff override by key; also on Settings > Buffs) |
 | `/br groupcast [on\|off\|<n>]` | Offer group buff versions when n+ group members need the same buff |
@@ -599,6 +600,11 @@ outside a capital, or turn off the default city pause with `/br cities`.
 - **Major cities:** Stormwind, Ironforge, Darnassus, Orgrimmar, Thunder Bluff, Undercity,
   The Exodar, Silvermoon and Shattrath. If a city isn't detected, `/br debug` shows the
   zone and map ID BuffRadar sees.
+- **Town pause:** a bounded settlement catalog includes Razor Hill, Booty Bay,
+  Goldshire, The Crossroads and other supported towns. Exact current-area names
+  are used, including client-provided localized names when available. Resting
+  alone never means town; unknown areas stay active. Separate interior names
+  and native Forever boundaries still require field verification.
 - **Cast counter:** the session count resets on login or `/reload`. The all-time count
   is shared by all your characters.
 - **Languages:** German (`deDE`), French (`frFR`), Spanish (`esES`), Russian

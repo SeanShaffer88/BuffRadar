@@ -7,7 +7,15 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
-## Local Candidate: Spell Ranks Settings
+## Local Candidate: Rank Settings And Location Pauses
+
+Behavior offers independent town and major-city pauses. Town pause starts off;
+the existing major-city value is preserved. Use `/br towns` or `/br cities` for
+the same policies. Town recognition uses a fixed supported-settlement catalog
+and exact readable current-area names, including Razor Hill and Booty Bay.
+Client-provided localized area names are used when available. Unknown locations
+and arbitrary wilderness inns are not treated as towns. Individual interior
+boundaries and native Forever location APIs remain Unverified.
 
 **Spell Ranks** on the Buffs page, or `/br rank settings`, opens a paged list
 of known buffs with their learned ranks and saved limits. Highest Known clears
@@ -16,8 +24,8 @@ unlearned ranks are preserved until explicitly changed. Reset All clears the
 account's full rank-limit map as one undoable change.
 
 Known single-target blessing families use the same cap policy. Greater/group
-spell versions retain their existing rank selection. No settings schema change
-or alternate runtime skin is introduced by this local candidate.
+spell versions retain their existing rank selection. Alternate window skins and
+multiple-window layouts remain design proposals, not applied runtime changes.
 
 ## 1.22.0: Controller Support and Queue Timing
 

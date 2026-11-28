@@ -245,14 +245,17 @@ function G.Report()
   put("settings.castMethod", Enum(Field(db, "castMethod"), { target=true, rank=true, id=true, macro=true }))
   put("settings.sortMode", Enum(Field(db, "sortMode"), { name=true, need=true, role=true, distance=true }))
   put("settings.roleFilter", Enum(Field(db, "roleFilter"), { ALL=true, TANK=true, HEALER=true, DAMAGER=true }))
-  for _, key in ipairs({ "pauseInBG", "pauseInCities", "pauseTaxi", "avoidPvP", "blessingComplement" }) do
+  for _, key in ipairs({ "pauseInBG", "pauseInCities", "pauseInTowns", "pauseTaxi", "avoidPvP", "blessingComplement" }) do
     put("settings." .. key, Bool(Field(db, key)))
   end
   local context = Data(X.DiagnosticContext)
   put("context.instance", Enum(Field(context, "instance"), {none=true,party=true,raid=true,pvp=true,arena=true}))
-  local pauseCodes = {none=true,city=true,battleground=true,taxi=true,low_mana=true}
+  local pauseCodes = {none=true,city=true,town=true,battleground=true,taxi=true,low_mana=true}
+  put("location.kind", Enum(Field(context, "locationKind"), {city=true,town=true,other=true,unknown=true,instance=true}))
+  put("location.evidence", Enum(Field(context, "locationEvidence"), {city_name=true,city_map=true,town_area_name=true,
+    town_name=true,outdoor=true,unreadable=true,instance=true}))
   put("pause.policy", Enum(Field(context, "policy"), pauseCodes))
-  put("pause.blocker", Enum(Field(context, "blocker"), {none=true,city=true,battleground=true,taxi=true,
+  put("pause.blocker", Enum(Field(context, "blocker"), {none=true,city=true,town=true,battleground=true,taxi=true,
     low_mana=true,dead=true,combat=true,no_buffs=true}))
   for _, key in ipairs({ "dead", "combat", "pvp" }) do put("player." .. key, Bool(Field(context, key))) end
   put("player.class", Enum(Field(context, "class"), {WARRIOR=true,PALADIN=true,HUNTER=true,ROGUE=true,

@@ -18,7 +18,7 @@ local CLIPBOARD_MAX_BYTES = 16384
 -- not positions, cast counts or stats (those belong to one machine / char).
 local EXPORT_KEYS = { "locked", "includeSelf", "avoidPvP", "autoHide", "rebuff", "scale",
   "width", "cfgScale", "castMethod", "clickReg", "bgAlpha", "showTitle", "showBorder",
-  "playSound", "showCounter", "groupOnly", "pauseInCities", "groupCast", "groupCastMin",
+  "playSound", "showCounter", "groupOnly", "pauseInCities", "pauseInTowns", "groupCast", "groupCastMin",
   "sortMode", "alertSound", "alertSounds", "buffPrio", "clickThrough", "muteInInstance", "showMinimap", "lowMana",
   "sync", "requests", "joinDigest", "roleFilter", "showStrip", "idleFade",
   "pill", "queueTag", "consumables", "buddySplit", "readyPost", "weaponWatch", "enterFlash",
@@ -119,10 +119,10 @@ do
   -- Older BR2 profiles leave these controls unchanged. New snapshots carry
   -- them explicitly. Instance/debuff/consumable IDs remain local settings.
   local featureScalars = { forecastSeconds = true, smartPriority = true, statusMinimap = true,
-    visualAlerts = true, gamepadAlert = true, liteMode = true }
+    visualAlerts = true, gamepadAlert = true, liteMode = true, pauseInTowns = true }
   for key in pairs(featureScalars) do
+    if not scalarKeys[key] then scalarList[#scalarList + 1] = key end
     scalarKeys[key] = true
-    scalarList[#scalarList + 1] = key
   end
   local optionalFalse = { thornsAnyClassOutdoors = true, blessingComplement = true }
 
@@ -409,7 +409,7 @@ do
   local definitions={
     appearance="locked autoHide scale width cfgScale bgAlpha bgColor showTitle showBorder showCounter clickThrough showMinimap showStrip idleFade pill queueTag growUp theme autoThemePriority findBox durationBars raidMarkers twoCol compact textScale rowGap iconSize tooltipLevel viewMode classColors showRealm nameTrim scalePerSpec gripSnap tagSymbols reduceMotion charPoint coverParts rowColors specScales consumables",
     alerts="playSound alertSound alertSounds muteInInstance enterFlash pullFlash fallSound watchDrop rangeWatch visualAlerts gamepadAlert statusMinimap deathRecap",
-    buffrules="enabled rebuff rebuffPer rankCap buffPrio buffContext blessingPreferences buffAssignments assignmentEnabled thornsAnyClassOutdoors blessingComplement includeSelf avoidPvP castMethod clickReg groupOnly pauseInCities pauseInBG pauseTaxi groupCast groupCastMin sortMode lowMana roleFilter weaponWatch focusWatch pets auraWatch worldWatch drinkWatch scanThrottle fastAura modClick forecastSeconds smartPriority liteMode simpleMode performanceMode debuffWatch readinessAura assumeRange",
+    buffrules="enabled rebuff rebuffPer rankCap buffPrio buffContext blessingPreferences buffAssignments assignmentEnabled thornsAnyClassOutdoors blessingComplement includeSelf avoidPvP castMethod clickReg groupOnly pauseInCities pauseInTowns pauseInBG pauseTaxi groupCast groupCastMin sortMode lowMana roleFilter weaponWatch focusWatch pets auraWatch worldWatch drinkWatch scanThrottle fastAura modClick forecastSeconds smartPriority liteMode simpleMode performanceMode debuffWatch readinessAura assumeRange",
   }
   for section,keys in pairs(definitions) do
     for key in keys:gmatch("%S+") do registry[section][key]=true end

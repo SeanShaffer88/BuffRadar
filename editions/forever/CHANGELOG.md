@@ -4,6 +4,9 @@ All notable changes to BuffRadar are listed here. Newest first.
 
 ## Unreleased — 1.23.0 Local Candidate
 
+- Pause scanning in supported towns independently of major cities. The new
+  town option starts off; the existing major-city preference is preserved.
+  Both controls are on Behavior, with `/br towns` and `/br cities` shortcuts.
 - Choose a buff's highest allowed rank from **Spell Ranks** in Settings, or
   open the same panel with `/br rank settings`. Highest Known follows new
   ranks as you learn them; numeric limits stay fixed.
