@@ -1620,4 +1620,7 @@ NS.Locales.zhCN = {
   ["Settings Profiles"] = "设置配置",
   ["Encounter Debuffs"] = "首领战减益",
 
+  ["Self-buff tracking is off for shared buffs. Enable Buff myself first in Buffs > Self & Order, or use /br self. Self-only buffs are still checked."] = "已关闭对自身共享增益的监控。在增益 > 自身与顺序中启用优先为自己增益，或使用 /br self。仅对自身生效的增益仍会检查。",
+  ["No missing enabled self-only buffs were found."] = "没有发现缺少的已启用自身专用增益。",
+
 }

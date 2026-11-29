@@ -1643,4 +1643,7 @@ NS.Locales.deDE = {
   ["Settings Profiles"] = "Einstellungsprofile",
   ["Encounter Debuffs"] = "Begegnungs-Debuffs",
 
+  ["Self-buff tracking is off for shared buffs. Enable Buff myself first in Buffs > Self & Order, or use /br self. Self-only buffs are still checked."] = "Die Selbst-Buff-Verfolgung für gemeinsame Buffs ist aus. Aktiviere Mich zuerst buffen unter Buffs > Selbst und Reihenfolge oder verwende /br self. Reine Selbst-Buffs werden weiter geprüft.",
+  ["No missing enabled self-only buffs were found."] = "Es wurden keine fehlenden aktivierten reinen Selbst-Buffs gefunden.",
+
 }

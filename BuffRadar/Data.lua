@@ -1629,6 +1629,8 @@ local L = {
   ["Casting & Order"] = "Casting & Order",
   ["Settings Profiles"] = "Settings Profiles",
   ["Encounter Debuffs"] = "Encounter Debuffs",
+  ["Self-buff tracking is off for shared buffs. Enable Buff myself first in Buffs > Self & Order, or use /br self. Self-only buffs are still checked."] = "Self-buff tracking is off for shared buffs. Enable Buff myself first in Buffs > Self & Order, or use /br self. Self-only buffs are still checked.",
+  ["No missing enabled self-only buffs were found."] = "No missing enabled self-only buffs were found.",
 }
 setmetatable(L, { __index = function(_, k) return k end })
 do

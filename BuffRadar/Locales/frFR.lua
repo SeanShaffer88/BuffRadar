@@ -1624,4 +1624,7 @@ NS.Locales.frFR = {
   ["Settings Profiles"] = "Profils de paramètres",
   ["Encounter Debuffs"] = "Affaiblissements de rencontre",
 
+  ["Self-buff tracking is off for shared buffs. Enable Buff myself first in Buffs > Self & Order, or use /br self. Self-only buffs are still checked."] = "Le suivi des améliorations partagées sur vous est désactivé. Activez Me buffer en premier dans Buffs > Soi-même et ordre, ou utilisez /br self. Les améliorations réservées à vous restent vérifiées.",
+  ["No missing enabled self-only buffs were found."] = "Aucune amélioration personnelle activée ne manque.",
+
 }

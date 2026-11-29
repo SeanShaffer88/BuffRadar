@@ -1623,4 +1623,7 @@ NS.Locales.esES = {
   ["Settings Profiles"] = "Perfiles de configuración",
   ["Encounter Debuffs"] = "Perjuicios de encuentro",
 
+  ["Self-buff tracking is off for shared buffs. Enable Buff myself first in Buffs > Self & Order, or use /br self. Self-only buffs are still checked."] = "El seguimiento de beneficios compartidos sobre ti está desactivado. Activa Beneficiarme primero en Beneficios > Propio y orden, o usa /br self. Los beneficios exclusivos para ti siguen comprobándose.",
+  ["No missing enabled self-only buffs were found."] = "No se encontraron beneficios exclusivos para ti activados que falten.",
+
 }

@@ -378,6 +378,10 @@ local function ExplainPlayer(selected, emit, showUnknown, context)
     emit(string.format(L["%s can't be buffed right now (dead, offline, in combat, charmed or in another phase), so they are not listed."], disp))
     return
   end
+  local sharedSelfOff = isSelf == true and db.includeSelf == false
+  if sharedSelfOff then
+    emit(L["Self-buff tracking is off for shared buffs. Enable Buff myself first in Buffs > Self & Order, or use /br self. Self-only buffs are still checked."])
+  end
   local allMiss, miss = {}, {}
   local detail = { cooldown = {}, cooldowns = {} }
   local n, unknown, checked = Missing(unit, allMiss, isGroup, isSelf, "why", detail)
@@ -391,6 +395,8 @@ local function ExplainPlayer(selected, emit, showUnknown, context)
     elseif not checked then
       emit(disp .. (detail.assignment   and   L[": no enabled buffs apply under the selected class or role assignment."]
           or   L[": no enabled buffs apply to this player."]))
+    elseif sharedSelfOff then
+      emit(L["No missing enabled self-only buffs were found."])
     else
       emit(string.format(L["%s already has every buff you can give them."], disp))
     end
