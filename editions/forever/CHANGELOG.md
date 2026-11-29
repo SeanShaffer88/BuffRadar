@@ -2,6 +2,48 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.24.0 — WoW: Forever
+
+Combined changes from 1.23.0, 1.23.1 and this update.
+
+- Settings now follow a familiar WoW layout: six categories, named sections,
+  and a scrolling list with aligned labels and controls. Find, Actions,
+  keyboard/controller navigation and spoken setting names stay available.
+- Clicking a section near the bottom keeps that section selected, even when
+  several sections share the same scroll position. Search and controller
+  navigation bring settings below the visible area into view.
+- Solid settings backgrounds, wrapped labels and clearer spacing make settings
+  easier to read. The minimap label stays clear of Idle Fade, and both scale
+  controls show complete custom values. Settings opened during combat finish
+  arranging themselves when it is safe again.
+- The buff window has a cleaner flat look and shows the next player and buff
+  at the bottom. On very short screens, hover over the bottom of the window
+  for the same details. Your themes, custom colors, Auto theme choices and
+  buff-window transparency are kept.
+- Simple Mode's blue **Cast next buff** button has its own space below that
+  line and hides with the window. Its hover help follows the current player
+  and spell; the existing hidden-window Cast Next keybind remains available.
+- Leaving Simple Mode restores your saved title, buff toggles, finder and lock
+  choices. Returning from combat keeps Simple Mode's extra controls hidden.
+- Choose the highest buff rank you want to cast in **Buffs → Spell Ranks**, or
+  with `/br rank settings`. A lower limit can save mana. **Highest Known**
+  follows newly learned ranks; a numbered limit stays fixed. Lower-level
+  players still receive a rank they can use.
+- Set rank limits for every single-target blessing you know. Greater and group
+  versions keep their existing rank choices.
+- Town and major-city pauses have separate switches in **Behavior**. Town
+  pause starts off, and your city choice is preserved. Supported towns include
+  Razor Hill and Booty Bay; `/br towns` and `/br cities` use the same settings.
+- An empty list clears the old player selection, so a returning player does
+  not bring back an earlier choice.
+- Longer offline tests cover players joining and leaving, buffs wearing off,
+  and repeated combat and death transitions.
+
+The same addon code was checked in WoW: Forever: all 31 settings subsections
+selected correctly and showed their heading when clicked. This checked settings
+navigation; it was not a full gameplay or combat test. Automated checks cover
+other changes. An extra mouse-wheel check was not completed.
+
 ## 1.23.1 — WoW: Forever
 
 - Settings headings, Find and Actions now have separate space. Longer labels

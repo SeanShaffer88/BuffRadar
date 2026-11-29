@@ -9,32 +9,29 @@ buffs — with their portrait, class-colored name and icons of what they still n
 Click a name to buff them. Press one key (or one macro) to buff the next person.
 Your character comes first by default.
 
-## New In 1.23.1
+## New In 1.24.0
 
-Find and Actions have their own space above the settings pages. Solid settings
-backgrounds and better label spacing make controls easier to read. The minimap
-label stays clear of Idle Fade, and custom scale values fit both scale controls.
-Your buff window keeps its chosen transparency.
+Settings now use a familiar WoW structure: six categories with named sections
+and a scrolling list of aligned controls. Find and Actions remain close at
+hand. Search, keyboard/controller navigation and spoken setting names help you
+reach controls below the visible area. The section you click stays selected,
+including sections sharing the bottom scroll position.
 
-Simple Mode's blue **Cast next buff** button stays below the next-buff line and
-hides with the window. Its hover help follows the current recipient and spell.
-Leaving Simple Mode restores your saved title, buff-toggle and lock choices.
-The existing hidden-window Cast Next keybind is preserved.
+This release combines the clearer flat buff window, next-player-and-spell
+preview, readable settings backgrounds and complete scale labels from the
+previous updates. Your themes, custom colors, Auto choices and buff-window
+transparency stay as you set them. Simple Mode's blue Cast Next button has its
+own space, hides with the window and restores your saved full-mode layout.
 
-Checked offline. A live-game recheck of these fixes has not been recorded.
+Choose a cheaper rank in **Buffs → Spell Ranks**, or use **Highest Known** to
+follow learned ranks. Single-target blessings have their own limits; greater
+and group versions keep their existing choices. Town and major-city pauses are
+separate, with town pause off by default. An empty list clears old player
+selection. See the release notes for the combined changes.
 
-## Added In 1.23.0
-
-The buff window and settings have a cleaner flat look, with six settings pages
-in the left navigation. A line at the bottom shows the actual next recipient
-and spell. Your existing themes, custom colors and Auto choices are kept.
-
-Open **Buffs → Spell Ranks** to choose the highest rank to cast. Use a lower
-rank when you want to save mana, or **Highest Known** to follow newly learned
-ranks. **Behavior** now has separate town and major-city pauses. Town pause is
-off by default; your existing city choice is unchanged.
-
-Checked offline. In-game verification for 1.23.0 has not been recorded.
+Live mouse checks covered all 31 settings subsections on the same addon code.
+Broader gameplay and combat behavior are not certified by that check; the extra
+live wheel check was incomplete. Offline checks cover the remaining changes.
 
 ## Current Forever Workflow
 

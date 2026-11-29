@@ -44,7 +44,7 @@ need them.
   button, and a water-droplet alert (mutable, or swapped for a system
   sound or silence) when someone new needs a buff. Buffing your group
   doesn't even change your target.
-- **Yours to tune.** A flat settings window with left navigation (Window / Alerts /
+- **Yours to tune.** A WoW-style settings window with category and section navigation (Window / Alerts /
   Buffs / Behavior / Ignore & Stats / Readiness) with hover help on every
   setting, per-buff toggles and rebuff thresholds, a resizable
   window, role ordering, a realm-aware right-click ignore list, cast
@@ -52,36 +52,27 @@ need them.
   Russian and Simplified Chinese packs cover settings, help and visible
   status and error messages.
 
-## What's new in 1.23.1
+## What's New In 1.24.0
 
-Clearer settings spacing keeps Find and Actions away from page headings. Solid
-settings backgrounds, a shorter minimap label and wider scale controls make
-settings easier to read. Your buff window keeps its chosen transparency.
+Familiar WoW-style settings put six categories and named sections beside a
+scrolling list. Find, Actions, keyboard/controller navigation and spoken
+setting names help you reach everything. Sections at the bottom now stay
+selected when clicked. Solid backgrounds, wrapped labels and complete scale
+values make the settings easier to read.
 
-Simple Mode's blue Cast Next button sits below the next-buff line and hides with
-the window. Leaving Simple Mode restores your saved title and buff-toggle
-choices. Its hover help follows the next player and spell, and the existing
-hidden-window Cast Next keybind is preserved.
+The cleaner buff window previews the next player and spell while retaining
+manual themes, custom colors and Auto choices. Simple Mode's blue Cast Next
+button stays below that line, hides with the window and restores your saved
+full-mode choices when you switch back.
 
-Checked offline. A live-game recheck of these fixes has not been recorded.
+Choose lower buff ranks to save mana, or Highest Known to follow learned ranks.
+Known single-target blessings have separate limits; greater/group versions keep
+their existing choices. Town and city pauses are independent, with town pause
+off by default. Empty queues clear old player selection.
 
-## Added in 1.23.0
-
-A cleaner flat buff window and settings layout keeps all six settings pages
-within easy reach. The buff window shows the next player and spell, while your
-chosen themes, custom colors and Auto theme choices are kept.
-
-Choose a buff's highest allowed rank in **Buffs → Spell Ranks** when you want
-to use a lower rank to save mana. **Highest Known** follows new ranks as you
-learn them. Known single-target blessings have their own limits; greater and
-group versions keep their existing choices.
-
-**Behavior** has separate town and major-city pauses. Town pause starts off,
-and your existing city choice is preserved. Supported towns include Razor Hill
-and Booty Bay. A player returning after the queue empties no longer restores an
-old selection.
-
-Checked offline. In-game verification for this version has not been recorded.
+Live mouse checks covered all 31 settings subsections on the same addon code.
+Other behavior has offline coverage; this is not a full gameplay/combat field
+pass, and the extra live wheel check was incomplete.
 
 ## Readiness
 
