@@ -77,22 +77,35 @@ function Owner:UpdatePointer(state)
     if outline.settingsRow==row then outline:SetShown(not not enabled)end
   end
 end
-function Owner:SetOffset(page,value)
-  local state=self.pages[page]
-  if not state or not Safe() then self.pending=true;return false end
-  value=math.max(0,math.min(math.max(0,state.height-state.viewportHeight),Number(value,0)))
-  local previous=state.offset
-  local ok=pcall(state.viewport.SetVerticalScroll,state.viewport,value)
-  if not ok then state.offset=previous;self.pending=true;return false end
-  state.offset=value
-  if not state.settingSlider then state.settingSlider=true;state.slider:SetValue(value);state.settingSlider=nil end
+function Owner.UpdateSelection(_,state,requested,previous)
+  local valid,inferred
   for _,section in ipairs(state.sections)do
-    local selected=section.top<=value+12
-    if selected then state.selectedSection=section.id end
+    if section.id==state.selectedSection then valid=true end
+    if section.top<=state.offset+12 then inferred=section.id end
   end
+  if requested~=nil then state.selectedSection=requested
+  elseif state.offset~=previous or not valid then state.selectedSection=inferred end
   for _,section in ipairs(state.sections)do
     X.UIStyle.Register(section.button,"navigation",{selected=section.id==state.selectedSection})
   end
+end
+function Owner:SetOffset(page,value,requested)
+  local state=self.pages[page]
+  if not state or not Safe() then self.pending=true;return false end
+  if requested~=nil then
+    local valid
+    for _,section in ipairs(state.sections)do if section.id==requested then valid=true;break end end
+    if not valid then return false end
+  end
+  value=math.max(0,math.min(math.max(0,state.height-state.viewportHeight),Number(value,0)))
+  local previous=state.offset
+  state.settingOffset=true
+  local ok=pcall(state.viewport.SetVerticalScroll,state.viewport,value)
+  state.settingOffset=nil
+  if not ok then state.offset=previous;self.pending=true;return false end
+  state.offset=value
+  if not state.settingSlider then state.settingSlider=true;state.slider:SetValue(value);state.settingSlider=nil end
+  self:UpdateSelection(state,requested,previous)
   self:UpdatePointer(state)
   return true
 end
@@ -109,9 +122,12 @@ function Owner:Reveal(widget)
 end
 function Owner:Jump(page,id)
   if not Safe() then return false end
-  if self.cfg.curTab~=page then self.options.select(page) end
   local state=self.pages[page]
-  for _,section in ipairs(state.sections)do if section.id==id then return self:SetOffset(page,section.top)end end
+  if not state then return false end
+  for _,section in ipairs(state.sections)do if section.id==id then
+    if self.cfg.curTab~=page then self.options.select(page) end
+    return self:SetOffset(page,section.top,id)
+  end end
   return false
 end
 function Owner:Select(page)
@@ -300,7 +316,13 @@ function S.Attach(cfg,options)
     self.pages[key]=state;self.sectionButtons[key]={}
     viewport:SetScript("OnMouseWheel",function(_,delta)self:SetOffset(key,state.offset-delta*48)end)
     viewport:SetScript("OnVerticalScroll",function(_,value)
-      state.offset=Number(value,state.offset);self:UpdatePointer(state)
+      if state.settingOffset then return end
+      if not Safe()then self.pending=true;return end
+      local previous=state.offset
+      state.offset=Number(value,state.offset)
+      self:UpdateSelection(state,nil,previous)
+      state.settingSlider=true;state.slider:SetValue(state.offset);state.settingSlider=nil
+      self:UpdatePointer(state)
     end)
     slider:SetScript("OnValueChanged",function(_,value)if not state.settingSlider then self:SetOffset(key,value)end end)
     for index,definition in ipairs(definitions[key])do
