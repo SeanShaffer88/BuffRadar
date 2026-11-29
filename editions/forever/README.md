@@ -9,6 +9,14 @@ buffs — with their portrait, class-colored name and icons of what they still n
 Click a name to buff them. Press one key (or one macro) to buff the next person.
 Your character comes first by default.
 
+## New In 1.24.1
+
+`/br why` now explains when shared self-buff tracking is off and shows the
+existing setting and `/br self` command to turn it back on. Self-only buffs
+remain checked, and the message describes only that coverage. All five
+language packs include the new explanations. This update changes explanations,
+not player selection, buff detection or spell ranks.
+
 ## New In 1.24.0
 
 Settings now use a familiar WoW structure: six categories with named sections

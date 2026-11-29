@@ -2,6 +2,24 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## 1.24.1 Self-Tracking Explanations
+
+Candidate and fresh offline verification are recorded in
+[1.24.1 validation](FOREVER_1.24.1_VALIDATION.md). The new explanation is
+**Unverified** in the native client; no new gameplay or combat pass is claimed.
+
+- With **Buff myself first** off, use `/br why <your exact name>`. Confirm it
+  explains that shared self-buff tracking is off and gives the existing
+  **Buffs → Self & Order** setting and `/br self` command.
+- With no missing enabled self-only buffs, confirm it describes only those
+  buffs instead of claiming that every buff is present. With a self-only buff
+  missing, confirm its actual missing-buff explanation remains.
+- Check unreadable aura/cooldown explanations and permanent/session ignores.
+  Compare the list and armed cast target before and after the diagnostic.
+- Record client build, language, exact ZIP digest and observed results. The
+  underlying player-reported self omission and stronger-buff case remain
+  unconfirmed; this patch does not claim either was corrected.
+
 ## 1.24.0 Settings Sections And Sidebar Selection
 
 Prepared candidate: `BuffRadar-1.24.0-Forever.zip`, SHA-256
