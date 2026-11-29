@@ -29,6 +29,7 @@ Coordination.lua
 UIStyle.lua
 Window.lua
 Wizard.lua
+SettingsLayout.lua
 Config.lua
 Slash.lua
 Extras.lua

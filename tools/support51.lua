@@ -268,6 +268,6 @@ return function(step, fresh)
     f.slash("config")
     local cfg=c.BuffRadarConfig
     local button=cfg.readiness.firstCast
-    assert(-button.points[1][3]+button.size[2]<=502, "settings support row extends below fallback content")
+    local row=cfg.settingsLayout.rows[button];assert(row.top+row.height<=cfg.settingsLayout.pages.readiness.height,"settings support row extends below scroll content")
   end)
 end

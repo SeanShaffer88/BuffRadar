@@ -66,8 +66,12 @@ TEST = r'''function(api, binding)
   cfg.searchBox:SetText(X.L["Profiles"]);cfg.searchBox.scripts.OnTextChanged(cfg.searchBox)
   cfg.searchBox.scripts.OnTabPressed(cfg.searchBox)
   cfg.navInput.scripts.OnEnterPressed(cfg.navInput)
-  assert(cfg.curTab=="data" and cfg.navInput:HasFocus() and cfg.navOutline.points[1][2]==cfg.profileBox,
+  local profileRow=assert(cfg.settingsLayout.rows[cfg.profileBox])
+  local profilePage=cfg.settingsLayout.pages.data
+  assert(cfg.curTab=="data" and cfg.navInput:HasFocus() and cfg.navOutline.points[1][2]==profileRow.frame,
     "Profiles lost keyboard navigation")
+  assert(profileRow.top>=profilePage.offset and profileRow.top+profileRow.focusHeight<=profilePage.offset+profilePage.viewportHeight,
+    "Profiles action did not reveal its original edit field")
   local spoken={}
   env.Enum=env.Enum or {};env.Enum.TtsVoiceType={Standard=1}
   env.TextToSpeech_GetSelectedVoice=function() return {voiceID=1} end

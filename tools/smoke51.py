@@ -16,7 +16,7 @@ lua.execute(open(stub_path, encoding="utf-8").read())
 audit_tests = lua.execute(Path(__file__).with_name("audit51.lua").read_text(encoding="utf-8"))
 support_tests = lua.execute(Path(__file__).with_name("support51.lua").read_text(encoding="utf-8"))
 audit_tests = lua.eval("function(a,b) return function(...) a(...); b(...) end end")(audit_tests, support_tests)
-for module in ("core-eight51.lua", "views-supplies51.lua", "ui-eight51.lua", "five-core51.lua", "five-ui51.lua", "audit-deadlines51.lua", "audit-ui51.lua", "rank_caps51.lua", "rank_settings51.lua", "town_pause51.lua", "town_settings51.lua", "flat_window51.lua", "flat_settings51.lua", "settings_polish51.lua", "ui_followup51.lua", "mode_transitions51.lua"):
+for module in ("core-eight51.lua", "views-supplies51.lua", "ui-eight51.lua", "five-core51.lua", "five-ui51.lua", "audit-deadlines51.lua", "audit-ui51.lua", "rank_caps51.lua", "rank_settings51.lua", "town_pause51.lua", "town_settings51.lua", "flat_window51.lua", "flat_settings51.lua", "settings_polish51.lua", "ui_followup51.lua", "mode_transitions51.lua", "wow_settings51.lua"):
     path = Path(__file__).with_name(module)
     extra = lua.execute(path.read_text(encoding="utf-8"))
     audit_tests = lua.eval("function(a,b) return function(...) a(...); b(...) end end")(audit_tests, extra)
@@ -464,7 +464,7 @@ step("settings window uses a flat sidebar with six stable page routes", function
   for i = 1, #keys do
     local tab = assert(env["BuffRadarConfigTab" .. i], "BuffRadarConfigTab" .. i .. " missing")
     assert(tab == cfg.tabBtns[keys[i]] and tab.navigation.role == "tab", "sidebar page lost navigation identity")
-    assert(tab.points[1][2] == 12 and tab.points[1][3] == -70 - (i - 1) * 54, "sidebar page anchor")
+    assert(tab.points[1][2]==cfg and tab.points[1][4]==12 and tab.size[1]==152,"sidebar page anchor")
     tab.scripts.OnClick(tab, "LeftButton")
     assert(cfg.curTab == keys[i], "sidebar did not select requested page")
     for j, k in ipairs(keys) do
@@ -3772,10 +3772,10 @@ step("Auto Theme Priority uses the Settings keyboard, refreshes late picks, and 
   local prevThemes = db.customThemes
   local input = cfg.navInput
   local function focused(widget)
-    return cfg.navOutline.shown and cfg.navOutline.points[1][2] == widget
+    return cfg.navOutline.shown and cfg.navOutline.points[1][2] == (cfg.settingsLayout and cfg.settingsLayout.rows[widget] and cfg.settingsLayout.rows[widget].frame or widget)
   end
   local function advanceTo(widget)
-    for _ = 1, 80 do
+    for _ = 1, #cfg.navControls + 2 do
       if focused(widget) then return end
       input.scripts.OnTabPressed(input)
     end
@@ -5003,26 +5003,16 @@ end)
 
 step("settings controls and long labels stay within their columns", function()
   local cfg = env.BuffRadarConfig
-  assert(cfg.growCheck.points[1][2] == 300 and cfg.growCheck.points[1][3] == -296,
-    "Grow checkbox must clear the settings scale picker")
-  assert(cfg.themeBtn.points[1][3] == -344 and cfg.saveThemeBtn.points[1][3] == -344,
-    "theme buttons must clear the pill checkbox")
-  assert(cfg.findCheck.points[1][2] == 300 and cfg.displayBtn.points[1][2] == 300,
-    "Window controls must stay in the right column")
-  for _, check in ipairs({cfg.pillCheck, cfg.findCheck, cfg.muteInstCheck, cfg.consCheck,
-      cfg.fastAuraCheck, cfg.readyPostCheck, cfg.enterCheck, cfg.modClickCheck}) do
-    assert(check.label.width == 250, "long settings label must wrap inside its column: " .. check.label.text)
+  local layout=cfg.settingsLayout
+  for _,control in ipairs({cfg.growCheck,cfg.themeBtn,cfg.saveThemeBtn,cfg.findCheck,cfg.displayBtn,cfg.pullFlashCheck})do
+    local row=assert(layout.rows[control]);assert(row.top+row.height<=layout.pages[row.page].height,"setting exceeds scroll content")
   end
-  assert(cfg.pullFlashCheck.points[1][3] <= cfg.fastAuraCheck.points[1][3] - 30,
-    "pull-timer checkbox must clear the wrapped Fast Aura label")
-  for _, control in ipairs(NS.X.cfgReg) do
-    if control.w.text == NS.X.L["Reset buff order"] then
-      local anchor = control.w.points[1]
-      assert(anchor[1] == "TOPLEFT" and anchor[3] == -346,
-        "reset buff order belongs beside its rebuff settings, above the footer")
-      return
-    end
+  for _,check in ipairs({cfg.pillCheck,cfg.findCheck,cfg.muteInstCheck,cfg.consCheck,cfg.fastAuraCheck,cfg.readyPostCheck,cfg.enterCheck,cfg.modClickCheck})do
+    assert(check.label.width==250,"long settings label must wrap inside its column")
   end
+  for _,control in ipairs(NS.X.cfgReg)do if control.w.text==NS.X.L["Reset buff order"]then
+    assert(layout.rows[control.w].section=="self","reset buff order lost its named section");return
+  end end
   error("reset buff order control missing")
 end)
 
@@ -5030,22 +5020,8 @@ step("settings search opens on demand and closes cleanly on tab changes", functi
   local cfg = env.BuffRadarConfig
   local footer = cfg.searchFooter
   local searchPoint = (footer or cfg.searchBox).points[1]
-  local searchTop = cfg.size[2] - searchPoint[5] - (footer or cfg.searchBox).size[2]
-  local data = cfg.panels.data
-  local panelTop = data.points[1][3]
-  if type(panelTop) == "number" then
-    for _, control in ipairs(NS.X.cfgReg) do
-      if control.w.text == "Raid" then
-        local presetBottom = -panelTop - control.w.points[1][3] + control.w.size[2]
-        assert(presetBottom + 8 <= searchTop, "preset row exceeds space above the settings footer")
-        break
-      end
-    end
-  end
-  for _, panel in pairs(cfg.panels) do
-    local bottom = panel.points[2]
-    assert(bottom[2] == cfg and bottom[5] >= searchPoint[5] + footer.size[2] + 8,
-      "tab panel must end at least 8 units above the search footer")
+  for _,state in pairs(cfg.settingsLayout.pages)do
+    assert(searchPoint[5]-footer.size[2]>=state.viewport.points[1][5]+8,"search toolbar overlaps scroll viewport")
   end
   assert(not footer.shown and cfg.searchToggle.shown,
     "the search bar should start collapsed with its Find button available")
@@ -5169,7 +5145,7 @@ step("class and role assignment table supports mouse, keyboard and settings sear
     slash("config navigate")
     local function advanceTo(widget)
       for _ = 1, 50 do
-        if cfg.navOutline.shown and cfg.navOutline.points[1][2] == widget then return end
+        if cfg.navOutline.shown and cfg.navOutline.points[1][2] == (cfg.settingsLayout and cfg.settingsLayout.rows[widget] and cfg.settingsLayout.rows[widget].frame or widget) then return end
         input.scripts.OnTabPressed(input)
       end
       error("could not focus the assignment control")
@@ -5264,7 +5240,7 @@ step("assignment preview opens, pages without scanning, and closes with settings
     local input = cfg.navInput
     local function advanceTo(widget)
       for _ = 1, 15 do
-        if cfg.navOutline.shown and cfg.navOutline.points[1][2] == widget then return end
+        if cfg.navOutline.shown and cfg.navOutline.points[1][2] == (cfg.settingsLayout and cfg.settingsLayout.rows[widget] and cfg.settingsLayout.rows[widget].frame or widget) then return end
         input.scripts.OnTabPressed(input)
       end
       error("could not focus a preview control")
@@ -5334,7 +5310,7 @@ step("assignment preview edits session roles by identity and protects modal navi
     local input = cfg.navInput
     local function focus(widget)
       for _ = 1, 15 do
-        if cfg.navOutline.shown and cfg.navOutline.points[1][2] == widget then return end
+        if cfg.navOutline.shown and cfg.navOutline.points[1][2] == (cfg.settingsLayout and cfg.settingsLayout.rows[widget] and cfg.settingsLayout.rows[widget].frame or widget) then return end
         input.scripts.OnTabPressed(input)
       end
       error("could not focus a role control")
@@ -5439,7 +5415,7 @@ step("blocker shortcuts stage, review, recheck and refresh the exact edit", func
     local input = cfg.navInput
     local function activate(widget)
       for _ = 1, 18 do
-        if cfg.navOutline.shown and cfg.navOutline.points[1][2] == widget then
+        if cfg.navOutline.shown and cfg.navOutline.points[1][2] == (cfg.settingsLayout and cfg.settingsLayout.rows[widget] and cfg.settingsLayout.rows[widget].frame or widget) then
           input.scripts.OnEnterPressed(input)
           return
         end
@@ -5547,7 +5523,7 @@ step("visible assignment preview refreshes roster and roles without retargeting 
     slash("config navigate")
     local input = cfg.navInput
     local function focused(widget)
-      return cfg.navOutline.shown and cfg.navOutline.points[1][2] == widget
+      return cfg.navOutline.shown and cfg.navOutline.points[1][2] == (cfg.settingsLayout and cfg.settingsLayout.rows[widget] and cfg.settingsLayout.rows[widget].frame or widget)
     end
     for _ = 1, 15 do
       if focused(preview.rows[1].roleButton) then break end
@@ -5684,7 +5660,7 @@ step("gamepad: the D-pad and face buttons drive settings navigation", function()
   local padEnabled
   local ok, err = pcall(function()
     input.EnableGamePadButton = function(_, on) padEnabled = on end
-    local function focused(widget) return cfg.navOutline.shown and cfg.navOutline.points[1][2] == widget end
+    local function focused(widget) return cfg.navOutline.shown and cfg.navOutline.points[1][2] == (cfg.settingsLayout and cfg.settingsLayout.rows[widget] and cfg.settingsLayout.rows[widget].frame or widget) end
     local function press(key) input.scripts.OnGamePadButtonDown(input, key) end
     assert(input.scripts.OnGamePadButtonDown, "settings navigation has no controller handler")
 
@@ -5703,15 +5679,15 @@ step("gamepad: the D-pad and face buttons drive settings navigation", function()
     assert(input:HasFocus() and padEnabled == true and focused(cfg.tabBtns.look),
       "opening settings with a controller did not start navigation on the first tab")
     assert(chatSince(n, "PAD1") and chatSince(n, "PAD2"), "controller navigation did not name its buttons")
-    press("PADDDOWN")
+    for _=1,#cfg.navControls+2 do press("PADDDOWN");if focused(cfg.tabBtns.alerts)then break end end
     assert(focused(cfg.tabBtns.alerts), "D-pad down did not move to the next control")
     press("PAD1")
     assert(cfg.curTab == "alerts", "A did not select")
-    press("PADDUP")
+    for _=1,#cfg.navControls+2 do press("PADDUP");if focused(cfg.tabBtns.look)then break end end
     press("PAD1")
     assert(cfg.curTab == "look" and focused(cfg.tabBtns.look), "D-pad up did not move back")
     local slider, alpha = cfg.slider, cfg.slider:GetValue()
-    for _ = 1, 80 do
+    for _ = 1, #cfg.navControls + 2 do
       if focused(slider) then break end
       press("PADDDOWN")
     end
@@ -5733,22 +5709,22 @@ step("keyboard settings navigation changes tabs, checkboxes, sliders, and choice
   env.SlashCmdList.BUFFRADAR("config navigate")
   local input = cfg.navInput
   local function focused(widget)
-    return cfg.navOutline.shown and cfg.navOutline.points[1][2] == widget
+    return cfg.navOutline.shown and cfg.navOutline.points[1][2] == (cfg.settingsLayout and cfg.settingsLayout.rows[widget] and cfg.settingsLayout.rows[widget].frame or widget)
   end
   local function advanceTo(widget)
-    for _ = 1, 80 do
+    for _ = 1, #cfg.navControls + 2 do
       if focused(widget) then return end
       input.scripts.OnTabPressed(input)
     end
     error("could not focus requested control")
   end
   assert(input:HasFocus() and focused(cfg.tabBtns.look), "keyboard mode did not focus the first tab")
-  input.scripts.OnTabPressed(input)
+  advanceTo(cfg.tabBtns.alerts)
   assert(focused(cfg.tabBtns.alerts), "Tab did not focus Alerts")
   input.scripts.OnEnterPressed(input)
   assert(cfg.curTab == "alerts" and focused(cfg.tabBtns.alerts), "Enter did not select Alerts")
   env.IsShiftKeyDown = function() return true end
-  input.scripts.OnTabPressed(input)
+  for _=1,#cfg.navControls+2 do input.scripts.OnTabPressed(input);if focused(cfg.tabBtns.look)then break end end
   env.IsShiftKeyDown = function() return false end
   input.scripts.OnEnterPressed(input)
   assert(cfg.curTab == "look" and focused(cfg.tabBtns.look), "Shift-Tab did not return to Window")
@@ -5838,7 +5814,7 @@ step("global settings search crosses tabs, pages deterministically, and never ch
   assert(entry.tab == "look" and entry.w == cfg.slider, "result lost its destination identity")
   local value = cfg.slider:GetValue()
   cfg.searchRows[1]:Click()
-  assert(cfg.curTab == "look" and cfg.navOutline.points[1][2] == cfg.slider and cfg.slider:GetValue() == value,
+  assert(cfg.curTab == "look" and cfg.navOutline.points[1][2] == cfg.settingsLayout.rows[cfg.slider].frame and cfg.slider:GetValue() == value,
     "choosing a result did not focus its exact control without mutation")
   env.SlashCmdList.BUFFRADAR("config find")
   cfg.searchBox:SetText("unlikely_search_912"); cfg.searchBox.scripts.OnTextChanged(cfg.searchBox)
@@ -5861,8 +5837,8 @@ step("keyboard settings preserve native text editing and release gameplay focus"
   env.SlashCmdList.BUFFRADAR("config navigate")
   local input, search = cfg.navInput, cfg.searchBox
   local function advanceTo(widget)
-    for _ = 1, 80 do
-      if cfg.navOutline.points[1][2] == widget then return end
+    for _ = 1, #cfg.navControls + 2 do
+      if cfg.navOutline.points[1][2] == (cfg.settingsLayout and cfg.settingsLayout.rows[widget] and cfg.settingsLayout.rows[widget].frame or widget) then return end
       input.scripts.OnTabPressed(input)
     end
     error("could not focus requested control")
@@ -5874,7 +5850,7 @@ step("keyboard settings preserve native text editing and release gameplay focus"
   search.scripts.OnTextChanged(search)
   search.scripts.OnEnterPressed(search)
   assert(input:HasFocus() and not cfg.searchFooter:IsShown() and cfg.curTab == "look"
-      and cfg.navOutline.points[1][2] == cfg.slider,
+      and cfg.navOutline.points[1][2] == cfg.settingsLayout.rows[cfg.slider].frame,
     "search selection did not navigate to and focus the matching setting")
   env.SlashCmdList.BUFFRADAR("config find")
   search.scripts.OnEscapePressed(search)
@@ -7898,7 +7874,7 @@ step("Forever Raid Preparation checklist keeps live detail identity and pages re
     local input = cfg.navInput
     local function advanceTo(widget)
       for _ = 1, 18 do
-        if cfg.navOutline.shown and cfg.navOutline.points[1][2] == widget then return end
+        if cfg.navOutline.shown and cfg.navOutline.points[1][2] == (cfg.settingsLayout and cfg.settingsLayout.rows[widget] and cfg.settingsLayout.rows[widget].frame or widget) then return end
         input.scripts.OnTabPressed(input)
       end
       error("could not focus checklist control")

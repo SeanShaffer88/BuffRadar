@@ -37,6 +37,25 @@ function WOWSTUB(chat, withTimer, noTemplates, forever, german)
     function methods.IsShown(self) return self.shown end
     function methods.IsVisible(self) return self.shown and (not self.parent or self.parent:IsVisible()) end
     function methods.GetParent(self) return self.parent end
+    function methods.SetParent(self, parent) self.parent = parent end
+    function methods.SetClipsChildren(self, value) self.clipsChildren = value end
+    function methods.DoesClipChildren(self) return self.clipsChildren or false end
+    function methods.SetScrollChild(self, child)
+      assert(not env.__combat, "protected SetScrollChild in combat")
+      self.scrollChild = child; child.parent = self
+    end
+    function methods.GetScrollChild(self) return self.scrollChild end
+    function methods.GetVerticalScrollRange(self)
+      local child = self.scrollChild
+      return math.max(0, (child and (child.height or child.size and child.size[2]) or 0)
+        - (self.height or self.size and self.size[2] or 120))
+    end
+    function methods.GetVerticalScroll(self) return self.verticalScroll or 0 end
+    function methods.SetVerticalScroll(self, value)
+      assert(not env.__combat, "protected SetVerticalScroll in combat")
+      self.verticalScroll = math.max(0, math.min(self:GetVerticalScrollRange(), value))
+      if self.scripts.OnVerticalScroll then self.scripts.OnVerticalScroll(self,self.verticalScroll) end
+    end
     function methods.EnableKeyboard(self, value) self.keyboard = value end
     function methods.SetPropagateKeyboardInput(self, value)
       assert(not env.__combat, "ADDON_ACTION_BLOCKED: SetPropagateKeyboardInput is nocombat")
@@ -52,7 +71,10 @@ function WOWSTUB(chat, withTimer, noTemplates, forever, german)
     function methods.IsMouseOver(self) return env.__mouseOver or false end
     function methods.GetStringWidth() return 120 end
     function methods.GetWidth() return 210 end
-    function methods.GetHeight() return 120 end
+    function methods.GetHeight(self)
+      if self.kind == "ScrollFrame" then return self.height or self.size and self.size[2] or 120 end
+      return 120
+    end
     function methods.GetLeft() return 40 end
     function methods.GetTop() return 600 end
     function methods.GetBottom() return 480 end
