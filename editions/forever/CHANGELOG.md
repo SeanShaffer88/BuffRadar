@@ -2,6 +2,19 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.24.1 — WoW: Forever
+
+- When shared self-buff tracking is off, `/br why` now explains that choice
+  and tells you how to turn it back on in **Buffs → Self & Order** or with
+  `/br self`.
+- Self-only buffs are still checked. If none are missing, the explanation now
+  says so instead of claiming that every buff is present. Missing self-only
+  buffs, unreadable buffs and cooldowns keep their own explanations.
+- The new messages are translated into all five supported language packs.
+
+This update improves the explanation only. It does not change which players
+are listed, which buffs are detected, or which spell ranks are cast.
+
 ## 1.24.0 — WoW: Forever
 
 Combined changes from 1.23.0, 1.23.1 and this update.

@@ -9,6 +9,14 @@ BuffRadar is a focused click-to-buff queue for **WoW: Forever** (Interface
 **Cast next buff**. Your character goes first by default. The queue is the main
 thing; optional controls stay out of the way until you want them.
 
+## New In 1.24.1
+
+`/br why` now explains when shared self-buff tracking is off and shows the
+existing setting and `/br self` command to turn it back on. Self-only buffs
+remain checked, and the message describes only that coverage. All five
+language packs include the new explanations. This update changes explanations,
+not player selection, buff detection or spell ranks.
+
 ## New In 1.24.0
 
 Settings now use a familiar WoW structure: six categories with named sections

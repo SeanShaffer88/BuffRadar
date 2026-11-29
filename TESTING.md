@@ -1,10 +1,13 @@
 # Testing and verification
 
-**Version:** BuffRadar 1.24.0 · WoW: Forever · Interface 16001 · Release Preparation
+**Version:** BuffRadar 1.24.1 · WoW: Forever · Interface 16001 · Release Preparation
 
-Current evidence is recorded in [1.24.0 validation](docs/FOREVER_1.24.0_VALIDATION.md).
-The release preserves all 32 Lua files, Bindings.xml and media from the installed
-r3 candidate; only Forever version metadata and documentation change.
+Current evidence is recorded in [1.24.1 validation](docs/FOREVER_1.24.1_VALIDATION.md).
+This patch adds clearer shared self-tracking explanations in `/br why` and all
+five language packs. Player selection, aura reading, cast decisions, rank
+choices and SavedVariables schema 28 are unchanged. The new explanations have
+not received an in-game check; their native behavior remains **Unverified**.
+The earlier scoped settings-navigation evidence below applies to that UI only.
 
 **Scoped live check:** after the authorized reload of r3, physical mouse clicks
 on all 31 settings subsections across the six categories showed the correct

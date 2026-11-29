@@ -1620,4 +1620,7 @@ NS.Locales.ruRU = {
   ["Settings Profiles"] = "Профили настроек",
   ["Encounter Debuffs"] = "Отрицательные эффекты боя",
 
+  ["Self-buff tracking is off for shared buffs. Enable Buff myself first in Buffs > Self & Order, or use /br self. Self-only buffs are still checked."] = "Отслеживание общих эффектов на себе отключено. Включите Сначала бафф на себя в Баффы > На себя и порядок или используйте /br self. Эффекты только для себя по-прежнему проверяются.",
+  ["No missing enabled self-only buffs were found."] = "Отсутствующих включённых эффектов только для себя не найдено.",
+
 }
