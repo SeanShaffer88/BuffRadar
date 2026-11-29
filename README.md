@@ -9,31 +9,29 @@ BuffRadar is a focused click-to-buff queue for **WoW: Forever** (Interface
 **Cast next buff**. Your character goes first by default. The queue is the main
 thing; optional controls stay out of the way until you want them.
 
-## New In 1.23.1
+## New In 1.24.0
 
-Settings have clearer spacing and solid backgrounds. The minimap label stays
-clear of Idle Fade, and both scale controls show complete custom values.
-Your buff window keeps its chosen transparency.
+Settings now use a familiar WoW structure: six categories with named sections
+and a scrolling list of aligned controls. Find and Actions remain close at
+hand. Search, keyboard/controller navigation and spoken setting names help you
+reach controls below the visible area. The section you click stays selected,
+including sections sharing the bottom scroll position.
 
-Simple Mode's blue **Cast next buff** button stays below the next-buff line and
-disappears with the window. Leaving Simple Mode restores your saved title and
-buff-toggle choices. The existing hidden-window Cast Next keybind is preserved.
-See the [release notes](editions/forever/CHANGELOG.md).
+This release combines the clearer flat buff window, next-player-and-spell
+preview, readable settings backgrounds and complete scale labels from the
+previous updates. Your themes, custom colors, Auto choices and buff-window
+transparency stay as you set them. Simple Mode's blue Cast Next button has its
+own space, hides with the window and restores your saved full-mode layout.
 
-These fixes have passed offline checks. Their live-game recheck remains Unverified.
+Choose a cheaper rank in **Buffs → Spell Ranks**, or use **Highest Known** to
+follow learned ranks. Single-target blessings have their own limits; greater
+and group versions keep their existing choices. Town and major-city pauses are
+separate, with town pause off by default. An empty list clears old player
+selection. See the release notes for the combined changes.
 
-## Added In 1.23.0
-
-The buff window and settings have a cleaner flat look, with six pages in the
-left navigation. See the actual next player and spell below the buff list.
-Your theme, custom colors and Auto theme choices are kept.
-
-Choose lower buff ranks in **Buffs → Spell Ranks** when you want to save mana,
-or use **Highest Known** to follow newly learned ranks. **Behavior** offers
-separate town and major-city pauses; town pause starts off and your existing
-city choice is preserved. See the [release notes](editions/forever/CHANGELOG.md).
-
-Checked offline. In-game verification for this version has not been recorded.
+Live mouse checks covered all 31 settings subsections on the same addon code.
+Broader gameplay and combat behavior are not certified by that check; the extra
+live wheel check was incomplete. Offline checks cover the remaining changes.
 
 ## Safe, smart, streamlined
 
@@ -121,8 +119,8 @@ The view and restock controls are also available in **Settings → Readiness**.
 
 ## Screenshots
 
-These screenshots show an earlier live interface. Version 1.23.0 uses the new
-flat layout described above. Select an image to view it at full size.
+These screenshots show an earlier live interface. Version 1.24.0 uses the
+category-and-section settings layout described above. Select an image to view it at full size.
 
 <table>
   <tr>

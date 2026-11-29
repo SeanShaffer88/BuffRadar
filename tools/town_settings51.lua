@@ -24,8 +24,8 @@ return function(step,fresh)
     cfg.townCheck:SetChecked(true);cfg.townCheck:Click()
     assert(not f.db.pauseInTowns and not cfg.townCheck:GetChecked(),"future refusal changed pause setting or visual value")
     X.Settings.SaveState=saveState
-    assert(cfg.bgCheck.points[1][3]~=cfg.townCheck.points[1][3],"town checkbox overlaps existing pause row")
-    assert(-cfg.wipeCheck.points[1][3]+24<=510,"Behavior watches moved beyond content budget")
+    assert(cfg.settingsLayout.rows[cfg.bgCheck].top~=cfg.settingsLayout.rows[cfg.townCheck].top,"town checkbox overlaps existing pause row")
+    local row=cfg.settingsLayout.rows[cfg.wipeCheck];assert(row.top+row.height<=cfg.settingsLayout.pages.behavior.height,"Behavior watches moved beyond scroll content")
   end)
   step("town settings: controller navigation narration and localized labels stay usable",function()
     for _,locale in ipairs({"enUS","deDE","esES","frFR","ruRU","zhCN"})do
@@ -33,8 +33,8 @@ return function(step,fresh)
       local X,c=f.X,f.client;X.OpenConfig(true);local cfg=c.BuffRadarConfig;cfg.tabBtns.behavior:Click()
       assert(cfg.townCheck and cfg.townCheck.label:GetText()==X.L["Pause in towns"])
       f.slash("config navigate")
-      for _=1,35 do if cfg.navOutline.points[1][2]==cfg.townCheck then break end;cfg.navInput.scripts.OnGamePadButtonDown(cfg.navInput,"PADDDOWN")end
-      assert(cfg.navOutline.points[1][2]==cfg.townCheck,"controller could not reach town pause")
+      for _=1,#cfg.navControls+2 do if cfg.navOutline.points[1][2]==cfg.settingsLayout.rows[cfg.townCheck].frame then break end;cfg.navInput.scripts.OnGamePadButtonDown(cfg.navInput,"PADDDOWN")end
+      assert(cfg.navOutline.points[1][2]==cfg.settingsLayout.rows[cfg.townCheck].frame,"controller could not reach town pause")
       cfg.navInput.scripts.OnGamePadButtonDown(cfg.navInput,"PAD1")
       assert(f.db.pauseInTowns and f.db.pauseInCities)
       cfg.navInput.scripts.OnKeyDown(cfg.navInput,"F1")

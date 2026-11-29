@@ -30,8 +30,8 @@ return function(step,fresh)
       for _,page in ipairs({'look','alerts','buffs','behavior','data','readiness'})do
         cfg.tabBtns[page]:Click();X.RefreshConfig();X.CfgFilter('buff');X.CfgFilter('')
         local p=cfg.searchToggle.points[1]
-        assert(p[1]=='TOPRIGHT' and p[2]==cfg and p[3]=='TOPRIGHT' and p[5]==-40,'Find overlaps page headings')
-        assert(p[5]-cfg.searchToggle.size[2]>=cfg.panels[page].points[1][3]+8,'toolbar bottom crosses content top')
+        assert(p[1]=='TOPRIGHT' and p[2]==cfg and p[3]=='TOPRIGHT' and p[5]-cfg.searchToggle.size[2]>cfg.settingsLayout.pages[page].viewport.points[1][5],'Find overlaps page headings')
+        assert(p[5]-cfg.searchToggle.size[2]>=cfg.settingsLayout.pages[page].viewport.points[1][5]+8,'toolbar bottom crosses content top')
         assert(cfg.actionsToggle.points[1][2]==cfg.searchToggle,'Actions left the shared toolbar')
       end
       cfg.searchToggle:Click();assert(cfg.searchFooter:IsShown())
@@ -60,32 +60,28 @@ return function(step,fresh)
         local label=check.label;assert(label.points[1][1]=='TOPLEFT','wrapped label still vertically centered')
         assert(label.width<=250 and check.hitInsets and check.hitInsets[3]==0,'wrapped label or hitbox escapes above its row')
       end
-      local sortHint,coordination
-      for _,fs in ipairs(c.__fontstrings)do
-        if fs.text==X.L['role = tanks & leaders · distance = nearest · need = most missing']then sortHint=fs end
-        if fs.text==X.L['Coordination']then coordination=fs end
+      local layout=cfg.settingsLayout
+      for _,page in ipairs({'look','alerts','buffs','behavior','data','readiness'})do
+        local state=layout.pages[page]
+        local previous=0
+        for _,section in ipairs(state.sections)do
+          for _,row in ipairs(state.rows)do if row.section==section.id and row.primary:IsShown()then
+            assert(row.top>=previous,'wrapped settings rows overlap')
+            assert(row.focusHeight>=math.max(row.kind=='text'and 14 or 24,row.label and row.label:GetStringHeight()or 0)+16,'wrapped label exceeds focus band')
+            previous=row.top+row.height
+          end end
+        end
+        assert(previous<=state.height,'translated controls exceed scroll content')
       end
-      assert(sortHint and coordination and sortHint.points[1][1]=='TOPLEFT','Sort help has no separate row')
-      assert(sortHint.points[1][3]-sortHint:GetStringHeight()>=coordination.points[1][3]+4,'Sort help overlaps Coordination')
-      local previous
-      for _,check in ipairs({cfg.syncCheck,cfg.requestsCheck,cfg.digestCheck,cfg.queueCheck,cfg.buddyCheck,cfg.readyPostCheck,cfg.weaponCheck,cfg.enterCheck,cfg.clickThroughCheck,cfg.modClickCheck})do
-        local y=check.points[1][3]
-        if previous then assert(y<=previous-2,'coordination labels overlap their next hit target')end
-        previous=y-math.max(24,check.label:GetStringHeight()+2)
-      end
-      assert(previous>=-502,'translated coordination controls exceed page content')
-      assert(cfg.pullFlashCheck.points[1][3]<=cfg.fastAuraCheck.points[1][3]-math.max(24,cfg.fastAuraCheck.label:GetStringHeight()+2)-2,'Fast Aura wraps into the pull alert')
-      local last=cfg.readiness.checks[#cfg.readiness.checks]
-      local top=last.points[1][3];local bottom=top-math.max(24,last.label:GetStringHeight()+2)
-      local encounter
-      for _,fs in ipairs(c.__fontstrings)do if fs.text==X.L['Encounter ID (optional)']then encounter=fs end end
-      assert(encounter and bottom>=encounter.points[1][3]+8,'controller alert overlaps Encounter ID form')
+      local fast=layout.rows[cfg.fastAuraCheck];local pull=layout.rows[cfg.pullFlashCheck]
+      assert(fast.top+fast.height<=pull.top or pull.top+pull.height<=fast.top,'Fast Aura wraps into pull alert')
       for i=1,8 do f.db.debuffRules[i]={spellID=1000+i,unit='player',encounterID=0}end
-      cfg.readiness.Update()
+      cfg.readiness.Update();X.RefreshConfig()
       for _,row in ipairs(cfg.readiness.rules)do assert(row.remove:IsShown(),'populated rule was hidden')end
       local lastRule=cfg.readiness.rules[8].remove
       local following=cfg.readiness.aura or cfg.readiness.memory
-      assert(lastRule.points[1][3]-lastRule.size[2]>=following.points[1][3]+8,'eighth debuff row overlaps following controls')
+      local a,b=layout.rows[lastRule],layout.rows[following]
+      assert(a.top+a.height<=b.top or b.top+b.height<=a.top,'eighth debuff row overlaps following controls')
     end
   end)
 end

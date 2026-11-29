@@ -4,11 +4,11 @@ return function(step,fresh,_,_,forever)
     local f=fresh({},true);local X,c=f.X,f.client;X.OpenConfig(true);local cfg=c.BuffRadarConfig
     assert(cfg.template~="ButtonFrameTemplate" and not cfg.nativeTabs,"settings kept native bottom-tab chrome")
     assert(cfg.size[1]==776 and cfg.size[2]==610,"sidebar compressed or changed original content shell")
-    for i,key in ipairs({"look","alerts","buffs","behavior","data","readiness"})do
+    for _,key in ipairs({"look","alerts","buffs","behavior","data","readiness"})do
       local button=cfg.tabBtns[key];assert(button and button.navigation.role=="tab")
       button:Click();assert(cfg.curTab==key and cfg.panels[key]:IsShown())
-      assert(button.points[1][2]==12 and button.points[1][3]==-70-(i-1)*54,"page was not in sidebar")
-      local panel=cfg.panels[key];assert(panel.points[1][2]==184 and panel.points[2][4]==-8,"content width/anchors changed")
+      assert(button.points[1][2]==cfg and button.points[1][4]==12 and button.size[1]==152,"page was not in sidebar")
+      local state=cfg.settingsLayout.pages[key];assert(state.content==cfg.panels[key] and state.viewport.scrollChild==state.content and state.content.size[1]==548,"content detached from native viewport")
       assert(button.uiStyleRole=="navigation" and cfg.uiStyleRole=="panel")
       X.UIStyle.Refresh();assert(button.uiStyleState.selected,"palette refresh lost selected sidebar state")
     end

@@ -1,16 +1,26 @@
 # Testing and verification
 
-**Version:** BuffRadar 1.23.1 · WoW: Forever · Interface 16001 · Release Preparation
+**Version:** BuffRadar 1.24.0 · WoW: Forever · Interface 16001 · Release Preparation
 
-Current release checks are recorded in [1.23.1 validation](docs/FOREVER_1.23.1_VALIDATION.md).
-User screenshots and reports identified the earlier layout and mode-transition
-bugs; they are not a field pass for the corrected 1.23.1 build. The new rendering,
-secure input and combat behavior still need their live-game recheck.
+Current evidence is recorded in [1.24.0 validation](docs/FOREVER_1.24.0_VALIDATION.md).
+The release preserves all 32 Lua files, Bindings.xml and media from the installed
+r3 candidate; only Forever version metadata and documentation change.
 
-The current UI checks are tracked in [Flat Unit Frame validation](docs/LOCAL_FLAT_UI_VALIDATION.md).
-The preceding combined rank/location checks remain in [town/city validation](docs/TOWN_CITY_PAUSE_VALIDATION.md).
+**Scoped live check:** after the authorized reload of r3, physical mouse clicks
+on all 31 settings subsections across the six categories showed the correct
+highlight and a visible heading. No setting toggles, casts or macros were used.
+No Lua-error popup was observed; this does not claim an exhaustive error-log
+inspection. An extra wheel check was not completed. Broader gameplay, protected
+input, combat taint and native performance remain **Unverified**.
 
-**Live-client verification:** **NOT RUN for this version.** The new raid harness measures actual addon logic in a chronological fake client; see [raid stress evidence](docs/RAID_STRESS_VALIDATION.md). Rank-settings validation is tracked separately in [the local candidate record](docs/LOCAL_RANK_SETTINGS_VALIDATION.md). Historical release evidence remains in [the 1.22.0 validation report](docs/FOREVER_1.22.0_VALIDATION.md). The last recorded field pass was BuffRadar 1.20.2 on WoW: Forever 1.60.1.71037. Offline checks do not certify later live-client behavior.
+The installed client binary's file version was observed as 1.60.1.71139. This is
+file metadata, not a captured in-game GetBuildInfo/API profile; Interface 16001
+remains the declared static target. No client profile was fabricated.
+
+The [raid stress record](docs/RAID_STRESS_VALIDATION.md) describes simulated
+chronological clients, not native raid measurements. Historical release evidence
+remains in the versioned validation reports; the earlier broad 1.20.2 field
+report is separate from this limited settings check.
 
 ## Automated verification
 

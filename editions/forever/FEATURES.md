@@ -7,48 +7,49 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
-## 1.23.1: Settings Readability And Simple Mode Fixes
+## 1.24.0: Familiar Settings, Ranks And Pause Choices
 
-Settings use solid backgrounds independently of the buff window's opacity.
-Find and Actions sit above page headings. Wrapped labels stay in their columns,
-the minimap label no longer crowds Idle Fade, and both scale controls retain
-complete custom values and the Custom label.
+Settings use six categories, named subsection links and a clipped scrolling
+list with aligned labels and controls. Find and Actions keep their existing
+routes. Search and keyboard/controller focus reveal settings below the visible
+area; spoken labels, translated wrapping and modal return remain available.
+Subsections sharing the bottom scroll limit retain the clicked selection.
+First opening Settings during combat defers the new layout until a safe refresh.
 
-Simple Mode reserves space for its blue Cast Next button below the next-buff
-line. Hiding the window hides the blue button while keeping the existing Cast
-Next keybind available. Leaving Simple Mode restores saved title, buff-toggle,
-finder and lock choices. Combat recovery keeps Simple Mode's extra controls
-hidden. The button's hover help follows the actual next recipient.
+Solid settings backgrounds are independent of buff-window transparency.
+The shorter minimap label stays clear of Idle Fade, and both scale controls
+show complete custom values. Manual themes, custom colors and Auto palettes
+continue to use the same shared appearance choices.
 
-Automated/offline checks passed. Native rendering, hidden-window secure input,
-combat taint behavior and these fixes' live recheck remain Unverified.
+The flat buff window previews the actual next recipient and spell. Simple
+Mode gives its blue Cast Next button separate space and hides its presentation
+with the window while preserving the existing hidden-window keybind. Full mode
+restores saved title, buff-toggle, finder and lock choices. Combat recovery
+keeps Simple Mode's advanced controls hidden.
 
-## 1.23.0: Flat Settings, Spell Ranks And Town Pauses
+**Spell Ranks**, or `/br rank settings`, lists known buffs with their learned
+ranks and saved limits. Highest Known clears a limit and follows future learned
+ranks; a numbered limit stays fixed. Low-level recipients still receive a rank
+they can use. Limits for other classes or unlearned ranks remain saved until
+explicitly changed. Reset All clears the account's rank-limit map as one
+undoable change. All known single-target blessings support limits; greater and
+group spell versions retain their existing rank choices.
 
-The main window and addon-owned settings use Flat Unit Frame styling. The six
-settings pages share left navigation while preserving their content width,
-search, keyboard/controller routes and narration. Existing manual themes,
-custom colors and Auto palettes color the same shared surfaces; Flat styling
-does not create a separate palette resolver or settings store.
+Behavior offers independent town and major-city pauses. Town pause starts off
+and the city value is preserved. Use `/br towns` or `/br cities` for the same
+settings. Recognition uses a fixed supported-settlement catalog and exact
+readable current-area names, including Razor Hill and Booty Bay. Localized
+client area names are used when available; arbitrary wilderness inns are not
+classified as towns. Individual interior boundaries remain Unverified.
 
-Behavior offers independent town and major-city pauses. Town pause starts off;
-the existing major-city value is preserved. Use `/br towns` or `/br cities` for
-the same policies. Town recognition uses a fixed supported-settlement catalog
-and exact readable current-area names, including Razor Hill and Booty Bay.
-Client-provided localized area names are used when available. Unknown locations
-and arbitrary wilderness inns are not treated as towns. Individual interior
-boundaries and native Forever location APIs remain Unverified.
+An empty queue clears old player selection. Extended offline tests cover long
+simulated groups, expiration, joins/leaves, combat and death without claiming
+native performance measurements.
 
-**Spell Ranks** on the Buffs page, or `/br rank settings`, opens a paged list
-of known buffs with their learned ranks and saved limits. Highest Known clears
-a limit and follows future learned ranks. Saved limits for other classes or
-unlearned ranks are preserved until explicitly changed. Reset All clears the
-account's full rank-limit map as one undoable change.
-
-Known single-target blessing families use the same cap policy. Greater/group
-spell versions retain their existing rank selection. Other visual concepts and
-multiple-window layouts remain proposals. Native Forever rendering and input
-behavior for the new Flat styling remain Unverified.
+Live physical clicks checked all 31 settings subsections on the same r3
+addon code for selected styling and visible headings. The extra live wheel check
+was incomplete. Native combat/taint behavior and broader gameplay remain
+Unverified; see the 1.24.0 validation report for the exact evidence boundary.
 
 ## 1.22.0: Controller Support and Queue Timing
 

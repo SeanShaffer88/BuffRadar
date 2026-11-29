@@ -124,7 +124,11 @@ function K.Controls()
     end
   end
   -- Main tabs first, then the visible controls in row order.
+  table_sort(entries, function(a,b) return a.order < b.order end)
   table_sort(controls, function(a, b)
+    local layout=cfg.settingsLayout
+    local first,second=layout and layout.rows[a.widget],layout and layout.rows[b.widget]
+    if first and second and first.top~=second.top then return first.top<second.top end
     local y1, y2 = math_floor((a.widget:GetTop() or 0) / 8), math_floor((b.widget:GetTop() or 0) / 8)
     if y1 ~= y2 then return y1 > y2 end
     local x1, x2 = a.widget:GetLeft() or 0, b.widget:GetLeft() or 0
@@ -164,14 +168,18 @@ function K.Speak(text)
 end
 
 function K.Focus(entry)
-  K.current = entry
   if not entry then
+    K.current = nil
+    cfg.navOutline.settingsRow = nil
     cfg.navOutline:Hide()
     cfg.navStatus:SetText("")
     K.sequence = (K.sequence or 0) + 1
     return
   end
   local widget = entry.widget
+  if cfg.settingsLayout and cfg.settingsLayout.rows[widget]
+    and not cfg.settingsLayout:Reveal(widget) then K.Focus(nil);return false end
+  K.current = entry
   local label = entry.label
   if type(label) == "function" then label = label() end
   if type(label) ~= "string" or label == "" then label = L["Setting"] end
@@ -185,8 +193,12 @@ function K.Focus(entry)
   cfg.navStatus:SetText(text)
   local border = cfg.navOutline
   border:ClearAllPoints()
-  border:SetPoint("TOPLEFT", widget, "TOPLEFT", -2, 2)
-  if entry.role == "check" then
+  local layoutRow = cfg.settingsLayout and cfg.settingsLayout.rows[widget]
+  border.settingsRow = layoutRow
+  border:SetPoint("TOPLEFT", layoutRow and layoutRow.frame or widget, "TOPLEFT", -2, 2)
+  if layoutRow then
+    border:SetPoint("BOTTOMRIGHT", layoutRow.frame, "TOPLEFT", cfg.settingsLayout.contentWidth+2, -(layoutRow.focusHeight or layoutRow.height)-2)
+  elseif entry.role == "check" then
     border:SetPoint("BOTTOMRIGHT", widget.label, "BOTTOMRIGHT", 2, -2)
   else
     border:SetPoint("BOTTOMRIGHT", widget, "BOTTOMRIGHT", 2, -2)
@@ -218,6 +230,7 @@ function K.Stop(cancel)
   cfg.navInput:ClearFocus()
   cfg.navInput:Hide()
   cfg.navOutline:Hide()
+  cfg.navOutline.settingsRow = nil
   cfg.navStatus:Hide()
   cfg.navButton:SetText(L["Keyboard Navigation"])
 end
@@ -266,6 +279,8 @@ function K.Act(delta)
   local entry = K.current
   if not K.InScope(entry) then K.Move(1); return end
   local widget = entry.widget
+  if cfg.settingsLayout and cfg.settingsLayout.rows[widget]
+    and not cfg.settingsLayout:Reveal(widget) then K.Focus(nil);return false end
   if delta and entry.adjust then
     entry.adjust(delta)
   elseif delta then
@@ -598,6 +613,7 @@ end
 -- Hover help for a settings control: a white title line plus wrapped detail.
 -- heading/text may be functions, for help that depends on the current state.
 local function Tip(widget, heading, text)
+  widget.settingsHelp = text
   widget:HookScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(type(heading) == "function"   and   heading()   or   heading, 1, 1, 1)
@@ -839,7 +855,7 @@ SelectTab = function(key)
   end
   if cfg.searchToggle and cfg.panels[key] then
     cfg.searchToggle:ClearAllPoints()
-    cfg.searchToggle:SetPoint("TOPRIGHT", cfg, "TOPRIGHT", -16, -40)
+    cfg.searchToggle:SetPoint("TOPRIGHT", cfg, "TOPRIGHT", -16, -48)
     cfg.searchToggle:SetShown(not simple)
     if cfg.actionsToggle then
       cfg.actionsToggle:ClearAllPoints()
@@ -847,6 +863,7 @@ SelectTab = function(key)
       cfg.actionsToggle:SetShown(not simple)
     end
   end
+  if cfg.settingsLayout then cfg.settingsLayout:Select(key) end
 
 end
 
@@ -3669,6 +3686,7 @@ local function BuildConfig()
     cfg.tabBtns[key]=btn
     local panel=CreateFrame("Frame",nil,cfg)
     panel.searchTab=key
+    X.SettingsLayout.PreparePage(panel)
     panel:SetPoint("TOPLEFT",CONTENT_LEFT,-70)
     panel:SetPoint("BOTTOMRIGHT",cfg,"BOTTOMRIGHT",-8,38)
     panel:Hide();cfg.panels[key]=panel
@@ -4719,8 +4737,8 @@ local function BuildConfig()
 
   -- Keep search in a separate footer below the tab content.
   local footer = CreateFrame("Frame", nil, cfg)
-  footer:SetSize(360, 20)
-  footer:SetPoint("BOTTOMLEFT", cfg, "BOTTOMLEFT", CONTENT_LEFT + 8, 10)
+  footer:SetSize(390, 22)
+  footer:SetPoint("TOPLEFT", cfg, "TOPLEFT", CONTENT_LEFT + 8, -48)
   cfg.searchFooter = footer
   local searchBox = X.PanelWidget("EditBox", nil, footer, "InputBoxTemplate")
   searchBox:SetSize(180, 20)
@@ -4856,6 +4874,8 @@ local function BuildConfig()
   end
   for _,button in pairs(cfg.soundBtns or {}) do RecordPreferenceButton(button) end
   for _,button in pairs(cfg.colorBtns or {}) do RecordPreferenceButton(button) end
+  cfg.settingsLayoutOptions={register=K.Register,select=function(key) SelectTab(key);RefreshConfig() end}
+  cfg.settingsLayout,cfg.settingsLayoutDeferred=X.SettingsLayout.Attach(cfg,cfg.settingsLayoutOptions)
   SelectTab("look")
   ApplyConfigMode()
   cfg:Hide()
@@ -5054,6 +5074,10 @@ RefreshConfig = function()
   AssignmentUI.Update()
   if X.RefreshRankCapSettings then X.RefreshRankCapSettings() end
   if cfg.searchFooter:IsShown() then UpdateSearch() end
+  if cfg.settingsLayoutDeferred and not cfg.settingsLayout then
+    cfg.settingsLayout,cfg.settingsLayoutDeferred=X.SettingsLayout.Attach(cfg,cfg.settingsLayoutOptions)
+  end
+  if cfg.settingsLayout then cfg.settingsLayout:Reflow() end
   X.UIStyle.Refresh()
   if K.active and not K.edit and not K.InScope(K.current) then K.Move(1) end
 end

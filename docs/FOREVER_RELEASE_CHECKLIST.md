@@ -2,6 +2,31 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## 1.24.0 Settings Sections And Sidebar Selection
+
+Prepared candidate: `BuffRadar-1.24.0-Forever.zip`, SHA-256
+`cbed08c544d85e440b30fc69c08f2c6a443ad2e2aa2cc403674e3bb5c0c98dd5`.
+Local Windows and POSIX tagged packages match exactly, exit 0. Full gate results
+are recorded in [1.24.0 validation](FOREVER_1.24.0_VALIDATION.md).
+
+**Partially Verified:** the same 32 Lua files, Bindings.xml and media were
+installed as r3 (version metadata 1.23.1) and checked after the authorized reload
+on 2026-11-28. The maintainer physically clicked all 31 settings subsections
+across the six categories; each showed its selected highlight and matching
+heading. No setting toggles, casts or macros were used. No Lua-error popup was
+observed; no exhaustive error-log check is claimed. The extra live mouse-wheel
+check was **Incomplete**, not passed.
+
+The installed client binary file version was 1.60.1.71139. This is file metadata,
+not a captured in-game GetBuildInfo/API profile. The exact 1.24.0 ZIP has not
+received a separate complete in-game field pass; its code is byte-identical to
+that r3 check, with only version metadata and documentation changed.
+
+Still Unverified in the native client: the extra wheel check, keyboard/controller
+editing and narration, first opening Settings during combat, protected casts,
+combat taint, native performance and broader gameplay. The earlier manual
+scenarios below remain applicable; this limited check does not mark them passed.
+
 ## 1.23.1 Settings And Mode Transitions
 
 These live checks remain Unverified for 1.23.1 until performed against its exact ZIP:

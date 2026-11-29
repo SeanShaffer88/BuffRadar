@@ -169,3 +169,22 @@ report that never executes packaged Lua. Add a trusted source folder and
 `--static-only` to compare the ZIP with the source without running it. Supplying
 a source folder without `--static-only` also runs a simulated startup, and should
 only be done with source you trust. None of these checks runs the actual game.
+
+### Local Settings Layout Candidate
+
+`wow_settings51.lua` runs through the existing `smoke51.py` host. It checks the
+six settings pages, original control identities, section links, wheel and slider
+scrolling, controller/search focus, clipped pointer access, conditional rows,
+translated text wrapping, and failure recovery. Its font and input adapters are
+declared offline fixtures; they do not establish native rendering or taint safety.
+
+The shared `BuffRadar/SettingsLayout.lua` module loads before `Config.lua`.
+`PreparePage(panel)` records the six owned pages' text regions, and
+`Attach(cfg, {register = K.Register, select = selectPage})` arranges their existing
+controls without copying preference logic. Its owner exposes `Reflow()`,
+`Select(page)`, `Jump(page, section)`, and `Reveal(widget)`. Focus and activation
+must honor a failed reveal. The module starts no timers and adds no saved state.
+Missing native scroll capabilities leave the original settings layout available.
+`Attach` returns `(owner, false)` on success, `(nil, true)` while suspension makes
+attachment unsafe, and `(nil, false)` for unsupported native capabilities. Only
+the retryable suspension result is retried by the existing safe settings refresh.

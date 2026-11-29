@@ -65,7 +65,8 @@ return function(step,fresh)
       local f=New(locale);local X,c=f.X,f.client;X.OpenConfig(true);local cfg=c.BuffRadarConfig
       local check=cfg.minimapCheck
       assert(check.label:GetText()==X.L['Minimap button'],'long minimap instruction crowds Idle Fade')
-      assert(check.points[1][2]+24+4+check.label:GetStringWidth()<cfg.fadeSlider.points[1][2],'minimap label enters Idle Fade column')
+      local a,b=cfg.settingsLayout.rows[check],cfg.settingsLayout.rows[cfg.fadeSlider]
+      assert(a.top+a.height<=b.top or b.top+b.height<=a.top,'minimap label overlaps Idle Fade row')
     end
   end)
   step('UI followup: native and fallback scales retain the complete custom value',function()
@@ -87,9 +88,12 @@ return function(step,fresh)
           end
         end
         assert(f.db.scale==value and f.db.cfgScale==value,'scale picker changed custom settings')
-        assert(cfg.scaleDrop.points[1][1]=='TOPLEFT' and cfg.scaleDrop.points[1][2]+(cfg.scaleDrop.width or cfg.scaleDrop.size[1])<=250,'window scale picker enters right column')
-        assert(cfg.cfgScaleDrop.points[1][1]=='TOPLEFT' and cfg.cfgScaleDrop.points[1][2]+(cfg.cfgScaleDrop.width or cfg.cfgScaleDrop.size[1])<=250,'settings scale picker enters right column')
-        assert(cfg.pillCheck.points[1][3]<=cfg.themeBtn.points[1][3]-cfg.themeBtn.size[2]-4,'theme buttons enter wrapped pill label')
+        for _,control in ipairs({cfg.scaleDrop,cfg.cfgScaleDrop})do
+          local row=cfg.settingsLayout.rows[control];local point=control.points[1]
+          assert(point[1]=='TOPLEFT' and point[4]+(control.width or control.size[1])<=row.frame.width,'scale picker enters scroll gutter')
+        end
+        local a,b=cfg.settingsLayout.rows[cfg.pillCheck],cfg.settingsLayout.rows[cfg.themeBtn]
+        assert(a.top+a.height<=b.top or b.top+b.height<=a.top,'theme button overlaps pill label')
         end
       end
     end
