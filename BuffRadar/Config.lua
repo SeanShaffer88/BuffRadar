@@ -3445,7 +3445,7 @@ function Actions.Add(id, category, label, command, writable, run)
   Actions.definitions[#Actions.definitions + 1] = entry
   Actions.byID[id] = entry
 end
-Actions.Add("why", "Inspect", L["Why This Buff?"], "/br why <name>", false, Actions.OpenWhy)
+Actions.Add("why", "Inspect", L["Why This Buff?"], "/br why <name|me|self>", false, Actions.OpenWhy)
 Actions.Add("preparation", "Inspect", L["Raid Preparation"], "/br prep", false, function() X.OpenRaidPreparation(false) end)
 Actions.Add("coverage", "Inspect", L["Raid Coverage"], "/br coverage", false, function() X.OpenRaidCoverage() end)
 Actions.Add("preview", "Inspect", L["Assignment Preview"], "/br buffassign preview", true, function() X.OpenAssignments(true) end)

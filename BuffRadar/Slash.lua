@@ -229,7 +229,7 @@ local function HandleSlash(msg)
   -- Read-only diagnostics use the current queue and must not rebuild it.
   if cmd == "why" then
     if rest == "" then
-      Print(L["Usage: /br why <name> - say why a player is or is not on the list"])
+      Print(L["Usage: /br why <name|me|self> - explain why a player or you are not on the list"])
     else
       X.Why(rest)
     end
@@ -1510,7 +1510,7 @@ local function HandleSlash(msg)
     Print(L["  /br alertsound droplet|system|none  - new-name alert sound"])
     Print(L["  /br fallsound on|off  - distinct sound when a buff falls off in combat (#33)"])
     Print(L["  /br grouppair \"Single\" \"Group\"  - your own Shift-click group-cast pair"])
-    Print(L["  /br why <name>  - why a player is or is not on the list"])
+    Print(L["  /br why <name|me|self>  - why a player or you are not on the list"])
     Print(L["  /br announce  - post missing buffs to party/raid chat"])
     Print(L["  /br signore <name> | unsignore <name>  - ignore for this session only"])
     Print(L["  /br bg  - pause in battlegrounds   /br minimap  - toggle minimap button"])

@@ -159,7 +159,7 @@ Actual merchant behavior and native rendering remain **Unverified**.
   results, Previous/Next paging and exact-control focus. Selecting a result
   leaves its value unchanged. Escape closes search; keyboard navigation and
   narration remain available.
-- **Assignments and preparation:** `/br why <name>`, `/br coverage` and
+- **Assignments and preparation:** `/br why <name>` or `/br why me`, `/br coverage` and
   `/br prep` explain rules and distinguish missing buffs from unknown readings.
   Missing role data falls back to the class's World assignment cell.
 - **Profiles and troubleshooting:** `/br profile` manages named profiles;
@@ -681,7 +681,7 @@ WoW: Forever on 2026-11-14.
 - Pull countdown on the coverage line while a pull timer runs (with `/br pullflash` on).
 - `/br grouppair "Single" "Group"` - your own Shift-click group-cast pairs.
 - "Cast next group buff" key binding - casts the group version of the first row's buff.
-- `/br why <name>` - the deciding reason a player is or is not on the list.
+- `/br why <name>` or `/br why me` - the deciding reason a player or you are or are not on the list.
 - Settings window and slash commands moved to their own files (internal; no behaviour change).
 
 ## Added in 1.14.0

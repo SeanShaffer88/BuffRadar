@@ -122,7 +122,7 @@ English, German, French, Spanish, Russian and Simplified Chinese interface text 
 - **Nearby discovery depends on the game.** Friendly nameplates help find ungrouped players; your group, target and mouseover also contribute. BuffRadar cannot see every player in the surrounding area.
 - **Choose where it pauses.** Towns and major cities have separate settings. Other options cover battlegrounds and arenas, flight paths, low mana, and party-or-raid-only use. PvP eligibility also affects which players can appear.
 - **Unknown means unknown.** When the game withholds buff or range information, BuffRadar explains the limitation. Estimated range is an optional, labeled choice. The addon cannot guarantee line of sight before a cast.
-- **Troubleshooting is built in.** `/br why <name>` explains why a player is or is not listed, including applicable rules and disabled shared self-buff checks. `/br support` opens a local report that leaves out player names, macro contents and cast history. You choose whether to share it.
+- **Troubleshooting is built in.** `/br why <name>` explains why a player is or is not listed, including applicable rules and disabled shared self-buff checks; `/br why me` diagnoses your own row without relying on your readable character name. `/br support` opens a local report that leaves out player names, macro contents and cast history. You choose whether to share it.
 
 [Source Code, Player Guide and Bug Reports](https://github.com/SeanShaffer88/BuffRadar)
 
