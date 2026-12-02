@@ -448,3 +448,37 @@ Forever TOC version to match the tag, verifies the packaged addon and stable
 binding names, and re-downloads the published files without overwriting an
 existing release. Track field results by ZIP SHA-256 so changed bytes don't
 inherit earlier verification.
+
+## 2026-12-01 — Player feedback batch: minimal chrome, portrait grid, stronger ranks, per-class rules (1.25.0)
+
+- Three forum reports drove this batch. (1) A "hide everything" window
+  request became two settings, not one mode: `minimalChrome` (no title,
+  strip, bottom bars, background or border; window hidden while the list
+  is empty, like auto-hide) and `layoutMode = "grid"` (the same secure
+  row buttons rendered as wrapping square portrait buttons; list stays
+  the default). Grid reuses the row pool and its HookScript click path —
+  no new secure buttons, no SetScript on secure buttons.
+- (2) Rank-aware coverage: aura reads now also return the aura's spell
+  ID, and `X.StrongerAura` compares it with the caster's rank records.
+  An existing rank above the highest castable rank (rank cap included),
+  or any unlearned rank of a known spell (ranks are learned in ascending
+  order; the completed-spellbook guard keeps this conservative), counts
+  as covered at any remaining duration, because a weaker cast cannot
+  replace it. This supersedes the 1.24.1 validation note that no safe
+  strength comparison was established — the comparison is by spell ID
+  against the player's own rank table, never by name or duration.
+  The related "exclude other priests" ask needs no new toggle: class
+  assignments already cover it, and the rank fix removes the main reason
+  low-level priests saw stronger priests' holders at all.
+- (3) Class-target rules (`buffAssignments`, `blessingPreferences`) were
+  account-wide, so a rule set on one character leaked to every other
+  class. dbVersion 29 scopes them per caster class: `rulesClass` names
+  the class owning the live maps, `classRules` archives the others, and
+  Load swaps on class change. Migration behaviour: the first class to
+  log in after the update keeps the existing rules untouched (they were
+  most likely set on that kind of character is unknowable, so nothing is
+  discarded); each other class starts clean and builds its own archive.
+  Named profiles still apply rules explicitly when loaded. Everything
+  else in the save stays account-wide, as before.
+- All three behaviours are smoke-covered in one new trial step and are
+  Unverified in game.

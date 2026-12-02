@@ -3864,6 +3864,16 @@ local function BuildConfig()
     function(v) db.twoCol = v; Refresh() end)
   cfg.twoColCheck:SetPoint("TOPLEFT", 10, -396)
 
+  cfg.minimalCheck = MakeCheck(look, L["Minimal chrome (no bars or background)"],
+    function() return db.minimalChrome end,
+    function(v) db.minimalChrome = v; ApplyAppearance(); X.ApplyRowLayout(); Refresh() end)
+  cfg.minimalCheck:SetPoint("TOPLEFT", 10, -490)
+
+  cfg.gridCheck = MakeCheck(look, L["Portrait grid instead of rows"],
+    function() return db.layoutMode == "grid" end,
+    function(v) db.layoutMode = v and "grid" or "list"; X.ApplyRowLayout(); Refresh() end)
+  cfg.gridCheck:SetPoint("TOPLEFT", 300, -490)
+
   cfg.wizardBtn = MakeButton(look, L["Quick Setup"], 150, function()
     K.Stop()
     X.OpenWizard()
@@ -4554,6 +4564,8 @@ local function BuildConfig()
   Tip(cfg.minimapCheck, L["Minimap button"], L["Left-click it to show or hide the window, right-click for settings, drag it around the minimap. The addon compartment (minimap menu) works either way."])
   Tip(cfg.growCheck, L["Grow the list upward"], L["The window stands on its bottom edge and the list grows upward instead of down — handy when the window sits low on the screen. The saved position remembers the form. Same as /br growup."])
   Tip(cfg.twoColCheck, L["Two columns when the list is long"], L["With more than 8 people on the list, the rows split into two side-by-side columns and the window widens, instead of growing one tall column. Same as /br twocol."])
+  Tip(cfg.minimalCheck, L["Minimal chrome (no bars or background)"], L["Hides the title, the toggle strip and the bottom bars, and removes the window background and border. While nobody needs a buff the window hides completely; listed players show as plain rows or portraits. Same as /br minimal."])
+  Tip(cfg.gridCheck, L["Portrait grid instead of rows"], L["Each player who needs a buff becomes a portrait button in a wrapping grid. Click a portrait to buff that player, exactly like clicking their row. Same as /br layout grid."])
   Tip(cfg.themeBtn, function()
     return db.theme == X.AUTO_THEME_ID   and   X.ThemeLabel(true)   or   L["Color theme"]
   end, L["Preview built-in, saved, and Auto themes. Apply saves the choice; Cancel keeps your current theme. /br theme preview opens this panel."])
@@ -4956,6 +4968,8 @@ RefreshConfig = function()
   if cfg.readiness and cfg.panels.readiness:IsShown() then cfg.readiness.Update() end
   if cfg.growCheck then cfg.growCheck:Update() end
   if cfg.twoColCheck then cfg.twoColCheck:Update() end
+  if cfg.minimalCheck then cfg.minimalCheck:Update() end
+  if cfg.gridCheck then cfg.gridCheck:Update() end
   if cfg.themeBtn then
     cfg.themeBtn:SetText(string.format(L["Theme: %s"], X.ThemeLabel()))
   end

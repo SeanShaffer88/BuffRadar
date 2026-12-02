@@ -52,6 +52,16 @@ need them.
   Russian and Simplified Chinese packs cover settings, help and visible
   status and error messages.
 
+## What's New In 1.25.0
+
+Go invisible: minimal chrome removes the title, bars, background and
+border, and the window hides completely while nobody needs a buff. Or
+switch to the portrait grid and click faces instead of rows. Players
+carrying a stronger rank of your buff than you can cast no longer show
+up as needing it, and buff rules you set on one character (assignments,
+blessing preferences) stay on that character's class instead of leaking
+to your alts.
+
 ## What's New In 1.24.0
 
 Familiar WoW-style settings put six categories and named sections beside a

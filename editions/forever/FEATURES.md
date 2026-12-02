@@ -7,6 +7,35 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
+## 1.25.0: Minimal Chrome, Portrait Grid, Stronger Ranks, Per-Class Rules
+
+- **Minimal chrome** (`/br minimal [on|off]`, Settings → Window → Window
+  Layout): hides the title, toggle strip and bottom bars (coverage, focus,
+  next and counter lines) and removes the window background and border.
+  While the list is empty the window hides completely, like auto-hide;
+  listed players show as plain rows with no background behind them.
+- **Portrait grid** (`/br layout grid`, same settings section): each listed
+  player becomes a square portrait button in a grid that wraps at the
+  window width. The buttons are the same secure row buttons as list mode,
+  so clicking a portrait casts the same buff with the same combat
+  protection; the row tooltip still shows name and missing buffs. List
+  mode stays the default.
+- **Stronger-rank coverage:** when a player's existing buff (read by spell
+  ID) is a rank stronger than the highest rank the player can cast —
+  counting saved rank caps, and counting any rank of a known spell the
+  player has not learned yet — the player counts as covered at any
+  remaining duration, because a weaker cast cannot replace a stronger
+  one. Equal or weaker ranks keep the normal rebuff timing.
+- **Per-class class-target rules:** assignments and blessing preferences
+  are archived per caster class (dbVersion 29). The first class to log in
+  after the update keeps the existing rules; other classes start clean
+  and get their own rules swapped in on later logins. Named profiles are
+  unchanged and still apply rules explicitly when loaded.
+
+**Verification:** covered by the offline fake-client gate (one new trial
+step exercises all three behaviours, including a relog class swap).
+Live behaviour remains **Unverified** until field-tested.
+
 ## Unreleased: pre-pull readiness alerts
 
 - At an out-of-combat ready check or dungeon/raid entry, report missing food,

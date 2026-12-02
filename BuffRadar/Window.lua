@@ -24,7 +24,19 @@ local WIDTH     = X.Settings.Defaults.width
 local MIN_WIDTH, MAX_WIDTH = X.Settings.MinWidth, X.Settings.MaxWidth
 local HEADER_H  = 24
 local MAX_ICONS = 5
-local function FooterHeight() return db and db.simpleMode and 38 or 16 end
+local GRID_CELL = 38  -- portrait-grid button size (layoutMode = "grid")
+local function Minimal() return db and db.minimalChrome end
+local function Grid() return db and db.layoutMode == "grid" end
+local function TitleShown() return db and db.showTitle and not db.minimalChrome end
+local function GridCols()
+  local gap = (db and db.rowGap) or 0
+  local w = (db and db.width) or WIDTH
+  return math_max(1, math_min(MAX_ROWS, math_floor((w - 6 + gap) / (GRID_CELL + gap))))
+end
+local function FooterHeight()
+  if Minimal() then return 0 end
+  return db and db.simpleMode and 38 or 16
+end
 
 local frame, title, countText, emptyText, overflowText, combatText, nextBtn, coverText
 local footerText, focusText, gear, closeButton, nextPreview, nearbyButton
@@ -49,6 +61,11 @@ local visibleLimit = MAX_ROWS
 local viewportMode, viewportSearch, viewportRole, viewportTwoCol, rowWheelEnabled
 local columns, rowsPerColumn, previousRowsTall = 1, MAX_ROWS, nil
 local rowHeight, topHeight = ROW_H, HEADER_H
+local function RowsHeight(rowsTall)
+  if rowsTall <= 0 then return 0 end
+  local cell = Grid() and GRID_CELL or rowHeight
+  return rowsTall * cell + math_max(0, rowsTall - 1) * ((db and db.rowGap) or 0)
+end
 local titleLayoutState, titleKey, geometryPending, appearancePending, flashPending
 local currentAlpha, pillPeek, groupWrapped
 local lastCounterSession, lastCounterTotal, lastCounterRoom
@@ -85,7 +102,7 @@ end
 -- like the Buffs tab) and the role filter chips on the right.
 ---------------------------------------------------------------------------
 local function BarHeight()
-  return (db and db.showStrip and core.HasAnyBuff()) and 18 or 0
+  return (db and db.showStrip and not db.minimalChrome and core.HasAnyBuff()) and 18 or 0
 end
 
 local function RefreshStrip()
@@ -139,7 +156,7 @@ function X.UpdateFade()
       -- Above a titleless window where space permits; otherwise only the
       -- hovered button overlays its corner.
       local above = false
-      if not db.showTitle then
+      if not TitleShown() then
         local ceiling, top = UIParent:GetTop(), frame:GetTop()
         above = ceiling and top
           and ceiling * UIParent:GetEffectiveScale() - top * frame:GetEffectiveScale()
@@ -1170,8 +1187,10 @@ local function ApplyAppearance()
   end
   appearancePending = nil
   flashPending = nil
-  X.UIStyle.Register(frame, "panel", { border = db.showBorder, alpha = db.bgAlpha or 0.92, palette = true })
+  X.UIStyle.Register(frame, "panel", { border = db.showBorder and not db.minimalChrome, alpha = db.minimalChrome and 0 or (db.bgAlpha or 0.92), palette = true })
   if pill then X.UIStyle.Register(pill, "panel", { border = db.showBorder, alpha = db.bgAlpha or 0.92, palette = true }) end
+  if gear then gear:SetShown(not db.minimalChrome) end
+  if nearbyButton then nearbyButton:SetShown(not db.minimalChrome and not (db.clickThrough and db.locked)) end
   for i = 1, #rows do TintRowHover(rows[i]) end
   X.UIStyle.Register(title, "section", { font = "title", palette = true })
   for _, label in ipairs({ countText, emptyText, overflowText, footerText, focusText, coverText,
@@ -1182,10 +1201,10 @@ local function ApplyAppearance()
   if grip then grip:SetShown(not db.locked) end
   if leftGrip then leftGrip:SetShown(not db.locked) end
   if widthHandle then widthHandle:SetShown(not db.locked) end
-  title:SetShown(db.showTitle and true or false)
-  if titleLayoutState ~= db.showTitle then X.ApplyRowLayout() end
+  title:SetShown(TitleShown() and true or false)
+  if titleLayoutState ~= TitleShown() then X.ApplyRowLayout() end
   combatText:ClearAllPoints()
-  if db.showTitle then
+  if TitleShown() then
     combatText:SetPoint("LEFT", title, "RIGHT", 6, 0)
   else
     combatText:SetPoint("TOPLEFT", frame, "TOPLEFT", 9, -8)
@@ -1341,7 +1360,7 @@ function X.ApplyClickThrough()
   if nextPreview then nextPreview:EnableMouse(mouse) end
   if selectedStatus then selectedStatus:EnableMouse(mouse) end
   if frame.nextStatus then frame.nextStatus:EnableMouse(mouse) end
-  if nearbyButton then nearbyButton:SetShown(mouse) end
+  if nearbyButton then nearbyButton:SetShown(mouse and not db.minimalChrome) end
   ApplyRowWheel()
   if X.UpdateFade then X.UpdateFade() end
   if X.ApplySimpleMode then X.ApplySimpleMode() end
@@ -1351,13 +1370,13 @@ end
 -- must wait until combat ends.
 function X.ApplyRowLayout()
   if not frame or not X.SecureWriteAllowed() then return end
-  titleLayoutState = db.showTitle
+  titleLayoutState = TitleShown()
   local h = db.compact and 16 or ROW_H
-  local header = db.showTitle and HEADER_H or 0
+  local header = TitleShown() and HEADER_H or 0
   local barHeight = BarHeight()
   rowHeight = h
   if findBar then
-    findBar:SetShown(db.findBox and true or false)
+    findBar:SetShown(db.findBox and not db.minimalChrome and true or false)
     findBar:ClearAllPoints()
     findBar:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, -header - barHeight)
     findBar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -4, -header - barHeight)
@@ -1378,7 +1397,7 @@ function X.ApplyRowLayout()
   emptyText:ClearAllPoints()
   emptyText:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -top - 3)
   countText:ClearAllPoints()
-  if db.showTitle then
+  if TitleShown() then
     countText:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -24, -6)
   else
     countText:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, 6)
@@ -1386,7 +1405,7 @@ function X.ApplyRowLayout()
   if footerText then
     footerText:ClearAllPoints()
     footerText:SetPoint("LEFT", nearbyButton or gear, "RIGHT", 5, 0)
-    footerText:SetPoint("RIGHT", frame, "BOTTOMRIGHT", db.showTitle and -16 or -48, 13)
+    footerText:SetPoint("RIGHT", frame, "BOTTOMRIGHT", TitleShown() and -16 or -48, 13)
   end
   -- Two-column layout (1.9.0): rows fill the first column top to
   -- bottom, then the second. PaintRowViewport selects the column count.
@@ -1395,14 +1414,39 @@ function X.ApplyRowLayout()
   local cellW = (db.width or WIDTH) + 6  -- column width + the gap
   local isz = (db.iconSize or 0) > 0 and db.iconSize or (db.compact and 12 or 16)
   local ts = db.textScale or 1
+  local grid, gridCols, gap = Grid(), GridCols(), db.rowGap or 0
   for i, row in ipairs(rows) do
-    local col = math_floor((i - 1) / per)
-    local idx = (i - 1) % per
-    row:SetHeight(h)
     row:ClearAllPoints()
-    row:SetPoint("TOPLEFT", frame, "TOPLEFT", 6 + col * cellW, -top - idx * (h + (db.rowGap or 0)))
-    row:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -(6 + (cols - 1 - col) * cellW), -top - idx * (h + (db.rowGap or 0)))
-    if row.portrait then row.portrait:SetShown(not db.compact) end
+    if grid then
+      -- Portrait grid: the same secure row buttons become square portrait
+      -- buttons, wrapping after gridCols; name, tag and buff icons stay
+      -- hidden (the row tooltip still carries the details).
+      local col = (i - 1) % gridCols
+      local idx = math_floor((i - 1) / gridCols)
+      row:SetSize(GRID_CELL, GRID_CELL)
+      row:SetPoint("TOPLEFT", frame, "TOPLEFT", 6 + col * (GRID_CELL + gap), -top - idx * (GRID_CELL + gap))
+      if row.portrait then
+        row.portrait:SetSize(GRID_CELL - 2, GRID_CELL - 2)
+        row.portrait:ClearAllPoints()
+        row.portrait:SetPoint("CENTER", row, "CENTER", 0, 0)
+        row.portrait:SetShown(true)
+      end
+      if row.name then row.name:Hide() end
+      if row.tag then row.tag:Hide() end
+    else
+      local col = math_floor((i - 1) / per)
+      local idx = (i - 1) % per
+      row:SetHeight(h)
+      row:SetPoint("TOPLEFT", frame, "TOPLEFT", 6 + col * cellW, -top - idx * (h + (db.rowGap or 0)))
+      row:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -(6 + (cols - 1 - col) * cellW), -top - idx * (h + (db.rowGap or 0)))
+      if row.portrait then
+        row.portrait:SetSize(ROW_H - 2, ROW_H - 2)
+        row.portrait:ClearAllPoints()
+        row.portrait:SetPoint("LEFT", row, "LEFT", 1, 0)
+        row.portrait:SetShown(not db.compact)
+      end
+      if row.name then row.name:Show() end
+    end
     for j = 1, MAX_ICONS do if row.icons[j] then row.icons[j]:SetSize(isz, isz) end end
     if row.name then row.name:SetScale(ts) end
     if row.tag then row.tag:SetScale(ts) end
@@ -1411,7 +1455,7 @@ end
 
 local function UpdateCounter()
   if not footerText then return end
-  SetShownIfChanged(footerText, db.showCounter == true)
+  SetShownIfChanged(footerText, db.showCounter == true and not db.minimalChrome)
   local total = db.castsTotal or 0
   -- The counter shares its row with the settings gear and stops short of the
   -- resize grip, so a narrow window used to cut it to "39 all-t...". Width is
@@ -1518,6 +1562,7 @@ end
 
 local function RenderRowTag(row, entry)
   local tag = RowTag(entry, db.tagSymbols)
+  if Grid() then row.cTag = tag; row.tag:Hide(); return end
   if row.cTag == tag then return end
   row.cTag = tag
   if tag then
@@ -1534,7 +1579,7 @@ local function RenderDurationBar(row, e)
   -- Duration bar (1.8.0): the expiring buff's remaining time as a share
   -- of 30 minutes; the color band shifts green -> yellow -> red.
   local barKey
-  if db.durationBars and e.remain1 and e.remain1 < math_huge then
+  if not Grid() and db.durationBars and e.remain1 and e.remain1 < math_huge then
     local frac = math_min(1, e.remain1 / 1800)
     local band = e.remain1 < 300 and 1 or (e.remain1 < 900 and 2 or 3)
     barKey = math_floor(frac * 40) .. ":" .. band
@@ -1595,6 +1640,10 @@ local function RenderRowTint(row, e)
 end
 
 local function RenderRowIcons(row, m)
+  if Grid() then
+    for j = 1, MAX_ICONS do row.icons[j]:Hide(); row.cMissing[j] = nil end
+    return
+  end
   local cm, changed = row.cMissing, false
   for j = 1, MAX_ICONS do
     if cm[j] ~= m[j] then changed = true; break end
@@ -1622,7 +1671,7 @@ local function RenderRow(row, e, cached)
   RenderRaidMarker(row, e)
   RenderRowTint(row, e)
   if row.selection then SetShownIfChanged(row.selection, X.selectedGuid ~= nil and e.guid == X.selectedGuid) end
-  X.UIStyle.Apply(row, "row")
+  X.UIStyle.Apply(row, "row", Minimal() and { alpha = 0, border = false } or { alpha = 0.97, border = true })
   local m = e.missing
   RenderRowIcons(row, m)
   if cached and not X.RowTargetMatches(e) then
@@ -1781,6 +1830,10 @@ local function FitRows(n, extraHeight)
   width = width and width > 0 and width / scale - 12 or math.huge
   local gap = db.rowGap or 0
   local budget = height - topHeight - FooterHeight() - 8 - extraHeight + gap
+  if Grid() then
+    local gridRows = math_max(1, math_floor(budget / (GRID_CELL + gap)))
+    return math_min(MAX_ROWS, gridRows * GridCols()), 1
+  end
   local pitch = rowHeight + gap
   local single = math_max(1, math_floor(budget / pitch))
   local cols = db.twoCol and width >= (db.width or WIDTH) * 2 + 6 and (n > 8 or n > single) and 2 or 1
@@ -1796,7 +1849,8 @@ local function PaintRowViewport(cached, extraHeight)
   if not cached then visibleLimit, wantCols = FitRows(n, extraHeight) end
   rowOffset = math_min(rowOffset or 0, math_max(0, n - visibleLimit))
   local shown = math_min(n, visibleLimit)
-  local rowsTall = wantCols == 2 and math_floor((shown + 1) / 2) or shown
+  local rowsTall = Grid() and math_ceil(shown / GridCols())
+    or wantCols == 2 and math_floor((shown + 1) / 2) or shown
   if wantCols ~= columns or rowsTall ~= (previousRowsTall or shown) then
     columns, previousRowsTall = wantCols, rowsTall
     rowsPerColumn = wantCols == 2 and rowsTall or MAX_ROWS
@@ -1808,8 +1862,7 @@ local function PaintRowViewport(cached, extraHeight)
   end
   local overflow = n > visibleLimit
   if overflow then
-    local y = -topHeight - rowsTall * rowHeight
-      - math_max(0, rowsTall - 1) * (db.rowGap or 0) - 2
+    local y = -topHeight - RowsHeight(rowsTall) - 2
     if overflowText.cY ~= y then
       overflowText.cY = y
       overflowText:ClearAllPoints()
@@ -1870,9 +1923,18 @@ local function PaintQueueLayout(hint, coverShown, focusLine)
   queueLayout = {hint, coverShown, focusLine}
   local selectedShown = X.RefreshSelectedStatus()
   local nextShown = frame.nextStatus and frame.nextStatus.fullText ~= nil
+  if Minimal() then
+    -- Minimal chrome: no bottom bars at all (coverage, focus, next and
+    -- selected lines all live in the footer area the mode removes).
+    coverShown, focusLine, selectedShown, nextShown = false, false, false, false
+    if selectedStatus then SetShownIfChanged(selectedStatus, false) end
+    if frame.nextStatus then SetShownIfChanged(frame.nextStatus, false) end
+    if coverText then SetShownIfChanged(coverText, false) end
+    if focusText then SetShownIfChanged(focusText, false) end
+  end
   local extras = (coverShown and 13 or 0) + (focusLine and 13 or 0) + (selectedShown and 16 or 0)
   local height = X.ReadUnitNumber(UIParent.GetHeight, UIParent)
-  local minimum = topHeight + rowHeight + FooterHeight() + 8 + extras + 16 + ((viewportCount or 0) > 1 and 14 or 0)
+  local minimum = topHeight + (Grid() and GRID_CELL or rowHeight) + FooterHeight() + 8 + extras + 16 + ((viewportCount or 0) > 1 and 14 or 0)
   if height and height / (db.scale or 1) - 12 < minimum then nextShown = false end
   if frame.nextStatus then
     frame.nextStatus.compact = not nextShown
@@ -1904,7 +1966,7 @@ local function PaintQueueLayout(hint, coverShown, focusLine)
     focusText:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, y)
   end
   local shown, rowsTall = PaintRowViewport(false, extras)
-  local h = topHeight + (shown > 0 and rowsTall * rowHeight + math_max(0, rowsTall - 1) * (db.rowGap or 0) or 18) + 8
+  local h = topHeight + (shown > 0 and RowsHeight(rowsTall) or 18) + 8
   if hint then h = h + 13 end
   if viewportCount > visibleLimit then h = h + 14 end
   SetHeightIfChanged(frame, h + extras + FooterHeight())
@@ -2102,7 +2164,8 @@ function X.RenderQueue(entries, n, sessionShow, wasAfterCombat)
   SetShownIfChanged(emptyText, n == 0)
 
   local coverShown = RenderCoverage(entries, n)
-  local focusLine = db.focusWatch and not db.liteMode and focusText and core.FocusLine()
+  if Minimal() then coverShown = false; SetShownIfChanged(coverText, false) end
+  local focusLine = not Minimal() and db.focusWatch and not db.liteMode and focusText and core.FocusLine()
   if focusText then
     if focusLine then SetTextIfChanged(focusText, focusLine) end
     SetShownIfChanged(focusText, focusLine and true or false)
@@ -2115,7 +2178,7 @@ function X.RenderQueue(entries, n, sessionShow, wasAfterCombat)
   -- All-buffed pill (1.6.0): in a group with nobody missing anything, the
   -- window can collapse to the pill until someone needs a buff again (or
   -- the pill is clicked for a peek).
-  local pillMode = db.pill and n == 0 and X.InGroup() and not db.hidden
+  local pillMode = db.pill and not db.minimalChrome and n == 0 and X.InGroup() and not db.hidden
     and core.ScanConfirmsGroupBuffed() and GetTime() > (pillPeek or 0)
   if pillMode and pill then
     SetTextIfChanged(pill.text, "|cff33ccffBuff|rRadar · "
@@ -2124,7 +2187,9 @@ function X.RenderQueue(entries, n, sessionShow, wasAfterCombat)
     SetShownIfChanged(pill, true)
   else
     if pill then SetShownIfChanged(pill, false) end
-    SetShownIfChanged(frame, not (db.autoHide and n == 0 and not sessionShow))
+    -- Minimal chrome hides the window entirely while nobody is listed,
+    -- like autoHide; an explicit open (sessionShow) still peeks.
+    SetShownIfChanged(frame, not ((db.autoHide or db.minimalChrome) and n == 0 and not sessionShow))
   end
   if X.ApplySimpleMode then X.ApplySimpleMode() end
 end

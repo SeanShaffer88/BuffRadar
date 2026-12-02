@@ -1018,6 +1018,30 @@ local function HandleSlash(msg)
     db.twoCol = not db.twoCol
     Print(string.format(L["Two columns when the list is long %s — on: past 8 rows the list splits into two columns."], OnOff(db.twoCol)))
     Refresh()
+  elseif cmd == "minimal" then
+    local arg = rest:lower()
+    if arg == "on" or arg == "off" or arg == "" then
+      db.minimalChrome = arg == "on" or (arg == "" and not db.minimalChrome)
+      ApplyAppearance()
+      X.ApplyRowLayout()
+      Print(string.format(L["Minimal chrome %s — no title, bottom bars or window background; the window hides while nobody needs a buff."], OnOff(db.minimalChrome)))
+      Refresh()
+      if RefreshConfig then RefreshConfig() end
+    else
+      Print(L["Usage: /br minimal [on|off]"])
+    end
+  elseif cmd == "layout" then
+    local arg = rest:lower()
+    if arg == "list" or arg == "grid" then
+      db.layoutMode = arg
+      X.ApplyRowLayout()
+      Print(arg == "grid" and L["Layout: portrait grid — click a portrait to buff that player."]
+        or L["Layout: list — one row per player."])
+      Refresh()
+      if RefreshConfig then RefreshConfig() end
+    else
+      Print(L["Usage: /br layout list|grid"])
+    end
   elseif cmd == "find" then
     if rest == "" or rest:lower() == "off" then
       X.SetFinderText("")
@@ -1538,6 +1562,7 @@ local function HandleSlash(msg)
     Print(L["  /br minimapstatus · /br visual · /br lite · /br stats memory · /br status [export] · /br feedback"])
     Print(L["  /br simple [on|off] · /br performance [on|off] · /br bridge - display snippets"])
     Print(L["  /br growup  - list grows upward   /br theme <name>  - color theme"])
+    Print(L["  /br minimal [on|off]  - hide bars and background   /br layout list|grid  - rows or portrait grid"])
     Print(L["  Combat safety: the list hides and buff buttons are disabled until combat ends."])
     Print(L["  /br find <text> | findbox  - name finder   /br bars  - duration bars   /br markers  - raid markers"])
     Print(L["  /br scroll up|down  - move through a long buff list"])

@@ -257,6 +257,7 @@ function X.SettingsChanged(changed)
   if changed.forecastSeconds or changed.pullFlash or lite or changed.smartPriority or changed.scanThrottle
     or changed.profile or changed.matrixView or changed.selfStatusStrip
     or changed.simpleMode or changed.performanceMode or changed.rankCap
+    or changed.minimalChrome or changed.layoutMode
     or changed.pauseInCities or changed.pauseInTowns then X.Core.QueueRefresh() end
 end
 

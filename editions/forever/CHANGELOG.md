@@ -2,6 +2,41 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.25.0 — WoW: Forever
+
+Three fixes from player reports:
+
+- **Minimal chrome + portrait grid.** `/br minimal [on|off]` (Settings →
+  Window → Window Layout) hides the title, the toggle strip and the bottom
+  bars and removes the window background and border; while nobody needs a
+  buff the window hides completely, and listed players show as plain rows
+  with no background. `/br layout grid` (same settings section) turns each
+  listed player into a portrait button in a wrapping grid — clicking a
+  portrait casts exactly like clicking the row. `/br layout list` restores
+  the normal rows, which stay the default.
+- **Stronger ranks no longer count as missing.** A player who already has a
+  rank of your buff that is stronger than anything you can cast — a higher
+  learned rank, a rank above your saved rank cap, or a rank you have not
+  learned yet — is no longer listed as needing it, even inside the rebuff
+  window: your weaker cast could not replace it anyway. Holders of a rank
+  you *can* cast are still re-listed before it expires, as before.
+- **Class rules stay with the class that set them.** Assignments and
+  blessing preferences (`buffAssignments` / `blessingPreferences`) used to
+  be one account-wide set, so a rule made on one character — for example
+  "do not buff mages", set on a mage — silently applied to every other
+  character, including a priest. They are now scoped per caster class:
+  settings format is now dbVersion 29, the rules you already have stay
+  with the class you first log in on after updating, each other class
+  starts with a clean set, and switching characters swaps each class's
+  own rules back in. Named profiles still carry rules explicitly when you
+  load or share one. The existing per-class assignment setting that
+  excludes other priests (report 2's workaround) is unchanged — and with
+  the stronger-rank fix, a low-level priest is no longer offered players
+  a stronger priest has already buffed.
+
+All three behaviours are covered by the offline fake-client gate and are
+**Unverified** in game until a field pass on Forever.
+
 ## Unreleased — WoW: Forever
 
 - Add out-of-combat ready-check and dungeon/raid-entry alerts for missing food,

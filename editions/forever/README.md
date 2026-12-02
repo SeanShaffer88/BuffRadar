@@ -9,6 +9,19 @@ buffs — with their portrait, class-colored name and icons of what they still n
 Click a name to buff them. Press one key (or one macro) to buff the next person.
 Your character comes first by default.
 
+## New In 1.25.0
+
+- **Minimal chrome** (`/br minimal`): no title, bottom bars, background or
+  border — and the window hides completely while nobody needs a buff.
+- **Portrait grid** (`/br layout grid`): listed players become clickable
+  portrait buttons in a wrapping grid; `/br layout list` brings rows back.
+- **Stronger ranks count as covered:** a player carrying a rank of your
+  buff stronger than anything you can cast is no longer listed.
+- **Class rules are per class now:** assignments and blessing preferences
+  set on one character no longer leak to your other characters
+  (settings format dbVersion 29; your existing rules stay with the class
+  you first log in on).
+
 ## New In 1.24.1
 
 `/br why` now explains when shared self-buff tracking is off and shows the

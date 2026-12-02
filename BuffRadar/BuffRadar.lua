@@ -635,21 +635,22 @@ do
   end
 
   -- Index fallback reuses its cache for one unit during a single scan.
-  local scanCache, uncertainExpiry, complete = {}, {}, false
+  local scanCache, scanID, uncertainExpiry, complete = {}, {}, {}, false
   local function ScanInto(unit)
     wipe(scanCache)
+    wipe(scanID)
     wipe(uncertainExpiry)
     X.scanUnit, complete = unit, false
     local now, namesReadable = GetTime(), true
     for i = 1, 40 do
-      local done, name, expiry, ended = X.ReadBuff(unit, i)
+      local done, name, expiry, ended, _, id = X.ReadBuff(unit, i, false, true)
       if done then
         complete = ended and namesReadable
         break
       elseif name then
         local seconds = SecondsLeft(expiry, now)
         local cached = scanCache[name]
-        if seconds and (not cached or seconds > cached) then scanCache[name] = seconds end
+        if seconds and (not cached or seconds > cached) then scanCache[name] = seconds; scanID[name] = id end
         if seconds == nil then uncertainExpiry[name] = true end
       else
         namesReadable = false
@@ -658,18 +659,22 @@ do
   end
 
   function X.Remaining(unit, name)
-    -- Seconds left (math.huge = permanent), presence, unknown alternate timer.
+    -- Seconds left (math.huge = permanent), presence, unknown alternate
+    -- timer, and the aura's spell ID when the client reports one.
     local lookup = C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName
     if lookup then
       local aura, definitive = X.QueryNamedAura(lookup, unit, name, "HELPFUL")
       if definitive then
         if not aura then return nil, "absent" end
-        return SecondsLeft(AuraExpiration(aura), GetTime()), "present"
+        local id
+        local read, spell = pcall(GetField, aura, "spellId")
+        if read and Readable(spell) and X.Settings.PositiveID(spell) then id = spell end
+        return SecondsLeft(AuraExpiration(aura), GetTime()), "present", nil, id
       end
     end
     if X.scanUnit ~= unit then ScanInto(unit) end
     if scanCache[name] or uncertainExpiry[name] then
-      return scanCache[name], "present", uncertainExpiry[name] or not complete
+      return scanCache[name], "present", uncertainExpiry[name] or not complete, scanID[name]
     end
     return nil, complete and "absent" or "unknown"
   end
@@ -728,14 +733,14 @@ do
   -- Diagnostics get private scratch caches, then restore the scan's exact state.
   -- Restoring only the unit markers would pair old markers with diagnostic data.
   function X.WithDiagnosticReads(work, ...)
-    local oldScan, oldExpiry, oldComplete = scanCache, uncertainExpiry, complete
+    local oldScan, oldID, oldExpiry, oldComplete = scanCache, scanID, uncertainExpiry, complete
     local oldOwners, oldOwnersComplete = owners, ownersComplete
     local oldUnit, oldBlessingUnit, oldHidden = X.scanUnit, X.blessingScanUnit, X.hid
     local oldRealm = X.Ignore.realm
-    scanCache, uncertainExpiry, complete, owners, ownersComplete = {}, {}, false, {}, false
+    scanCache, scanID, uncertainExpiry, complete, owners, ownersComplete = {}, {}, {}, false, {}, false
     X.scanUnit, X.blessingScanUnit = nil, nil
     local function finish(ok, ...)
-      scanCache, uncertainExpiry, complete = oldScan, oldExpiry, oldComplete
+      scanCache, scanID, uncertainExpiry, complete = oldScan, oldID, oldExpiry, oldComplete
       owners, ownersComplete = oldOwners, oldOwnersComplete
       X.scanUnit, X.blessingScanUnit, X.hid = oldUnit, oldBlessingUnit, oldHidden
       X.Ignore.realm = oldRealm
@@ -879,7 +884,11 @@ local function HasAny(unit, names, minLeft, measure)
   local ceiling = measure and math_max(minLeft, measure) or minLeft
   local longest, unknown, untimed = 0, false, false
   for i = 1, #names do
-    local rem, presence, uncertainTimer = X.Remaining(unit, names[i])
+    local rem, presence, uncertainTimer, auraID = X.Remaining(unit, names[i])
+    -- A rank stronger than anything this character can cast cannot be
+    -- refreshed or replaced by them (the game refuses the weaker cast), so
+    -- it counts as covered however little time it has left.
+    if presence == "present" and X.StrongerAura and X.StrongerAura(names[i], auraID) then return true end
     if rem and rem > ceiling and not scanHorizon then return true end
     if rem and rem > longest then longest = rem end
     if presence == "present" and rem == nil then
@@ -901,7 +910,10 @@ do
   local function ObserveFamily(unit, names, cutoff)
     local longest, partial, untimed = 0, false, false
     for _, name in ipairs(names) do
-      local left, presence, uncertain = X.Remaining(unit, name)
+      local left, presence, uncertain, auraID = X.Remaining(unit, name)
+      if presence == "present" and X.StrongerAura and X.StrongerAura(name, auraID) then
+        return "present", math_huge, false, false -- stronger rank: covered, not rebuffable by me
+      end
       if left and left > cutoff and not scanHorizon then return "present", nil, nil, true end
       if left and left > longest then longest = left end
       if presence == "present" and not left then untimed = true end
@@ -3156,6 +3168,36 @@ local function TopRank(name, list)
     end
   end
   return top
+end
+
+-- Is the aura a unit already carries (identified by spell ID) a stronger
+-- rank of `name` than this character can cast? A stronger rank cannot be
+-- refreshed by a weaker cast -- the game answers "a more powerful spell is
+-- already active" -- so flagging the holder as needing the buff is wrong at
+-- any remaining duration. Two kinds of evidence, both conservative:
+--   * the ID is one of the player's own rank records and its rank number
+--     is above the highest rank the player may cast (rank cap included);
+--   * the ID is not in the player's spellbook at all while the completed
+--     book scan knows this spell: ranks are learned in ascending order, so
+--     an unlearned rank of a known spell is higher than every learned one.
+-- Anything unreadable or incomplete answers false (the old behaviour).
+function X.StrongerAura(name, spellID)
+  if not CLASSIC_FEATURES then return false end
+  if not spellID or not X.Settings.PositiveID(spellID) then return false end
+  local list = ranks[name]
+  if not list or #list == 0 then return false end
+  local allIDs = true
+  for _, record in ipairs(list) do
+    if record.id == spellID then
+      local top = list[TopRank(name, list)]
+      if record.rank and top and record.rank > 0 and top.rank and top.rank > 0 then
+        return record.rank > top.rank
+      end
+      return false
+    end
+    if not record.id then allIDs = false end
+  end
+  return bookCacheReady == true and allIDs
 end
 
 local function PickRank(name, unit, targetLevel)

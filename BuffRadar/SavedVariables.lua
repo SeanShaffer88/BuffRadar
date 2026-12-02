@@ -4,12 +4,13 @@
 
 local _, ns = ...
 local X = ns.X
-local DB_VERSION = 28
+local DB_VERSION = 29
 local PROFILE_MAX_BYTES = 4000
 local MIN_WIDTH, MAX_WIDTH = 180, 400
 
 local LIMITS = { profiles = 32, ignored = 192, pointByChar = 64, stats = 192, specProfiles = 4,
-  specScales = 4, enabled = 256, rebuffPer = 256, rankCap = 256, coverParts = 16, buffContext = 256, offenders = 50 }
+  specScales = 4, enabled = 256, rebuffPer = 256, rankCap = 256, coverParts = 16, buffContext = 256, offenders = 50,
+  classRules = 12 }
 
 local function Count(map)
   local n = 0
@@ -52,6 +53,8 @@ local DEFAULTS = {
   bgAlpha = 0.92,
   showTitle = true,
   showBorder = true,
+  minimalChrome = false, -- hide title/bottom bars + window background/border; window hidden while the list is empty
+  layoutMode = "list",   -- main window layout: "list" (rows) or "grid" (portrait icon buttons)
   playSound = true,    -- water droplet when a new name shows up
   showCounter = true,  -- cast counter at the bottom of the window
   castsTotal = 0,      -- all-time casts made through BuffRadar
@@ -72,6 +75,8 @@ local DEFAULTS = {
   blessingComplement = true, -- complement another Paladin's blessing for nearby players outside the group
   plateRestore = {},    -- original values of supported game CVars changed by /br plates
   assignmentEnabled = false,
+  rulesClass = "",     -- class token that owns the live buffAssignments / blessingPreferences (v29)
+  classRules = {},     -- archived class-target rules per caster class: CLASS -> { assignments=, blessings= } (v29)
   thornsAnyClassOutdoors = false,
   buffAssignments = {},
   clickThrough = false, -- while locked, let clicks pass through the window to the game
@@ -171,7 +176,7 @@ local DEFAULTS = {
 
 -- One canonical allowlist shared by session recovery and pre-upgrade recovery.
 local ordinaryPreferences = {}
-for key in ("locked includeSelf avoidPvP autoHide rebuff scale width cfgScale castMethod clickReg bgAlpha showTitle showBorder playSound showCounter groupOnly pauseInCities pauseInTowns groupCast groupCastMin sortMode alertSound clickThrough muteInInstance showMinimap lowMana roleFilter showStrip idleFade pill queueTag consumables weaponWatch enterFlash scanThrottle growUp theme autoThemePriority findBox durationBars raidMarkers focusWatch pets auraWatch worldWatch drinkWatch twoCol rowGap iconSize tooltipLevel viewMode classColors showRealm nameTrim scalePerSpec gripSnap tagSymbols reduceMotion rangeWatch assumeRange fastAura modClick pullFlash fallSound compact textScale charPoint pauseInBG pauseTaxi watchDrop forecastSeconds smartPriority statusMinimap visualAlerts gamepadAlert liteMode simpleMode performanceMode debuffWatch readinessAura rememberPanelPositions matrixView selfStatusStrip restockEnabled restockSpendCap restockUnitCap bgColor enabled rebuffPer rankCap buffPrio alertSounds rowColors buffContext specScales restockTargets"):gmatch("%S+") do ordinaryPreferences[key]=true end
+for key in ("locked includeSelf avoidPvP autoHide rebuff scale width cfgScale castMethod clickReg bgAlpha showTitle showBorder minimalChrome layoutMode playSound showCounter groupOnly pauseInCities pauseInTowns groupCast groupCastMin sortMode alertSound clickThrough muteInInstance showMinimap lowMana roleFilter showStrip idleFade pill queueTag consumables weaponWatch enterFlash scanThrottle growUp theme autoThemePriority findBox durationBars raidMarkers focusWatch pets auraWatch worldWatch drinkWatch twoCol rowGap iconSize tooltipLevel viewMode classColors showRealm nameTrim scalePerSpec gripSnap tagSymbols reduceMotion rangeWatch assumeRange fastAura modClick pullFlash fallSound compact textScale charPoint pauseInBG pauseTaxi watchDrop forecastSeconds smartPriority statusMinimap visualAlerts gamepadAlert liteMode simpleMode performanceMode debuffWatch readinessAura rememberPanelPositions matrixView selfStatusStrip restockEnabled restockSpendCap restockUnitCap bgColor enabled rebuffPer rankCap buffPrio alertSounds rowColors buffContext specScales restockTargets"):gmatch("%S+") do ordinaryPreferences[key]=true end
 local function PreferenceKeys()
   local keys={};for key in pairs(ordinaryPreferences) do keys[key]=true end;return keys
 end
@@ -187,6 +192,7 @@ local ENUMS = {
   strata = { LOW = true, MEDIUM = true, HIGH = true, DIALOG = true },
   tooltipLevel = { minimal = true, standard = true, full = true },
   viewMode = { people = true, buffs = true },
+  layoutMode = { list = true, grid = true },
 }
 local RANGES = { bgAlpha = { 0, 1 }, scale = { 0.5, 2 }, cfgScale = { 0.5, 2 },
                  width = { MIN_WIDTH, MAX_WIDTH }, rebuff = { 0, 3600 }, castsTotal = { 0, 1e9 },
@@ -472,6 +478,27 @@ local TABLE_FIELDS = {
     end
     return clean
   end,
+  classRules = function(value)
+    -- Archived per-caster-class rules (v29): only validated assignment maps
+    -- and blessing preferences survive, bounded like their live counterparts.
+    local clean = {}
+    for _, class in ipairs(KeepKeys(value, LIMITS.classRules, function(k, v)
+      return type(k) == "string" and k:match("^[A-Z]+$") ~= nil and #k <= 20 and type(v) == "table"
+    end)) do
+      local entry = value[class]
+      local assignments = type(entry.assignments) == "table" and X.CopyAssignments(entry.assignments) or {}
+      local blessings = {}
+      if type(entry.blessings) == "table" then
+        for target, key in pairs(entry.blessings) do
+          if type(key) == "string" and X.BLESSING_CLASSES[target] and X.BLESSINGS[key] then blessings[target] = key end
+        end
+      end
+      if next(assignments) or next(blessings) then
+        clean[class] = { assignments = assignments, blessings = blessings }
+      end
+    end
+    return clean
+  end,
   enabled = CopyBooleanMap,
   ignored = function(value)
     return CopyMap(value, LIMITS.ignored, function(name, enabled) return enabled == true and ValidIgnore(name) end)
@@ -596,6 +623,9 @@ local function Sanitize(saved)
     saved[key] = CleanSetting(key, saved[key], default)
   end
   saved.theme = CleanTheme(saved.theme, saved.customThemes)
+  if type(saved.rulesClass) ~= "string" or not saved.rulesClass:match("^[A-Z]*$") or #saved.rulesClass > 20 then
+    saved.rulesClass = ""
+  end
   saved.point = CopyPoint(saved.point)
   if not IsNumber(saved.dbVersion) then saved.dbVersion = nil end
   return saved
@@ -610,6 +640,11 @@ local function Migrate(saved)
   -- v26 adds per-buff rank caps (rankCap); the empty default needs no transform.
   -- v27 adds the opt-in controller alert (gamepadAlert), off by default.
   -- v28 adds independent town pause (pauseInTowns), off by default.
+  -- v29 scopes class-target rules (buffAssignments + blessingPreferences) to
+  -- the caster's class: the live maps are claimed by the first class that
+  -- loads under v29 (its existing rules are preserved untouched), and Load
+  -- swaps the archived maps in/out whenever a different class logs in.
+  -- v29 also adds minimalChrome / layoutMode; the defaults need no transform.
   if not X.classic then
     if saved.castMethod == "id" or saved.castMethod == "rank" then saved.castMethod = "target" end
     saved.groupCast = false
@@ -663,6 +698,34 @@ local function DeliberateOverflow(saved)
   end
 end
 
+-- Class-target rules are one caster's intent: an assignment that excludes
+-- mages, set while playing a mage, must not stop the same account's priest
+-- from buffing mages. The live maps belong to saved.rulesClass; logging in
+-- as another class archives them and restores that class's own maps (empty
+-- the first time). When the client cannot name the player's class, the live
+-- maps are left exactly as they are.
+local function ScopeClassRules(saved)
+  if not X.UnitClassToken then return end
+  local ok, class = pcall(X.UnitClassToken, "player")
+  if not ok or type(class) ~= "string" or not class:match("^[A-Z]+$") or #class > 20 then return end
+  if saved.rulesClass == "" then
+    saved.rulesClass = class -- v29 claim: pre-existing rules stay with this class
+    return
+  end
+  if saved.rulesClass == class then return end
+  local previous = saved.rulesClass
+  if next(saved.buffAssignments) or next(saved.blessingPreferences) then
+    saved.classRules[previous] = { assignments = saved.buffAssignments, blessings = saved.blessingPreferences }
+  else
+    saved.classRules[previous] = nil
+  end
+  local mine = saved.classRules[class]
+  saved.buffAssignments = mine and mine.assignments or {}
+  saved.blessingPreferences = mine and mine.blessings or {}
+  saved.classRules[class] = nil
+  saved.rulesClass = class
+end
+
 local function Load(migrate)
   local original, candidate = BuffRadarDB, {}
   if type(original) == "table" then
@@ -678,6 +741,7 @@ local function Load(migrate)
   local saved = Sanitize(candidate)
   if future then saved.dbVersion = DB_VERSION end
   if migrate or future then Migrate(saved) end
+  ScopeClassRules(saved)
   if not saveState then BuffRadarDB = saved end
   db = saved
   for _, listener in ipairs(listeners) do listener(db) end

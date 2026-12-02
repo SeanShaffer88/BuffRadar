@@ -17,7 +17,7 @@ local definitions = {
 local fields = {
   theme={"swatch","slider","themeBtn","themePriorityBtn","saveThemeBtn"},
   size={"scaleDrop","cfgScaleDrop","gapSlider","iconSlider"},
-  layout={"titleCheck","borderCheck","compactCheck","stripCheck","growCheck","twoColCheck","displayBtn"},
+  layout={"titleCheck","borderCheck","compactCheck","stripCheck","growCheck","twoColCheck","minimalCheck","gridCheck","displayBtn"},
   visibility={"pillCheck","findCheck","minimapCheck","fadeSlider"},
   positions={"charPointCheck","panelPointCheck","dailyBtn","wizardBtn"},
   new={"soundCheck","soundBtn","muteInstCheck"}, drops={"watchCheck","fallCheck"}, counter={"counterCheck"},

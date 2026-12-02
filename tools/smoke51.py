@@ -188,7 +188,7 @@ step("login fallback sanitizes without migrating and later loads replace the liv
   client.BuffRadarDB = replacement
   onEvent(startup, "ADDON_LOADED", "BuffRadar")
   assert(replacement.dbVersion == 9 and not replacement.wizardSeen, "migration edited the input table")
-  assert(X.GetDB() == client.BuffRadarDB and X.GetDB().dbVersion == 28 and X.GetDB().wizardSeen,
+  assert(X.GetDB() == client.BuffRadarDB and X.GetDB().dbVersion == 29 and X.GetDB().wizardSeen,
     "normal load did not migrate and publish detached settings")
   assert(not X.Ignore.Has("BeforeLogin", "BeforeLogin"), "ignore index retained a replaced save")
   X.ApplyGeometry()
@@ -209,7 +209,7 @@ local fire = function(ev, ...)
 end
 step("ADDON_LOADED", function()
   fire("ADDON_LOADED", "BuffRadar")
-  assert(NS.X.GetDB() == env.BuffRadarDB and env.BuffRadarDB.dbVersion == 28
+  assert(NS.X.GetDB() == env.BuffRadarDB and env.BuffRadarDB.dbVersion == 29
     and env.BuffRadarDB.blessingComplement, "live settings or the complement default were not published")
   local pullFrame = NS.X.pullFrame
   if not NS.X.ApiCheck then return end -- not in the Retail TOC
@@ -1920,7 +1920,7 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   assert(d.castMethod == "target", "pre-v3 castMethod not reset: " .. tostring(d.castMethod))
   assert(d.clickReg == "both", "pre-v3 clickReg not reset: " .. tostring(d.clickReg))
   assert(d.includeSelf == true, "pre-v4 includeSelf not forced on")
-  assert(d.dbVersion == 28, "dbVersion not migrated to 28: " .. tostring(d.dbVersion))
+  assert(d.dbVersion == 29, "dbVersion not migrated to 29: " .. tostring(d.dbVersion))
   assert(d.assignmentEnabled == false and next(d.buffAssignments) == nil, "migration activated assignments")
   assert(next(d.blessingPreferences) == nil, "existing character got a blessing override")
   assert(d.wizardSeen == false, "ancient save should still count as a new user for the wizard")
@@ -1950,7 +1950,7 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   env.BuffRadarDB = "junk"
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(type(d) == "table" and d.dbVersion == 28 and d.scale == 1,
+  assert(type(d) == "table" and d.dbVersion == 29 and d.scale == 1,
     "corrupt save not replaced with defaults")
   d.scale = 1
   -- a 1.7.0-era save (dbVersion 9): an existing user — the wizard
@@ -1958,27 +1958,27 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   env.BuffRadarDB = { dbVersion = 9 }
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 28 and d.wizardSeen == true,
+  assert(d.dbVersion == 29 and d.wizardSeen == true,
     "existing user not marked wizard-seen: " .. tostring(d.wizardSeen))
   d.dbVersion, d.assignmentEnabled, d.thornsAnyClassOutdoors = 18, true, nil
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 28 and d.thornsAnyClassOutdoors == false and d.assignmentEnabled,
+  assert(d.dbVersion == 29 and d.thornsAnyClassOutdoors == false and d.assignmentEnabled,
     "v18 settings did not gain an opt-in Thorns default while preserving assignments")
   d.dbVersion, d.autoThemePriority, d.theme = 19, nil, "ui.auto"
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 28 and d.theme == "ui.auto" and d.autoThemePriority == "",
+  assert(d.dbVersion == 29 and d.theme == "ui.auto" and d.autoThemePriority == "",
     "v19 migration changed Auto opt-in or failed to default the priority order")
   d.dbVersion, d.blessingComplement, d.plateRestore = 24, false, nil
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 28 and d.blessingComplement == true and not next(d.plateRestore) and d.assignmentEnabled,
+  assert(d.dbVersion == 29 and d.blessingComplement == true and not next(d.plateRestore) and d.assignmentEnabled,
     "v24 migration did not enable nearby blessing complement or lost existing settings")
   d.blessingComplement = false
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 28 and not d.blessingComplement, "a current-version opt-out did not persist")
+  assert(d.dbVersion == 29 and not d.blessingComplement, "a current-version opt-out did not persist")
   d.blessingComplement = true
   d.plateRestore = { nameplateShowFriends = false, nameplateShowAll = true,
     [NS.X.friendlyPlateNamesCVar] = "0", nameplateShowEnemies = false }
@@ -6554,6 +6554,162 @@ end)
 
 -- Gamepad support: a D-pad (or any key) moves a selection through the list,
 -- and Cast next buff, the group key and the bar macro follow the selection.
+step("minimal chrome, portrait grid, stronger-rank coverage, per-class rules (1.25.0)", function()
+  local X, O, db = NS.X, env.__over, env.BuffRadarDB
+  local slash = env.SlashCmdList.BUFFRADAR
+  local frame = env.BuffRadarFrame
+  local units = {}
+  local classes = { "MAGE", "WARRIOR", "PRIEST", "DRUID", "ROGUE" }
+  for i = 1, 7 do
+    units["raid" .. i] = { name = string.format("Raider%02d", i), class = classes[(i % 5) + 1] }
+  end
+  O.UnitExists = function(u) return u == "player" or units[u] ~= nil end
+  O.UnitIsPlayer = O.UnitExists
+  O.UnitGUID = function(u)
+    if units[u] then return "Player-1-R" .. u:sub(5) end
+    if u == "player" then return "Player-1-0001" end
+  end
+  O.UnitName = function(u) if units[u] then return units[u].name end if u == "player" then return "Me" end end
+  O.UnitFullName = function(u)
+    if units[u] then return units[u].name, "TestRealm" end
+    if u == "player" then return "Me", "TestRealm" end
+  end
+  O.UnitClass = function(u)
+    if units[u] then return units[u].class, units[u].class end
+    if u == "player" then local c = env.__forever and "PRIEST" or "SHAMAN" return c, c end
+  end
+  env.IsInRaid = function() return true end
+  env.IsInGroup = function() return true end
+  env.GetNumGroupMembers = function() return 8 end
+  db.hidden, db.groupOnly, db.pauseInCities, db.autoHide = false, false, false, false
+  refresh()
+  local function listed(name)
+    for i = 1, 15 do
+      local r = env["BuffRadarRow" .. i]
+      if r and r.shown and r.entry and r.entry.name == name then return true end
+    end
+    return false
+  end
+  assert(listed("Raider01"), "setup: a raider missing a buff is not listed")
+  -- The live class-target rules belong to this character's class (v29 claim).
+  local homeClass = db.rulesClass
+  assert(type(homeClass) == "string" and homeClass ~= "",
+    "class rules not claimed by the first class: " .. tostring(homeClass))
+  if env.__forever then
+    -- Stronger-rank coverage: raid1 carries Fortitude with 10 s left, inside
+    -- the rebuff window, so only its rank can keep it off the list.
+    local function auraWith(id)
+      O.Aura = function(u, name)
+        if u ~= "raid1" then return nil end
+        if name == "Power Word: Fortitude" then
+          return { spellId = id, expirationTime = env.GetTime() + 10 }
+        end
+        if name:sub(1, 9) == "Prayer of" then return nil end -- no group-buff coverage
+        return { expirationTime = env.GetTime() + 600 }
+      end
+    end
+    auraWith(999999) -- a rank this priest has not learned: stronger than any castable rank
+    refresh()
+    assert(not listed("Raider01"), "holder of an unlearned stronger rank was listed")
+    auraWith(1244) -- the priest's own top rank: rebuffable inside the window
+    refresh()
+    assert(listed("Raider01"), "holder of the priest's own top rank was not listed near expiry")
+    db.rankCap = { FORTITUDE = 1 } -- capped at rank 1, the rank-2 aura is stronger than castable
+    refresh()
+    assert(not listed("Raider01"), "holder stronger than the rank cap was listed")
+    db.rankCap = {}
+    auraWith(1243) -- rank 1 at the cap: rebuffable again
+    refresh()
+    assert(listed("Raider01"), "holder of the capped rank was not listed near expiry")
+    O.Aura = nil
+    -- Per-class rules: relogging as another class archives this class's
+    -- rules and starts clean; relogging back restores them untouched.
+    local otherClass = homeClass == "MAGE" and "WARRIOR" or "MAGE"
+    db.buffAssignments = { MAGE = { ALL = false } }
+    db.blessingPreferences = { MAGE = "KINGS" }
+    O.UnitClass = function(u)
+      if units[u] then return units[u].class, units[u].class end
+      if u == "player" then return otherClass, otherClass end
+    end
+    X.Settings.Load(true)
+    local altDB = X.GetDB()
+    assert(altDB.rulesClass == otherClass, "relog did not re-scope the rules")
+    assert(not next(altDB.buffAssignments), "the previous class's assignment leaked across the relog")
+    assert(not next(altDB.blessingPreferences), "the previous class's blessing preference leaked across the relog")
+    assert(altDB.classRules[homeClass] and altDB.classRules[homeClass].assignments.MAGE.ALL == false,
+      "the previous class's rules were not archived")
+    O.UnitClass = function(u)
+      if units[u] then return units[u].class, units[u].class end
+      if u == "player" then return homeClass, homeClass end
+    end
+    X.Settings.Load(true)
+    local homeDB = X.GetDB()
+    assert(homeDB.buffAssignments.MAGE and homeDB.buffAssignments.MAGE.ALL == false,
+      "the class's rules were not restored")
+    assert(homeDB.blessingPreferences.MAGE == "KINGS", "the class's blessing preference was not restored")
+    db = homeDB
+    homeDB.buffAssignments, homeDB.blessingPreferences = {}, {}
+  end
+  -- Portrait grid: the same secure rows become portrait buttons that wrap.
+  slash("layout grid")
+  assert(db.layoutMode == "grid", "grid layout not stored")
+  refresh()
+  local row1, row2, row6 = env.BuffRadarRow1, env.BuffRadarRow2, env.BuffRadarRow6
+  assert(row1.shown and row1.size and row1.size[1] == 38 and row1.size[2] == 38,
+    "grid row is not a square portrait button")
+  assert(row1.portrait and row1.portrait.shown, "grid row portrait not shown")
+  assert(row1.name and not row1.name.shown, "grid row still shows its name")
+  assert(row1.attrs.spell ~= nil or row1.attrs.type ~= nil, "grid row lost its secure cast binding")
+  assert(row2.points[1][4] == 44, "second grid button did not sit beside the first")
+  assert(row6.points[1][4] == 6 and row6.points[1][5] < row1.points[1][5],
+    "sixth grid button did not wrap to the next grid row")
+  slash("layout list")
+  refresh()
+  assert(env.BuffRadarRow1.height == 24, "list row height not restored")
+  -- Minimal chrome: with rows listed the frame shows but the coverage bar
+  -- stays hidden; with an empty list the window hides completely.
+  slash("minimal on")
+  assert(db.minimalChrome == true, "minimal setting not stored")
+  refresh()
+  assert(frame.shown, "minimal: window hid while players are listed (listed=" .. tostring(listed("Raider01"))
+    .. " sessionShow=" .. tostring(X.SessionShow and X.SessionShow())
+    .. " hidden=" .. tostring(db.hidden) .. " autoHide=" .. tostring(db.autoHide) .. ")")
+  assert(not frame.coverageText.shown, "minimal: coverage bar still shown")
+  O.UnitExists = function(u) return u == "player" end
+  O.UnitIsPlayer = O.UnitExists
+  O.Aura = function() return { expirationTime = env.GetTime() + 600 } end
+  O.AuraList = function(u)
+    if u ~= "player" then return end
+    local out = {}
+    for _, name in ipairs({ "Power Word: Fortitude", "Prayer of Fortitude", "Divine Spirit",
+      "Prayer of Spirit", "Inner Fire", "Shadowguard", "Shadow Protection",
+      "Prayer of Shadow Protection", "Fear Ward", "Skyfury", "Lightning Shield",
+      "Water Shield", "Earth Shield", "Water Walking", "Water Breathing" }) do
+      out[#out + 1] = { name = name, expirationTime = env.GetTime() + 600 }
+    end
+    return out
+  end
+  if X.Core and X.Core.SetSessionShow then X.Core.SetSessionShow(false) end
+  env.IsInRaid = function() return false end
+  env.IsInGroup = function() return false end
+  env.GetNumGroupMembers = nil
+  refresh()
+  assert(not frame.shown, "minimal: window stayed visible with an empty list (entries="
+    .. tostring(X.Core and X.Core.EntryCount and X.Core.EntryCount())
+    .. " sessionShow=" .. tostring(X.Core and X.Core.SessionShow and X.Core.SessionShow())
+    .. " hidden=" .. tostring(db.hidden) .. ")")
+  slash("minimal off")
+  refresh()
+  assert(frame.shown, "window did not return after minimal was switched off")
+  O.Aura = nil
+  O.AuraList = nil
+  for k in pairs(O) do O[k] = nil end
+  env.IsInRaid = function() return false end
+  env.IsInGroup = function() return false end
+  env.GetNumGroupMembers = nil
+  refresh()
+end)
+
 step("gamepad: select next/previous player steers Cast next buff and the bar macro", function()
   local cleanup = twoTanks()
   local X, O, db, slash = NS.X, env.__over, env.BuffRadarDB, env.SlashCmdList.BUFFRADAR
@@ -8825,7 +8981,7 @@ step("/br selftest prints a paste-able block (1.4.0)", function()
   local n = #chat
   env.SlashCmdList.BUFFRADAR("selftest")
   assert(chatSince(n,NS.X.L["BuffRadar self-test -- paste this whole block into a bug report:"]), "no self-test header")
-  assert(chatSince(n, "dbVersion 28"), "self-test missing dbVersion")
+  assert(chatSince(n, "dbVersion 29"), "self-test missing dbVersion")
   assert(chatTemplate(n,"  sync %s · requests %s · role filter %s · profiles %d · idle fade %s"), "self-test missing the 1.5.0 state line")
   assert(chatTemplate(n,"  pill %s · queue tag %s · consumables %s · custom spells %d · buddy split %s · uptime %s"), "self-test missing the 1.6.0 state line")
   assert(chatTemplate(n,"  readypost %s · pinned %s · weapon watch %s · entry reminder %s · throttle %s · covering %d · history %d"), "self-test missing the 1.7.0 state line")
@@ -9319,7 +9475,7 @@ step("robustness fuzz: untrusted input, corrupt saves, failing game APIs", funct
   env.GetNumGroupMembers = nil
   X.assign, X.blessPlan, X.cover = {}, {}, {}
   local cmds = {}
-  for w in ("nearby coordinate buffassign undo coverage show hide group cities sync requests digest sound soundfor prio view scroll clickthrough counts macro keybind clicks mode clickreg debug lock self pvp autohide rebuff groupcast sort filter strip fade mana selftest compact text charpoint export import profile plan summary discord offenders preset fastaura modclick grouppair pullflash ready prep subgroup fallsound consumables custom assign pin history throttle growup cover rowcolor tooltip rowgap iconsize twocol find findbox bars markers focus pets aura thornsoutdoors worldbuff drink context theme weapon enterflash readypost death wipe buddy bless uptime autoprofile ignore unignore ignores bg taxi watch alertsound minimap stats specscale tagsymbols motion rangewatch assumerange snap scale width buffs toggle announce signore unsignore plates why apicheck buffcheck perf diff practice config forecast smartprio status minimapstatus readiness debuff lite visual feedback"):gmatch("%S+") do
+  for w in ("nearby coordinate buffassign undo coverage show hide group cities sync requests digest sound soundfor prio view scroll clickthrough counts macro keybind clicks mode clickreg debug lock self pvp autohide rebuff groupcast sort filter strip fade mana selftest compact text charpoint export import profile plan summary discord offenders preset fastaura modclick grouppair pullflash ready prep subgroup fallsound consumables custom assign pin history throttle growup cover rowcolor tooltip rowgap iconsize twocol find findbox bars markers focus pets aura thornsoutdoors worldbuff drink context theme weapon enterflash readypost death wipe buddy bless uptime autoprofile ignore unignore ignores bg taxi watch alertsound minimap stats specscale tagsymbols motion rangewatch assumerange snap scale width buffs toggle announce signore unsignore plates why apicheck buffcheck perf diff practice config forecast smartprio status minimapstatus readiness debuff lite visual feedback minimal layout"):gmatch("%S+") do
     cmds[#cmds + 1] = w
   end
   local args = { "", "on", "off", "toggle", "list", "add", "remove", "clear", "set", "save", "load", "delete", "export",
@@ -9573,10 +9729,10 @@ do
 
   step("v23 migration keeps Simple and Performance Mode defaults explicit", function()
     local migrated = FeatureClient({ dbVersion = 23, simpleMode = true, performanceMode = true })
-    assert(migrated.db.dbVersion == 28 and migrated.db.simpleMode and migrated.db.performanceMode,
+    assert(migrated.db.dbVersion == 29 and migrated.db.simpleMode and migrated.db.performanceMode,
       "v23 mode preferences were not preserved")
     local defaults = FeatureClient({ dbVersion = 23 })
-    assert(defaults.db.dbVersion == 28 and defaults.db.simpleMode == false
+    assert(defaults.db.dbVersion == 29 and defaults.db.simpleMode == false
       and defaults.db.performanceMode == false, "v23 did not receive safe mode defaults")
   end)
 
@@ -9587,7 +9743,7 @@ do
         { spellID = 700, unit = "focus", encounterID = 99 }, { spellID = 701, unit = "target", encounterID = 0 },
         { spellID = math.huge, unit = "player", encounterID = 0 } } })
     local db, X = f.db, f.X
-    assert(db.dbVersion == 28 and db.forecastSeconds == 300 and not db.smartPriority
+    assert(db.dbVersion == 29 and db.forecastSeconds == 300 and not db.smartPriority
       and db.readinessAura == 0 and db.statusMinimap, "new scalar defaults or validation were wrong")
     assert(db.instancePriority[12] == "FORTITUDE" and not db.instancePriority[0] and not db.instancePriority[11]
       and #db.debuffRules == 1 and db.debuffRules[1].encounterID == 21, "invalid or duplicate rule survived sanitation")
