@@ -7,6 +7,21 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
+## Unreleased: pre-pull readiness alerts
+
+- At an out-of-combat ready check or dungeon/raid entry, report missing food,
+  flask or elixir when consumable checks are enabled. The existing weapon-watch
+  setting also reports an uncoated equipped weapon.
+- Track Inner Fire, Lightning Shield and Earth Shield charges from safe
+  out-of-combat aura updates, including after combat. Warn when charges fall
+  to two or one, and re-arm after they recover. No restricted aura query runs
+  in combat.
+- Add Paladin seal and Hunter pet/happiness checks to Personal readiness and
+  safe pre-pull alerts.
+
+**Verification:** Lua 5.1 fake-client checks target Forever's Interface 16001.
+Live behavior on client 1.60.1.71139 remains **Unverified** until field-tested.
+
 ## 1.24.0: Familiar Settings, Ranks And Pause Choices
 
 Settings use six categories, named subsection links and a clipped scrolling

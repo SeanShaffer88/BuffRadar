@@ -10,6 +10,15 @@ X.Readiness = R
 local stones = { 5512, 19004, 19005, 5511, 19006, 19007, 5509, 19008, 19009,
   5510, 19010, 19011, 9421, 19012, 19013 }
 local gearSlots = { 1, 3, 5, 6, 7, 8, 9, 10, 16, 17, 18 }
+local chargeAuras = {
+  { key = "INNER_FIRE", class = "PRIEST", ids = { 588, 7128, 602, 1006, 10951, 10952 } },
+  { key = "LIGHTNING_SHIELD", class = "SHAMAN", ids = { 324, 325, 905, 945, 8134, 10431, 10432, 25469 } },
+  { key = "EARTH_SHIELD", class = "SHAMAN", ids = { 974, 32593, 32594, 49283, 49284 } },
+}
+local chargeByID, lastCharges = {}, {}
+for _, def in ipairs(chargeAuras) do
+  for _, id in ipairs(def.ids) do chargeByID[id] = def end
+end
 
 local function Healthstone()
   local modern = C_Item and C_Item.GetItemCount
@@ -58,6 +67,154 @@ local function Presence(value)
   return L[value and "Present" or "Missing"]
 end
 
+local function AuraField(aura, key)
+  return aura[key]
+end
+
+local function AuraStacks(aura)
+  local ok, value = pcall(AuraField, aura, "applications")
+  if ok and X.Readable(value) and type(value) == "number" and value >= 0
+    and value < math.huge and value == math.floor(value) then return value end
+end
+
+local function PetHappiness()
+  local api = C_PetInfo and C_PetInfo.GetPetHappiness
+  local value = X.ReadUnitNumber(api)
+  if value and value >= 1 and value <= 3 and value == math.floor(value) then return value end
+end
+
+local function SealState()
+  local fragment, unreadable = L["Seal"]:lower(), false
+  for i = 1, 40 do
+    local done, name, expiry, complete = X.ReadBuff("player", i)
+    if done then
+      if complete and not unreadable then return false end
+      return nil
+    end
+    if not name then
+      unreadable = true
+    elseif (not expiry or expiry == 0 or expiry > GetTime())
+      and name:lower():find(fragment, 1, true) then
+      return true
+    end
+  end
+end
+
+local function CheckChargeAuras()
+  local class = X.UnitClassToken("player")
+  local applicable = {}
+  for _, def in ipairs(chargeAuras) do
+    if def.class == class then applicable[#applicable + 1] = def end
+  end
+  if #applicable == 0 then return end
+
+  local found = {}
+  local auraAPI = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
+  if type(auraAPI) == "function" then
+    for _, def in ipairs(applicable) do
+      for _, id in ipairs(def.ids) do
+        local aura, definitive = X.QueryAura(auraAPI, id)
+        if not definitive then break end
+        if aura then
+          local stacks, name = AuraStacks(aura)
+          local read, auraName = pcall(AuraField, aura, "name")
+          if read and X.Readable(auraName) and type(auraName) == "string" and auraName ~= "" then name = auraName end
+          if stacks then found[def.key] = { stacks = stacks, name = name }; break end
+        end
+      end
+    end
+  end
+
+  local readableNames, complete = true, false
+  for i = 1, 40 do
+    local done, name, _, ended, _, id, stacks = X.ReadBuff("player", i, false, true)
+    if done then
+      complete = ended and readableNames
+      break
+    end
+    if not name then
+      readableNames = false
+    elseif id and chargeByID[id] and chargeByID[id].class == class and not found[chargeByID[id].key] then
+      found[chargeByID[id].key] = { stacks = stacks, name = name }
+    end
+  end
+
+  for _, def in ipairs(applicable) do
+    local aura = found[def.key]
+    local stacks = aura and aura.stacks
+    if stacks and stacks >= 0 and stacks < 3 then
+      local previous = lastCharges[def.key]
+      if stacks > 0 and (previous == nil or previous > 2 or stacks < previous) then
+        local name = aura.name
+        if not name then
+          local ok, resolved = pcall(X.Core.SpellName, def.ids[1])
+          if ok and X.Readable(resolved) and type(resolved) == "string" then name = resolved end
+        end
+        if name then Print(string.format(L["Low charges: %s (%d remaining)."], name, stacks)) end
+      end
+      lastCharges[def.key] = stacks
+    elseif aura and stacks and stacks >= 3 then
+      lastCharges[def.key] = stacks
+    elseif complete then
+      lastCharges[def.key] = nil
+    end
+  end
+end
+
+function R.OnAuraUpdate()
+  if not X.classic or InCombatLockdown() or X.PlayerSuspended() then return end
+  CheckChargeAuras()
+end
+
+local wasInDungeonOrRaid
+function R.Check(trigger)
+  local db = X.GetDB()
+  if not X.classic or not db or db.liteMode or InCombatLockdown() or X.PlayerSuspended() then return end
+  local entry = trigger == "entry"
+  local checkpoint = trigger == "ready" or entry
+  if not checkpoint and trigger ~= "pet" then return end
+  if entry then
+    local context = X.Context()
+    local inside = context == "dungeon" or context == "raid"
+    if not inside then wasInDungeonOrRaid = false; return end
+    if wasInDungeonOrRaid then return end
+    wasInDungeonOrRaid = true
+    if not db.enterFlash then return end
+  end
+
+  local warnings = {}
+  local function AddMissing(label)
+    warnings[#warnings + 1] = string.format(L["%s missing"], label)
+  end
+  local class = X.UnitClassToken("player")
+  if checkpoint and db.consumables then
+    local observed = X.ObserveConsumables("player", {}, true, false)
+    for _, def in ipairs(X.CONS_DEFS) do
+      if observed[def.key] == false then AddMissing(L[def.label]) end
+    end
+  end
+  if checkpoint and db.weaponWatch and X.WeaponCoatingState() == "missing" then
+    AddMissing(L["Temporary weapon coating"])
+  end
+  if class == "PALADIN" and checkpoint and SealState() == false then
+    AddMissing(L["Paladin seal"])
+  end
+  if class == "HUNTER" or class == "WARLOCK" then
+    local pet = X.ReadUnitBool(UnitExists, "pet")
+    if pet == false then
+      AddMissing(L["Active pet"])
+    elseif class == "HUNTER" and pet == true then
+      local happiness = PetHappiness()
+      if happiness and happiness < 3 then
+        warnings[#warnings + 1] = L["Pet happiness"] .. ": " .. L["Not happy"]
+      end
+    end
+  end
+
+  if #warnings > 0 then Print(string.format(L["Readiness alert: %s"], table.concat(warnings, ", "))) end
+  if checkpoint then CheckChargeAuras() end
+end
+
 function R.Personal()
   local db = X.GetDB()
   if not X.classic or not db or db.liteMode or X.PlayerSuspended() or InCombatLockdown() then return end
@@ -80,7 +237,15 @@ function R.Personal()
     or coating == "missing" and "Missing" or coating == "na" and "Not applicable" or "Applicability unknown"] }
   local class = X.UnitClassToken("player")
   if class == "HUNTER" or class == "WARLOCK" then
-    lines[#lines + 1] = { text = L["Active pet"], hint = Presence(X.ReadUnitBool(UnitExists, "pet")) }
+    local pet = X.ReadUnitBool(UnitExists, "pet")
+    lines[#lines + 1] = { text = L["Active pet"], hint = Presence(pet) }
+    if class == "HUNTER" and pet == true then
+      local happiness = PetHappiness()
+      lines[#lines + 1] = { text = L["Pet happiness"],
+        hint = happiness and (happiness == 3 and L["Happy"] or L["Not happy"]) or L["Unknown"] }
+    end
+  elseif class == "PALADIN" then
+    lines[#lines + 1] = { text = L["Paladin seal"], hint = Presence(SealState()) }
   end
   return { members = {}, reagents = {}, personal = lines }
 end

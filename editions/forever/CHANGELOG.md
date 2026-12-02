@@ -2,6 +2,19 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## Unreleased — WoW: Forever
+
+- Add out-of-combat ready-check and dungeon/raid-entry alerts for missing food,
+  flask and elixir when consumable checks are enabled, plus uncoated weapons
+  when weapon watch is enabled.
+- Warn when Inner Fire, Lightning Shield or Earth Shield charges reach two or
+  one, including charges lost during combat; re-arm after recovery. Restricted
+  aura queries stay out of combat.
+- Add Paladin seal and Hunter pet/happiness checks to Personal readiness and
+  safe pre-pull events.
+- Extend offline client tests for event gating, low-charge transitions and
+  class-specific checks. Live testing on 1.60.1.71139 is still required.
+
 ## 1.24.1 — WoW: Forever
 
 - When shared self-buff tracking is off, `/br why` now explains that choice

@@ -41,7 +41,8 @@
     "|cffff4040error:|r %s": "The same spelling is idiomatic Spanish for this term: |cffff4040error:|r %s.",
     "%s · %s": "Format placeholders, markup and SI seconds unit only; no ordinary prose.",
     "  /br forecast [seconds|off|timer] · /br smartprio · /br debuff · /br readiness": "Literal command syntax; machine command names and options must remain unchanged.",
-    "Macro": "The same spelling is idiomatic Spanish for this term: Macro."
+    "Macro": "The same spelling is idiomatic Spanish for this term: Macro.",
+    "Elixir": "Standard Spanish spelling for this borrowed name of an alchemical potion."
   },
   "frFR": {
     "%d ms": "Numeric SI unit pattern",
