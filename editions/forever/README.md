@@ -257,7 +257,7 @@ click-to-buff casts still apply.
 | `/br forecast 60` | Warn about confirmed expiry within 60 seconds. A supported pull countdown adds to the lead time. `/br forecast timer 30` uses a local deadline; `/br forecast off` stops warnings. Forecasts don't change cast eligibility. |
 | `/br smartprio on` | Promote defensive buffs for tanks and wipe recovery, and mana buffs for healers. `/br smartprio here <KEY>` gives one eligible buff priority in this instance; use `clear` to remove the rule. `/br smartprio instance <ID> <KEY>` sets a rule from outside it. Off restores manual priority. |
 | `/br debuff add <spell ID> [player\|focus] [encounter ID]` | Save a watch, then use `/br debuff on` to show readable icons and stacks. Omit the unit for yourself and the encounter ID to watch anywhere. Use `/br debuff list` or `/br debuff remove <spell ID> [player\|focus]` to manage watches. |
-| `/br readiness` | Open **Personal** checks, including carried Healthstones and gear durability, even when solo. `/br readiness aura <spell ID\|off>` watches a consumable aura such as an augment-rune equivalent. `/br prep` opens the group checklist. |
+| `/br readiness` | Open **Personal** checks, including carried Healthstones, gear durability, Paladin seals and Hunter pets, even when solo. `/br readiness aura <spell ID\|off>` watches a consumable aura such as an augment-rune equivalent. `/br prep` opens the group checklist. |
 | `/br minimapstatus` and `/br visual on` | Toggle coverage symbols or enable brief highlights independent of sound. Visual alerts respect Reduced Motion. |
 | `/br throttle on` and `/br stats memory` | Adjust the low-frequency cooldown sweep for movement, group size and latency, and see the game's reported total addon memory. Aura and roster refreshes remain event-driven. |
 | `/br lite on` | Pause forecasts, preparation, debuffs, and optional watches without losing their settings. The main cast queue still works. |
@@ -269,6 +269,14 @@ and recommends repairs at 30% or below. Forever has no assumed augment-rune
 aura; enter the spell ID of an equivalent you use. See the
 [status API](https://github.com/SeanShaffer88/BuffRadar/blob/main/docs/STATUS_API.md)
 and [roadmap](https://github.com/SeanShaffer88/BuffRadar/blob/main/docs/ROADMAP.md).
+
+Out of combat, ready checks and dungeon/raid entry can also warn about missing
+food, flask and elixir (when consumable checks are enabled), or an uncoated
+weapon (when weapon watch is enabled). Out-of-combat aura updates, including
+the combat-exit refresh, warn at one or two charges for Inner Fire, Lightning
+Shield and Earth Shield; those restricted aura queries never run in combat.
+Paladin seal and Hunter pet/happiness checks are included in safe pre-pull
+checks.
 
 ## Features
 

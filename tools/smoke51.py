@@ -3386,6 +3386,203 @@ step("instance-entry reminder fires once per entry (1.7.0)", function()
   cleanup()
 end)
 
+step("Forever readiness alerts cover consumables, charges, seals and pets", function()
+  if not env.__forever then return end
+  local cleanup = partyOfTwo("R")
+  local db, X, O = env.BuffRadarDB, NS.X, env.__over
+  local oldAuraList, oldAuraAPI, oldUnitAuraAPI, oldPetInfo = O.AuraList,
+    env.C_UnitAuras.GetPlayerAuraBySpellID, env.C_UnitAuras.GetUnitAuraBySpellID, env.C_PetInfo
+  local oldBuffLookup, oldAuraLookup, oldUnitBuff = env.C_UnitAuras.GetBuffDataByIndex,
+    env.C_UnitAuras.GetAuraDataByIndex, env.UnitBuff
+  local oldUnitClass, oldUnitExists, oldInstance = O.UnitClass, O.UnitExists, env.IsInInstance
+  local oldEnchant, oldInventory, oldItemInfo, oldCItem = env.GetWeaponEnchantInfo,
+    env.GetInventoryItemID, env.GetItemInfoInstant, env.C_Item
+  local oldConsumables, oldWeaponWatch, oldEnterFlash = db.consumables, db.weaponWatch, db.enterFlash
+  local calls, stacks = 0, 2
+  local function reset()
+    O.AuraList, O.UnitClass, O.UnitExists = oldAuraList, oldUnitClass, oldUnitExists
+    env.C_UnitAuras.GetPlayerAuraBySpellID, env.C_UnitAuras.GetUnitAuraBySpellID = oldAuraAPI, oldUnitAuraAPI
+    env.C_UnitAuras.GetBuffDataByIndex, env.C_UnitAuras.GetAuraDataByIndex, env.UnitBuff =
+      oldBuffLookup, oldAuraLookup, oldUnitBuff
+    env.C_PetInfo = oldPetInfo
+    env.IsInInstance, env.GetWeaponEnchantInfo, env.GetInventoryItemID = oldInstance, oldEnchant, oldInventory
+    env.GetItemInfoInstant, env.C_Item = oldItemInfo, oldCItem
+    db.consumables, db.weaponWatch, db.enterFlash = oldConsumables, oldWeaponWatch, oldEnterFlash
+    env.__combat = false
+    cleanup()
+  end
+  local ok, err = pcall(function()
+    db.consumables, db.weaponWatch, db.enterFlash = true, true, true
+    O.UnitClass = function(unit)
+      if unit == "player" then return "SHAMAN", "SHAMAN" end
+      return oldUnitClass(unit)
+    end
+    O.UnitExists = function(unit)
+      if unit == "pet" then return true end
+      return oldUnitExists(unit)
+    end
+    O.AuraList = function(unit)
+      if unit ~= "player" then return {} end
+      return {
+        { name = "Well Fed", spellId = 19705, applications = 0, expirationTime = env.GetTime() + 600 },
+        { name = "Elixir of the Mongoose", spellId = 17538, applications = 0, expirationTime = env.GetTime() + 600 },
+        { name = "Lightning Shield", spellId = 324, applications = stacks, expirationTime = env.GetTime() + 600 },
+      }
+    end
+    env.C_UnitAuras.GetPlayerAuraBySpellID = function(id)
+      calls = calls + 1
+      if id == 324 then
+        return { name = "Lightning Shield", spellId = id, applications = stacks, expirationTime = env.GetTime() + 600 }
+      end
+    end
+    env.C_UnitAuras.GetUnitAuraBySpellID = function() calls = calls + 1 end
+    env.GetWeaponEnchantInfo = function() return false, 0, 0, 0, false, 0, 0, 0 end
+    env.GetInventoryItemID = function(_, slot) if slot == 16 then return 12345 end end
+    env.GetItemInfoInstant = function(id) return id, nil, nil, "INVTYPE_WEAPON", nil, 2 end
+    env.C_Item = nil
+    assert(db.weaponWatch and X.WeaponCoatingState() == "missing", "weapon fixture did not model a readable, uncoated weapon")
+    local n = #chat
+    fire("READY_CHECK")
+    local missingFlask = string.format(X.L["%s missing"], X.L["Flask"])
+    local missingCoating = string.format(X.L["%s missing"], X.L["Temporary weapon coating"])
+    assert(chatTemplate(n, "Readiness alert: %s"), "ready check did not print personal readiness")
+    local recent = {}
+    for i = n + 1, #chat do recent[#recent + 1] = chat[i] end
+    assert(chatSince(n, missingFlask) and chatSince(n, missingCoating),
+      "missing consumable or weapon coating was not reported: " .. table.concat(recent, " | "))
+    assert(not chatSince(n, string.format(X.L["%s missing"], X.L["Food"]))
+      and not chatSince(n, string.format(X.L["%s missing"], X.L["Elixir"])), "active food or elixir was reported missing")
+    assert(chatTemplate(n, "Low charges: %s (%d remaining).", "Lightning Shield", 2) and calls > 0,
+      "GetPlayerAuraBySpellID did not report Lightning Shield's low charge count")
+
+    local repeatAt = #chat
+    fire("UNIT_AURA", "player")
+    assert(not chatTemplate(repeatAt, "Low charges: %s (%d remaining)."), "unchanged low charges repeated")
+    stacks = 1
+    fire("UNIT_AURA", "player")
+    assert(chatTemplate(repeatAt, "Low charges: %s (%d remaining).", "Lightning Shield", 1),
+      "charge decrease from two to one did not alert")
+
+    stacks = 2
+    fire("UNIT_AURA", "player")
+    local beforeCombat = calls
+    stacks = 1
+    env.__combat = true
+    fire("UNIT_AURA", "player")
+    env.C_UnitAuras.GetBuffDataByIndex, env.C_UnitAuras.GetAuraDataByIndex, env.UnitBuff = nil, nil, nil
+    X.ObserveConsumables("player", {}, false, false, 324)
+    env.C_UnitAuras.GetBuffDataByIndex, env.C_UnitAuras.GetAuraDataByIndex, env.UnitBuff =
+      oldBuffLookup, oldAuraLookup, oldUnitBuff
+    assert(calls == beforeCombat, "player aura API was called in combat")
+    env.__combat = false
+    local afterCombat = #chat
+    fire("PLAYER_REGEN_ENABLED")
+    assert(chatTemplate(afterCombat, "Low charges: %s (%d remaining).", "Lightning Shield", 1),
+      "the out-of-combat refresh missed charges lost during combat")
+
+    local beforeRecovered = #chat
+    stacks = 3
+    fire("UNIT_AURA", "player")
+    stacks = 2
+    fire("UNIT_AURA", "player")
+    assert(chatTemplate(beforeRecovered, "Low charges: %s (%d remaining).", "Lightning Shield", 2),
+      "recovered charge warning did not rearm")
+
+    O.UnitClass = function(unit)
+      if unit == "player" then return "PRIEST", "PRIEST" end
+      return oldUnitClass(unit)
+    end
+    stacks = 2
+    O.AuraList = function(unit)
+      if unit == "player" then return { { name = "Inner Fire", spellId = 10952, applications = stacks } } end
+      return {}
+    end
+    env.C_UnitAuras.GetPlayerAuraBySpellID = function(id)
+      calls = calls + 1
+      if id == 10952 then return { name = "Inner Fire", spellId = id, applications = stacks } end
+    end
+    local inner = #chat
+    fire("UNIT_AURA", "player")
+    assert(chatTemplate(inner, "Low charges: %s (%d remaining).", "Inner Fire", 2), "Inner Fire threshold was missed")
+
+    O.UnitClass = function(unit)
+      if unit == "player" then return "SHAMAN", "SHAMAN" end
+      return oldUnitClass(unit)
+    end
+    O.AuraList = function(unit)
+      if unit == "player" then
+        return { { name = "Earth Shield", spellId = 49284, applications = 1, expirationTime = env.GetTime() + 600 } }
+      end
+      return {}
+    end
+    env.C_UnitAuras.GetPlayerAuraBySpellID = function(id)
+      calls = calls + 1
+      if id == 49284 then return { name = "Earth Shield", spellId = id, applications = 1 } end
+    end
+    local earth = #chat
+    fire("UNIT_AURA", "player")
+    assert(chatTemplate(earth, "Low charges: %s (%d remaining).", "Earth Shield", 1), "Earth Shield threshold was missed")
+
+    O.UnitClass = function(unit)
+      if unit == "player" then return "PALADIN", "PALADIN" end
+      return oldUnitClass(unit)
+    end
+    O.AuraList = function(unit)
+      if unit == "player" then return { { name = "Seal of Righteousness", spellId = 21084, expirationTime = env.GetTime() + 600 } } end
+      return {}
+    end
+    local personal = X.Readiness.Personal()
+    local sealLine
+    for _, line in ipairs(personal.personal) do if line.text == X.L["Paladin seal"] then sealLine = line end end
+    assert(sealLine and sealLine.hint == X.L["Present"], "Paladin seal was not detected in Personal checks")
+    O.AuraList = function() return {} end
+    local paladin = #chat
+    X.Readiness.Check("ready")
+    assert(chatSince(paladin, string.format(X.L["%s missing"], X.L["Paladin seal"])), "missing Paladin seal was not reported")
+
+    O.UnitClass = function(unit)
+      if unit == "player" then return "HUNTER", "HUNTER" end
+      return oldUnitClass(unit)
+    end
+    env.C_PetInfo = { GetPetHappiness = function() return 2 end }
+    local hunterPersonal = X.Readiness.Personal()
+    local happinessLine
+    for _, line in ipairs(hunterPersonal.personal) do if line.text == X.L["Pet happiness"] then happinessLine = line end end
+    assert(happinessLine and happinessLine.hint == X.L["Not happy"], "Hunter happiness was missing from Personal checks")
+    local hunter = #chat
+    fire("UNIT_HAPPINESS", "pet")
+    assert(chatSince(hunter, X.L["Pet happiness"] .. ": " .. X.L["Not happy"]),
+      "out-of-combat pet happiness event did not alert")
+
+    O.UnitExists = function(unit)
+      if unit == "pet" then return false end
+      return oldUnitExists(unit)
+    end
+    local missingPet = #chat
+    X.Readiness.Check("ready")
+    assert(chatSince(missingPet, string.format(X.L["%s missing"], X.L["Active pet"])),
+      "missing Hunter pet was not reported")
+
+    O.UnitClass = function(unit)
+      if unit == "player" then return "ROGUE", "ROGUE" end
+      return oldUnitClass(unit)
+    end
+    O.AuraList = function() return {} end
+    env.IsInInstance = function() return false, "none" end
+    fire("ZONE_CHANGED_NEW_AREA")
+    env.IsInInstance = function() return true, "party" end
+    local entry = #chat
+    fire("ZONE_CHANGED_NEW_AREA")
+    assert(chatTemplate(entry, "Readiness alert: %s") and chatSince(entry, missingFlask),
+      "zone entry did not check consumables before the pull")
+    local repeated = #chat
+    fire("ZONE_CHANGED_NEW_AREA")
+    assert(not chatTemplate(repeated, "Readiness alert: %s"), "zone entry readiness warning repeated while inside")
+  end)
+  reset()
+  assert(ok, err)
+end)
+
 step("group expiry warning counts holders inside five minutes (1.7.0)", function()
   local cleanup = partyOfTwo("E")
   env.IsSpellInRange = function() return 1 end
@@ -9696,17 +9893,24 @@ do
     f.slash("readiness")
     local view = assert(c.BuffRadarRaidPreparation)
     assert(view:IsVisible() and view.tab == "personal" and not view.players:IsShown(), "solo readiness required a roster")
-    assert(view.rows[3].heading:GetText():find("Ready Aura", 1, true) and view.rows[3].hint:GetText() == X.L["Present"],
+    local auraRow, healthstoneRow, durabilityRow
+    for i, row in ipairs(view.rows) do
+      if row.heading:GetText():find("Ready Aura", 1, true) then auraRow = row end
+      if row.heading:GetText() == X.L["Healthstone in bags"] then healthstoneRow = row end
+      if row.heading:GetText() == X.L["Equipment durability"] then durabilityRow = row end
+    end
+    assert(auraRow and auraRow.hint:GetText() == X.L["Present"],
       "the configured consumable aura was not identified")
-    assert(view.rows[4].hint:GetText() == X.L["Present"] and view.rows[5].hint:GetText():find(X.L["Repair recommended"], 1, true)
-      and view.rows[5].hint:GetText():find(X.L["Some slots unknown"], 1, true), "healthstone or durability status was wrong")
+    assert(healthstoneRow and healthstoneRow.hint:GetText() == X.L["Present"] and durabilityRow
+      and durabilityRow.hint:GetText():find(X.L["Repair recommended"], 1, true)
+      and durabilityRow.hint:GetText():find(X.L["Some slots unknown"], 1, true), "healthstone or durability status was wrong")
     equipped, healthstone = 0, unknown
     f.event("BAG_UPDATE_DELAYED"); f.event("UPDATE_INVENTORY_DURABILITY"); f.advance(0.11)
-    assert(view.rows[4].hint:GetText() == X.L["Unknown"] and view.rows[5].hint:GetText():find("1 broken", 1, true),
+    assert(healthstoneRow.hint:GetText() == X.L["Unknown"] and durabilityRow.hint:GetText():find("1 broken", 1, true),
       "personal panel did not refresh or treated restricted bag data as zero")
     auraState = unknown
     f.event("UNIT_AURA", "player", { addedAuras = {}, removedAuraInstanceIDs = {} }); f.advance(0.11)
-    assert(view.rows[3].hint:GetText() == X.L["Unknown"], "restricted consumable was counted as absent or did not refresh")
+    assert(auraRow.hint:GetText() == X.L["Unknown"], "restricted consumable was counted as absent or did not refresh")
     f.slash("lite on")
     assert(not view:IsShown() and not X.RaidPreparationSnapshot(true) and f.db.readinessAura == 171,
       "Lite mode did not close readiness or erased a configured aura")

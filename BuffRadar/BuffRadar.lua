@@ -587,8 +587,8 @@ do
   local function ReadLegacyBuff(unit, i) return BuffTuple(UnitBuff(unit, i)) end
 
   function X.ReadBuff(unit, i, withOwner, withID)
-    -- done, name, expirationTime, complete (when done), optional owner/ID
-    local name, expiry, owner, id
+    -- done, name, expirationTime, complete (when done), optional owner/ID/stacks
+    local name, expiry, owner, id, stacks
     local lookup = C_UnitAuras and (C_UnitAuras.GetBuffDataByIndex or C_UnitAuras.GetAuraDataByIndex)
     if lookup then
       local aura, definitive = X.QueryAura(lookup, unit, i, "HELPFUL")
@@ -597,6 +597,11 @@ do
       local nameOK, value = pcall(GetField, aura, "name")
       if nameOK then name = value end
       expiry = AuraExpiration(aura)
+      local stackOK, applications = pcall(GetField, aura, "applications")
+      if stackOK and Readable(applications) and type(applications) == "number"
+        and applications >= 0 and applications < math_huge and applications == math_floor(applications) then
+        stacks = applications
+      end
       if withOwner then owner = AuraOwner(aura) end
       if withID then
         local read, spell = pcall(GetField, aura, "spellId")
@@ -604,10 +609,12 @@ do
       end
     elseif UnitBuff then
       -- UnitBuff's rank-less return list: expirationTime, then source.
-      local ok, count, value, _, _, _, _, expiration, source, _, _, spell = pcall(ReadLegacyBuff, unit, i)
+      local ok, count, value, _, stacksValue, _, _, expiration, source, _, _, spell = pcall(ReadLegacyBuff, unit, i)
       if not ok or count == 0 then return true, nil, nil, false end
       if type(value) == "nil" then return true, nil, nil, true end
       name, expiry, id = value, expiration, spell
+      if Readable(stacksValue) and type(stacksValue) == "number" and stacksValue >= 0
+        and stacksValue < math_huge and stacksValue == math_floor(stacksValue) then stacks = stacksValue end
       if withOwner then owner = SourceOwner(source) end
     else
       return true, nil, nil, false
@@ -618,7 +625,7 @@ do
     end
     if withID and not (Readable(id) and X.Settings.PositiveID(id)) then id = nil end
     if not Readable(expiry) or type(expiry) ~= "number" or not (expiry >= 0 and expiry < math_huge) then expiry = nil end
-    return false, name, expiry, nil, owner, id
+    return false, name, expiry, nil, owner, id, stacks
   end
 
   local function SecondsLeft(expiry, now)
@@ -1597,7 +1604,13 @@ do -- one bounded helpful-aura observation, no aura state kept across units
     Family("FLASK", "Flask", { 17626, 17627, 17628, 17629 }, nil, "Flask of"),
     Family("FOOD", "Food", { 19705, 19706, 19708, 19709, 19710 }, "Well Fed"),
   }
-  if not CLASSIC_FEATURES then X.CONS_DEFS[3] = Family("RUNE", "Rune", {}, nil, "Augment Rune") end
+  if CLASSIC_FEATURES then
+    local elixir = Family("ELIXIR", "Elixir", {}, nil, "Elixir")
+    elixir.legacyFragment = L["Elixir"]
+    X.CONS_DEFS[3] = elixir
+  else
+    X.CONS_DEFS[3] = Family("RUNE", "Rune", {}, nil, "Augment Rune")
+  end
   local drink = Family("DRINK", "Drink", { 430, 431, 432, 1133, 1135, 1137, 10250, 22734 })
   local world = Family("WORLD", "World", { 22888, 16609, 15366, 24425, 22817, 22818, 22820, 29534,
     23735, 23736, 23737, 23738, 23766, 23767, 23768, 23769 })
@@ -1618,8 +1631,10 @@ do -- one bounded helpful-aura observation, no aura state kept across units
     local api = C_UnitAuras
     if not api then return end
     local aura
-    if unit == "player" and api.GetPlayerAuraBySpellID then
-      aura = X.QueryAura(api.GetPlayerAuraBySpellID, id)
+    if unit == "player" then
+      if api.GetPlayerAuraBySpellID and not InCombatLockdown() then
+        aura = X.QueryAura(api.GetPlayerAuraBySpellID, id)
+      end
     elseif api.GetUnitAuraBySpellID then
       aura = X.QueryAura(api.GetUnitAuraBySpellID, unit, id)
     end
@@ -5252,7 +5267,7 @@ else
     "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB", "LEARNED_SPELL_IN_SKILL_LINE",
     "GROUP_ROSTER_UPDATE", "PARTY_MEMBERS_CHANGED", "RAID_ROSTER_UPDATE", "PARTY_LEADER_CHANGED",
     "PLAYER_ROLES_ASSIGNED", "GROUP_LEFT", "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED",
-    "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "UNIT_AURA", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED",
+    "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "UNIT_AURA", "UNIT_HAPPINESS", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED",
     "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_FAILED",
     "UNIT_SPELLCAST_FAILED_QUIET", "UNIT_SPELLCAST_INTERRUPTED", "UI_ERROR_MESSAGE",
     "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "CVAR_UPDATE", "UPDATE_BINDINGS", "UPDATE_MACROS",
@@ -5275,6 +5290,7 @@ end
 driver:SetScript("OnEvent", function(self, event, arg1, ...)
   if event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
     X.ReleaseCombatGate()
+    if X.Readiness then X.Readiness.OnAuraUpdate() end
   elseif event == "PLAYER_REGEN_DISABLED" then
     X.NoteCombatEdge(true)
   elseif event == "ENCOUNTER_START" or event == "CHALLENGE_MODE_START" then
@@ -5334,6 +5350,7 @@ driver:SetScript("OnEvent", function(self, event, arg1, ...)
     end
     if event == "UNIT_AURA" then
       if X.QueuePersonalReadiness and Readable(arg1) and arg1 == "player" then X.QueuePersonalReadiness() end
+      if X.Readiness and Readable(arg1) and arg1 == "player" then X.Readiness.OnAuraUpdate() end
       if not X.AuraEventNeedsRefresh(arg1, ...) then return end
     end
     Soon()
@@ -5374,10 +5391,14 @@ driver:SetScript("OnEvent", function(self, event, arg1, ...)
       if db and db.smartPriority and not InCombatLockdown() then Soon() end
     end
     return
+  elseif event == "UNIT_HAPPINESS" then
+    if Readable(arg1) and arg1 == "pet" and X.Readiness then X.Readiness.Check("pet") end
+    return
   elseif event == "UPDATE_INVENTORY_DURABILITY" or event == "PLAYER_EQUIPMENT_CHANGED" or event == "UNIT_PET" then
     if X.QueuePersonalReadiness and (event ~= "UNIT_PET" or Readable(arg1) and arg1 == "player") then
       X.QueuePersonalReadiness()
     end
+    if event == "UNIT_PET" and Readable(arg1) and arg1 == "player" and X.Readiness then X.Readiness.Check("pet") end
     if event == "UNIT_PET" and db and db.pets and not InCombatLockdown() then Soon() end
     return
   elseif event == "CVAR_UPDATE" then
@@ -5449,6 +5470,7 @@ driver:SetScript("OnEvent", function(self, event, arg1, ...)
     return
   elseif event == "READY_CHECK" then
     if db then X.ReadyReport(X.StartReadyCheck()) end
+    if X.Readiness then X.Readiness.Check("ready") end
     return
   elseif event == "READY_CHECK_CONFIRM" then
     if db then X.ConfirmReadyCheck(arg1, (...)) end
@@ -5622,6 +5644,7 @@ driver:SetScript("OnEvent", function(self, event, arg1, ...)
         X.Debuffs.Encounter(nil)
         if not InCombatLockdown() and not X.playerDead then X.Status.Unavailable("updating") end
         X.InstanceCheck()
+        if X.Readiness then X.Readiness.Check("entry") end
       end
     end
     Soon()
