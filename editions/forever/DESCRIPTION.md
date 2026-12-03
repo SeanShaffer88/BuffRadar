@@ -54,6 +54,15 @@ need them.
   status and error messages, kept in step with the English strings by an
   automated completeness check.
 
+## What's New In 1.29.0
+
+Make the window yours: switch off any part of it, down to a bare list of
+names you can still click. Nine new themes style the whole window — Neon
+Grid, Void, Stormforged, Quest Scroll, Arcane Sanctum, Fel Ember,
+Frostbound, Alliance and Horde. Six more alert sounds from the game, and a
+one-time offer to turn the sound off when it plays very often. The window's
+? now opens Quick Setup.
+
 ## What's New In 1.28.0
 
 Sort the list by whose buff runs out soonest, see how a buff plan

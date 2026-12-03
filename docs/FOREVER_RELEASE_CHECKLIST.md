@@ -2,6 +2,37 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## 1.29.0 Show on window, themes and alert sounds
+
+Candidate and offline verification are recorded in
+[1.29.0 validation](FOREVER_1.29.0_VALIDATION.md). Candidate:
+`BuffRadar-1.29.0-Forever.zip`, SHA-256 `4413da8afd4445abb78c7ab245be271596fa26fddf5554ed96cc859559307862`.
+Everything below is **Unverified** in the native client.
+
+- `/br part` lists fourteen parts, each on. Turn each one off in turn
+  (`/br part <name> off`) and check that only that part disappears and the
+  window closes up around it; turn it back on.
+- With every part off, background opacity 0, duration bars and raid markers
+  off, the window shows only names. Click a name: the buff casts.
+- Role tabs off, then `/br filter tank` in a group: the list still filters.
+- The same switches in Settings → Window → Show on window agree with
+  `/br part`, and survive `/reload`.
+- `/br theme neon`, `void`, `stormforged`, `scroll`, `arcane`, `fel`,
+  `frost`, `alliance`, `horde`: each paints the title, tabs, rows and names;
+  Stormforged and Alliance show the gold dialog border, Quest Scroll and
+  Horde the dialog border, Arcane Sanctum and Frostbound the tooltip border;
+  Neon Grid, Quest Scroll and Fel Ember change the font. `/br theme midnight`
+  brings the original look back exactly. Check Quest Scroll stays readable
+  with class colors on.
+- Click the window's **?**: Quick Setup opens. `/br nearby` still opens the
+  nearby-player check.
+- Settings → Alerts → Sound: click through all nine choices and listen to
+  each. `/br alertsound ping`, `/br soundfor drop alarm` work.
+- Let the alert sound play six times within two minutes (busy city, list
+  changing): the offer appears once. **Turn sound off** silences alerts and
+  says how to undo it; **Keep it** stops the question. During a fight it waits
+  until the fight ends.
+
 ## 1.28.0 Urgent sort, plan tools and minimal grid polish
 
 Candidate and offline verification are recorded in

@@ -33,12 +33,38 @@ local accent={0.35,0.55,0.8}
 local backdrop={bgFile='Interface\\Buttons\\WHITE8X8',edgeFile='Interface\\Buttons\\WHITE8X8',
   tile=false,edgeSize=1,insets={left=1,right=1,top=1,bottom=1}}
 local texture='Interface\\Buttons\\WHITE8X8'
+-- Styled themes (1.29.0): the game's own frame edges and fonts.
+local function Edge(file,size,inset)
+  return{bgFile=texture,edgeFile=file,tile=false,edgeSize=size,insets={left=inset,right=inset,top=inset,bottom=inset}}
+end
+local edgeKinds={line=backdrop,tooltip=Edge('Interface\\Tooltips\\UI-Tooltip-Border',14,3),
+  dialog=Edge('Interface\\DialogFrame\\UI-DialogBox-Border',18,4),gold=Edge('Interface\\DialogFrame\\UI-DialogBox-Gold-Border',18,4)}
+local themeFonts={narrow='Fonts\\ARIALN.TTF',story='Fonts\\MORPHEUS.TTF',runic='Fonts\\SKURRI.TTF'}
+local function Theme() return X.EffectiveTheme and X.EffectiveTheme()or nil end
+-- A styled theme's font on a font string; restores the original otherwise.
+function S.ThemeFont(fs)
+  if not fs or not fs.SetFont then return end
+  if fs.brBaseFont==nil then
+    local path,size,flags
+    if fs.GetFont then path,size,flags=fs:GetFont()end
+    fs.brBaseFont,fs.brBaseSize,fs.brBaseFlags=path or false,size,flags
+  end
+  local t=Theme();local want=t and themeFonts[t.font]
+  local size=fs.brBaseSize or 12
+  if want then
+    if fs.brFont~=want then fs:SetFont(want,size,fs.brBaseFlags or'');fs.brFont=want end
+  elseif fs.brFont then
+    if fs.brBaseFont then fs:SetFont(fs.brBaseFont,size,fs.brBaseFlags or'')end
+    fs.brFont=nil
+  end
+end
 local function Safe()
   return not InCombatLockdown() and not (X.PlayerSuspended and X.PlayerSuspended())
     and not X.combatLatch
 end
 local function Options(data,options)
   if not options then return end
+  if options.themeText=='title'or options.themeText=='muted'then data.themeText=options.themeText end
   for _,key in ipairs({'selected','disabled','border','palette','native'})do
     if type(options[key])=='boolean'then data[key]=options[key]end
   end
@@ -108,8 +134,12 @@ local function Label(widget,data,light)
       r,g,b=tone[1],tone[2],tone[3]
     end
   end
+  local t=data.themeText and not data.nativePaint and Theme()
+  local tint=t and t[data.themeText]
+  if tint then r,g,b=tint[1],tint[2],tint[3]end
   if data.textOnly then
     if widget.SetFontObject then widget:SetFontObject(_G[font]or font)end
+    if data.themeText then widget.brFont=nil;S.ThemeFont(widget)end
     if widget.SetTextColor then widget:SetTextColor(r,g,b)end
   else
     if widget.SetNormalFontObject then widget:SetNormalFontObject(_G[font]or font)end
@@ -155,6 +185,18 @@ local function Paint(widget,data)
   if data.palette then er,eg,eb=edge[1],edge[2],edge[3]end
   if data.palette then r,g,b=bg[1],bg[2],bg[3]end
   if data.nativePaint and data.role=='slider'and not data.palette then er,eg,eb=nativeEdge[1],nativeEdge[2],nativeEdge[3]end
+  local theme=not data.nativePaint and Theme()
+  if data.role=='row'and theme and theme.row then
+    r,g,b=theme.row[1],theme.row[2],theme.row[3]
+    if not selected then er,eg,eb=theme.rowEdge[1],theme.rowEdge[2],theme.rowEdge[3]end
+  end
+  if data.nativeBackdrop and data.role=='panel'and data.palette and not data.nativePaint then
+    local kind=theme and edgeKinds[theme.edge]and theme.edge or'line'
+    if data.edgeKind~=kind then
+      if widget.SetBackdrop then widget:SetBackdrop(edgeKinds[kind])end
+      data.edgeKind=kind
+    end
+  end
   local alpha=data.alpha or(data.role=='panel'and 1 or .97)
   local border=data.border~=false
   data.background=data.background or{};data.accent=data.accent or{}

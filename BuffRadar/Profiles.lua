@@ -22,6 +22,8 @@ local EXPORT_KEYS = { "locked", "includeSelf", "avoidPvP", "autoHide", "rebuff",
   "sortMode", "alertSound", "alertSounds", "buffPrio", "clickThrough", "muteInInstance", "showMinimap", "lowMana",
   "minimalChrome", "layoutMode", "maxShown", "gridAlign",
   "sync", "requests", "joinDigest", "roleFilter", "showStrip", "idleFade",
+  "showCount", "showRoleTabs", "showRowIcons", "showNextLine", "showSetupTip",
+  "showButtons", "showRowTags", "showRowBoxes", "soundOffer",
   "pill", "queueTag", "consumables", "buddySplit", "readyPost", "weaponWatch", "enterFlash",
   "scanThrottle", "growUp", "theme", "autoThemePriority", "findBox", "durationBars", "raidMarkers",
   "focusWatch", "pets", "auraWatch", "worldWatch", "drinkWatch", "twoCol",
@@ -189,7 +191,7 @@ do
       end
     elseif kind == "sound" then
       if (key == "new" or key == "drop" or key == "ask" or key == "fall")
-         and (raw == "droplet" or raw == "system" or raw == "none") then return raw end
+         and X.ALERT_SOUND[raw] then return raw end
     elseif kind == "priority" then
       local buff = DecodeString(raw)
       if buff and #buff > 0 and #buff <= 40 then return buff end
@@ -409,7 +411,7 @@ do
   local S, registry = {}, {appearance={},alerts={},buffrules={}}
   X.ProfileSections=S
   local definitions={
-    appearance="locked autoHide scale width cfgScale bgAlpha bgColor showTitle showBorder minimalChrome layoutMode maxShown gridAlign showCounter clickThrough showMinimap showStrip idleFade pill queueTag growUp theme autoThemePriority findBox durationBars raidMarkers twoCol compact textScale rowGap iconSize tooltipLevel viewMode classColors showRealm nameTrim scalePerSpec gripSnap tagSymbols reduceMotion charPoint coverParts rowColors specScales consumables",
+    appearance="locked autoHide scale width cfgScale bgAlpha bgColor showTitle showBorder minimalChrome layoutMode maxShown gridAlign showCounter clickThrough showMinimap showStrip showCount showRoleTabs showRowIcons showNextLine showSetupTip showButtons showRowTags showRowBoxes idleFade pill queueTag growUp theme autoThemePriority findBox durationBars raidMarkers twoCol compact textScale rowGap iconSize tooltipLevel viewMode classColors showRealm nameTrim scalePerSpec gripSnap tagSymbols reduceMotion charPoint coverParts rowColors specScales consumables",
     alerts="playSound alertSound alertSounds muteInInstance enterFlash pullFlash fallSound watchDrop rangeWatch visualAlerts gamepadAlert statusMinimap deathRecap",
     buffrules="enabled rebuff rebuffPer rankCap buffPrio buffContext blessingPreferences buffAssignments assignmentEnabled thornsAnyClassOutdoors blessingComplement includeSelf avoidPvP castMethod clickReg groupOnly pauseInCities pauseInTowns pauseInBG pauseTaxi groupCast groupCastMin sortMode lowMana roleFilter weaponWatch focusWatch pets auraWatch worldWatch drinkWatch scanThrottle fastAura modClick forecastSeconds smartPriority liteMode simpleMode performanceMode debuffWatch readinessAura assumeRange",
   }

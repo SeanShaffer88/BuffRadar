@@ -3974,6 +3974,19 @@ local function BuildConfig()
     function() return db.findBox end,
     function(v) db.findBox = v; X.ApplyRowLayout(); Refresh() end)
   cfg.findCheck:SetPoint("TOPLEFT", 300, -388)
+  -- Show on window (1.29.0): a check for each part without one elsewhere on
+  -- this page. The settings layout files them in the "parts" section.
+  cfg.partChecks = {}
+  for i, name in ipairs({ "count", "tabs", "icons", "marks", "rowboxes", "next", "counter", "tip", "buttons" }) do
+    local part = X.WindowPart(name)
+    local check = MakeCheck(look, L[part.label],
+      function() return X.WindowPartOn(name) end,
+      function(v) X.SetWindowPart(name, v) end)
+    check:SetPoint("TOPLEFT", 10, -600 - i * 26)
+    Tip(check, L[part.label], string.format(L["Same as /br part %s on|off."], name))
+    cfg.partChecks[name] = check
+    cfg["part_" .. name] = check
+  end
   WrapCheckLabel(cfg.findCheck)
 
   cfg.displayBtn = MakeButton(look, L["More display options…"], 170, function()
@@ -4042,10 +4055,7 @@ local function BuildConfig()
   cfg.soundCheck:SetPoint("TOPLEFT", 10, -30)
 
   cfg.soundBtn = MakeButton(alerts, L["Sound: droplet"], 150, function()
-    local order = { "droplet", "system", "none" }
-    local cur = 1
-    for i, s in ipairs(order) do if db.alertSound == s then cur = i end end
-    db.alertSound = order[cur % #order + 1]
+    db.alertSound = X.NextAlertSound(db.alertSound)
     RefreshConfig()
     if db.playSound then PlayAlert() end
   end)
@@ -4062,24 +4072,26 @@ local function BuildConfig()
   for _, kind in ipairs({ "new", "drop", "ask", "fall" }) do
     local k = kind
     local kb = MakeButton(alerts, string.format(L["%s: droplet"], L[kindNames[k]]), 170, function()
-      local order = { "droplet", "system", "none" }
-      local cur = db.alertSounds[k] or db.alertSound
-      local idx = 1
-      for i, sv in ipairs(order) do if cur == sv then idx = i end end
-      db.alertSounds[k] = order[idx % #order + 1]
+      db.alertSounds[k] = X.NextAlertSound(db.alertSounds[k] or db.alertSound)
       RefreshConfig()
       PlayAlert(k)
     end)
     kb:SetPoint("TOPLEFT", 296, kindY[k])
     cfg.soundBtns[k] = kb
     Tip(kb, string.format(L["%s sound"], L[kindNames[k]]),
-      L["The sound for this kind of alert only. Click to switch between the water droplet, the game's raid warning sound and no sound. Any kind without its own uses the main Sound choice."])
+      L["The sound for this kind of alert only. Click to try the next one: the water droplet, six game sounds, the raid warning or no sound. Any kind without its own uses the main Sound choice."])
   end
 
   cfg.muteInstCheck = MakeCheck(alerts, L["No alert sound in dungeons, raids or battlegrounds"],
     function() return db.muteInInstance end,
     function(v) db.muteInInstance = v end)
   cfg.muteInstCheck:SetPoint("TOPLEFT", 10, -92)
+  cfg.soundOfferCheck = MakeCheck(alerts, L["Offer to turn off the alert sound when it plays often"],
+    function() return db.soundOffer ~= false end,
+    function(v) X.SetPreference("soundOffer", v) end)
+  cfg.soundOfferCheck:SetPoint("TOPLEFT", 10, -186)
+  Tip(cfg.soundOfferCheck, L["Offer to turn off the alert sound when it plays often"],
+    L["If the alert sound plays six times within two minutes, BuffRadar asks once whether to turn it off. Never during combat. Same as /br soundoffer on|off."])
   WrapCheckLabel(cfg.muteInstCheck)
 
   section(alerts, L["Buff drops"], 302, -6)
@@ -4696,7 +4708,7 @@ local function BuildConfig()
   Tip(cfg.cfgScaleDrop, L["Settings window scale"], L["Makes this settings window bigger or smaller."])
   -- Alerts
   Tip(cfg.soundCheck, L["New name alert"], L["Play a sound when a player appears on the list. Mute it any time with your Mute / unmute key or /br sound."])
-  Tip(cfg.soundBtn, L["Alert sound"], L["Click to switch between the water droplet, the game's raid warning sound and no sound. Plays the new choice."])
+  Tip(cfg.soundBtn, L["Alert sound"], L["Click to try the next sound: the water droplet, six game sounds, the raid warning or no sound. Plays the new choice."])
   Tip(test, L["Test"], L["Play the alert sound now."])
   Tip(cfg.muteInstCheck, L["Quiet in instances"], L["No alert sound in dungeons, raids, battlegrounds or arenas. The list still updates."])
   Tip(cfg.watchCheck, L["Buff drop alert"], L["When a single-target buff of yours (like Earth Shield) disappears from the player who had it -- expired, dispelled or used up -- you get a message, the alert sound and a border flash, so you know to recast it. Moving it to another player doesn't trigger this. Same as /br watch."])
@@ -5038,6 +5050,9 @@ RefreshConfig = function()
   if cfg.charPointCheck then cfg.charPointCheck:Update() end
   cfg.panelPointCheck:Update()
   if cfg.stripCheck then cfg.stripCheck:Update() end
+  for _, check in pairs(cfg.partChecks or {}) do check:Update() end
+  if cfg.findCheck then cfg.findCheck:Update() end
+  if cfg.counterCheck then cfg.counterCheck:Update() end
   if cfg.clickThroughCheck then cfg.clickThroughCheck:Update() end
   for _, chk in pairs(cfg.coverChecks or {}) do chk:Update() end
   for rule, b in pairs(cfg.colorBtns or {}) do b:SetText(L[X.RowColorName(rule)]) end
@@ -5069,10 +5084,11 @@ RefreshConfig = function()
   end
   cfg.minimapCheck:Update()
   cfg.soundCheck:Update()
-  cfg.soundBtn:SetText(string.format(L["Sound: %s"], tostring(db.alertSound)))
+  cfg.soundBtn:SetText(string.format(L["Sound: %s"], X.AlertSoundName(db.alertSound)))
+  if cfg.soundOfferCheck then cfg.soundOfferCheck:Update() end
   for k, b in pairs(cfg.soundBtns or {}) do
     local nm = ({ new = "New name", drop = "Buff drop", ask = "Buff request", fall = "Buff fell off" })[k] or k
-    b:SetText(L[nm] .. ": " .. tostring(db.alertSounds[k] or db.alertSound))
+    b:SetText(L[nm] .. ": " .. X.AlertSoundName(db.alertSounds[k] or db.alertSound))
   end
   cfg.muteInstCheck:Update()
   if cfg.watchCheck then cfg.watchCheck:Update() end

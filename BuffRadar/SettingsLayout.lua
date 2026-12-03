@@ -7,7 +7,7 @@ X.SettingsLayout = S
 local Owner = {}; Owner.__index = Owner
 local pageOrder = {"look","alerts","buffs","behavior","data","readiness"}
 local definitions = {
-  look={{"theme","Theme & Color"},{"size","Size & Spacing"},{"layout","Window Layout"},{"visibility","Visibility"},{"positions","Positions & Tools"}},
+  look={{"theme","Theme & Color"},{"size","Size & Spacing"},{"layout","Window Layout"},{"parts","Show on window"},{"visibility","Visibility"},{"positions","Positions & Tools"}},
   alerts={{"new","New Name Alert"},{"drops","Buff Drops"},{"sounds","Other Alert Sounds"},{"keys","Casting Shortcuts"},{"counter","Cast Counter"}},
   buffs={{"known","Known Buffs"},{"self","Self & Order"},{"rebuff","Rebuff Timing"},{"ranks","Spell Ranks"},{"duties","Class & Group Duties"}},
   behavior={{"pause","Where To Pause"},{"watches","Optional Watches"},{"scan","Scan Options"},{"casting","Casting & Order"},{"coordination","Group Coordination"}},
@@ -17,10 +17,12 @@ local definitions = {
 local fields = {
   theme={"swatch","slider","themeBtn","themePriorityBtn","saveThemeBtn"},
   size={"scaleDrop","cfgScaleDrop","gapSlider","iconSlider"},
-  layout={"titleCheck","borderCheck","compactCheck","stripCheck","growCheck","twoColCheck","minimalCheck","gridCheck","displayBtn"},
-  visibility={"pillCheck","findCheck","minimapCheck","fadeSlider"},
+  layout={"growCheck","twoColCheck","minimalCheck","gridCheck","displayBtn"},
+  parts={"titleCheck","part_count","part_tabs","stripCheck","findCheck","borderCheck","compactCheck","part_icons",
+    "part_marks","part_rowboxes","part_next","part_counter","part_tip","part_buttons"},
+  visibility={"pillCheck","minimapCheck","fadeSlider"},
   positions={"charPointCheck","panelPointCheck","dailyBtn","wizardBtn"},
-  new={"soundCheck","soundBtn","muteInstCheck"}, drops={"watchCheck","fallCheck"}, counter={"counterCheck"},
+  new={"soundCheck","soundBtn","muteInstCheck","soundOfferCheck"}, drops={"watchCheck","fallCheck"}, counter={"counterCheck"},
   self={"selfCheck"},rebuff={"rebuffDefault"},ranks={"rankButton"},duties={"blessingButton","assignmentButton","thornsOutdoors"},
   pause={"groupCheck","cityCheck","townCheck","bgCheck","taxiCheck"},
   watches={"consCheck","petsCheck","auraCheck","worldCheck","drinkCheck","weaponCheck","deathCheck","wipeCheck"},

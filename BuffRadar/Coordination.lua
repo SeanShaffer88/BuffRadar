@@ -1202,7 +1202,7 @@ function X.OnChatAsk(text, author)
       if (not X.asked[e.guid] or GetTime() - X.asked[e.guid] > 30)
          and db.playSound and GetTime() - X.lastSoundAt > 1 then
         X.lastSoundAt = GetTime()
-        PlayAlert("ask")
+        PlayAlert("ask", true)
       end
       X.asked[e.guid] = GetTime()
       if QueueRefresh then QueueRefresh() end

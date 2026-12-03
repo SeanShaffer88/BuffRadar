@@ -188,7 +188,7 @@ step("login fallback sanitizes without migrating and later loads replace the liv
   client.BuffRadarDB = replacement
   onEvent(startup, "ADDON_LOADED", "BuffRadar")
   assert(replacement.dbVersion == 9 and not replacement.wizardSeen, "migration edited the input table")
-  assert(X.GetDB() == client.BuffRadarDB and X.GetDB().dbVersion == 30 and X.GetDB().wizardSeen,
+  assert(X.GetDB() == client.BuffRadarDB and X.GetDB().dbVersion == 31 and X.GetDB().wizardSeen,
     "normal load did not migrate and publish detached settings")
   assert(not X.Ignore.Has("BeforeLogin", "BeforeLogin"), "ignore index retained a replaced save")
   X.ApplyGeometry()
@@ -209,7 +209,7 @@ local fire = function(ev, ...)
 end
 step("ADDON_LOADED", function()
   fire("ADDON_LOADED", "BuffRadar")
-  assert(NS.X.GetDB() == env.BuffRadarDB and env.BuffRadarDB.dbVersion == 30
+  assert(NS.X.GetDB() == env.BuffRadarDB and env.BuffRadarDB.dbVersion == 31
     and env.BuffRadarDB.blessingComplement, "live settings or the complement default were not published")
   local pullFrame = NS.X.pullFrame
   if not NS.X.ApiCheck then return end -- not in the Retail TOC
@@ -1911,6 +1911,8 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
     rankCap = { ARCANE_INTELLECT = 2, ZERO = 0, BIG = 21, HALF = 1.5, TEXT = "2", lower = 1, [3] = 2 },
     profiles = { RaidNight = "BR1;scale=1.5", Bad = 42 },
     roleFilter = "SIDEWAYS", idleFade = 500, maxShown = 99, gridAlign = "diagonal",
+    showCount = "yes", showRowIcons = 7, showNextLine = "x", showSetupTip = {},
+    alertSound = "toast", alertSounds = { new = "whisper", drop = "kazoo" }, soundOffer = 3,
     customSpells = { 12345, "x", 0, 99999999, 12345 },
     autoProfile = { dungeon = "RaidNight", bad = 42, [3] = "x" },
     point = { "LEFT", "LEFT", 10, 20 },
@@ -1920,7 +1922,7 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   assert(d.castMethod == "target", "pre-v3 castMethod not reset: " .. tostring(d.castMethod))
   assert(d.clickReg == "both", "pre-v3 clickReg not reset: " .. tostring(d.clickReg))
   assert(d.includeSelf == true, "pre-v4 includeSelf not forced on")
-  assert(d.dbVersion == 30, "dbVersion not migrated to 30: " .. tostring(d.dbVersion))
+  assert(d.dbVersion == 31, "dbVersion not migrated to 31: " .. tostring(d.dbVersion))
   assert(d.assignmentEnabled == false and next(d.buffAssignments) == nil, "migration activated assignments")
   assert(next(d.blessingPreferences) == nil, "existing character got a blessing override")
   assert(d.wizardSeen == false, "ancient save should still count as a new user for the wizard")
@@ -1942,6 +1944,11 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   assert(d.maxShown == 15 and d.gridAlign == "left", "show-at-most or grid alignment not repaired: "
     .. tostring(d.maxShown) .. " " .. tostring(d.gridAlign))
   d.maxShown = 0
+  assert(d.alertSound == "toast" and d.alertSounds.new == "whisper" and d.alertSounds.drop == nil
+    and d.soundOffer == true, "new alert sounds or the sound offer were not cleaned")
+  d.alertSound, d.alertSounds = "droplet", {}
+  assert(d.showCount == true and d.showRowIcons == true and d.showNextLine == true
+    and d.showSetupTip == true and d.showRoleTabs == true, "Show on window parts not repaired to on")
   assert(d.profiles.RaidNight == "BR1;scale=1.5" and d.profiles.Bad == nil, "profiles not cleaned")
   assert(d.roleFilter == "ALL", "bad role filter not repaired: " .. tostring(d.roleFilter))
   assert(#d.customSpells == 1 and d.customSpells[1] == 12345, "custom spells not cleaned")
@@ -1953,7 +1960,7 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   env.BuffRadarDB = "junk"
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(type(d) == "table" and d.dbVersion == 30 and d.scale == 1,
+  assert(type(d) == "table" and d.dbVersion == 31 and d.scale == 1,
     "corrupt save not replaced with defaults")
   d.scale = 1
   -- a 1.7.0-era save (dbVersion 9): an existing user — the wizard
@@ -1961,27 +1968,43 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   env.BuffRadarDB = { dbVersion = 9 }
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 30 and d.wizardSeen == true,
+  assert(d.dbVersion == 31 and d.wizardSeen == true,
     "existing user not marked wizard-seen: " .. tostring(d.wizardSeen))
   d.dbVersion, d.assignmentEnabled, d.thornsAnyClassOutdoors = 18, true, nil
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 30 and d.thornsAnyClassOutdoors == false and d.assignmentEnabled,
+  assert(d.dbVersion == 31 and d.thornsAnyClassOutdoors == false and d.assignmentEnabled,
     "v18 settings did not gain an opt-in Thorns default while preserving assignments")
   d.dbVersion, d.autoThemePriority, d.theme = 19, nil, "ui.auto"
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 30 and d.theme == "ui.auto" and d.autoThemePriority == "",
+  assert(d.dbVersion == 31 and d.theme == "ui.auto" and d.autoThemePriority == "",
     "v19 migration changed Auto opt-in or failed to default the priority order")
   d.dbVersion, d.blessingComplement, d.plateRestore = 24, false, nil
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 30 and d.blessingComplement == true and not next(d.plateRestore) and d.assignmentEnabled,
+  assert(d.dbVersion == 31 and d.blessingComplement == true and not next(d.plateRestore) and d.assignmentEnabled,
     "v24 migration did not enable nearby blessing complement or lost existing settings")
   d.blessingComplement = false
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 30 and not d.blessingComplement, "a current-version opt-out did not persist")
+  assert(d.dbVersion == 31 and not d.blessingComplement, "a current-version opt-out did not persist")
+  -- v31: role tabs follow the old strip switch so no existing window changes.
+  d.dbVersion, d.showStrip, d.showRoleTabs = 30, false, nil
+  fire("ADDON_LOADED", "BuffRadar")
+  d = env.BuffRadarDB
+  assert(d.dbVersion == 31 and d.showRoleTabs == false and d.showStrip == false,
+    "v30 save with the strip off did not keep the role tabs off")
+  d.dbVersion, d.showStrip, d.showRoleTabs = 30, nil, nil
+  fire("ADDON_LOADED", "BuffRadar")
+  d = env.BuffRadarDB
+  assert(d.dbVersion == 31 and d.showRoleTabs == true and d.showStrip == true,
+    "v30 save with the default strip did not show the role tabs")
+  d.showRoleTabs = false
+  fire("ADDON_LOADED", "BuffRadar")
+  d = env.BuffRadarDB
+  assert(d.showRoleTabs == false, "a current-version role tab opt-out did not persist")
+  d.showRoleTabs = true
   d.blessingComplement = true
   d.plateRestore = { nameplateShowFriends = false, nameplateShowAll = true,
     [NS.X.friendlyPlateNamesCVar] = "0", nameplateShowEnemies = false }
@@ -2891,9 +2914,13 @@ step("buff toggle strip on the window (1.5.0)", function()
   assert(not shownRows().party1, "Aaron still listed with Skyfury toggled off")
   btn.scripts.OnClick(btn, "LeftButton")
   assert(env.BuffRadarDB.enabled.SKYFURY == true, "strip click did not turn Skyfury back on")
+  -- 1.29.0: the role tabs have their own switch; with both off the bar goes.
+  local tabs = env.BuffRadarDB.showRoleTabs
+  env.BuffRadarDB.showRoleTabs = false
   env.SlashCmdList.BUFFRADAR("strip")
   refresh()
   local h2 = env.BuffRadarFrame.cHeight
+  env.BuffRadarDB.showRoleTabs = tabs
   assert(h2 and h1 and h2 < h1, "hiding the strip did not shrink the window")
   env.SlashCmdList.BUFFRADAR("strip")
   refresh()
@@ -3744,6 +3771,11 @@ step("window palette presets use their approved colors and labels", function()
     assert(db.theme == before, "preview changed saved theme before Apply")
     preview.apply:Click()
   end
+  -- 1.29.0: the styled themes follow Parchment, before the UI-addon palettes.
+  for _, id in ipairs({ "neon", "void", "stormforged", "scroll", "arcane", "fel", "frost", "alliance", "horde" }) do
+    nextTheme()
+    assert(db.theme == id, "settings skipped the styled theme " .. id)
+  end
   for _, palette in ipairs(palettes) do
     nextTheme()
     assert(db.theme == palette[1] and button:GetText() == string.format(NS.X.L["Theme: %s"],palette[2]),
@@ -3774,7 +3806,10 @@ step("window palettes survive reload and profile round trips without masking sav
   assert(env.BuffRadarDB.theme == "ui.elvui" and X.ThemeBorder()[1] == 96 / 255,
     "reload gave a reserved name to a saved theme")
   local order = X.ThemeOrder()
-  assert(#order == 16 and order[5] == "ui.elvui" and order[15] == "ui.auto" and order[16] == "ElvUI",
+  local n = #X.THEME_ORDER
+  local elv
+  for i, id in ipairs(X.THEME_ORDER) do if id == "ui.elvui" then elv = i end end
+  assert(#order == n + 1 and order[elv] == "ui.elvui" and order[n] == "ui.auto" and order[n + 1] == "ElvUI",
     "cycle duplicated a reserved ID or hid the undisputed saved name")
   local caption = env.BuffRadarConfig.themeBtn.navigation.value()
   assert(caption == "ElvUI", "settings narration treated the built-in as a saved color")
@@ -5204,6 +5239,38 @@ step("Behavior ignore-list guidance remains available through group tooltip", fu
   end)
   env.GameTooltip=old
   assert(ok,err)
+end)
+
+step("show on window: one settings section holds every window part", function()
+  local cfg, X, db = env.BuffRadarConfig, NS.X, env.BuffRadarDB
+  local layout = cfg.settingsLayout
+  local ids = {}
+  for _, section in ipairs(layout.pages.look.sections) do ids[#ids + 1] = section.id end
+  assert(table.concat(ids, " ") == "theme size layout parts visibility positions", "look sections: " .. table.concat(ids, " "))
+  for _, name in ipairs({ "titleCheck", "borderCheck", "compactCheck", "stripCheck", "findCheck" }) do
+    assert(layout.rows[cfg[name]] and layout.rows[cfg[name]].section == "parts", name .. " is not in Show on window")
+  end
+  for _, part in ipairs(X.windowParts) do
+    local check = cfg.partChecks[part.name]
+    if check then
+      assert(layout.rows[check] and layout.rows[check].section == "parts", part.name .. " check is not in Show on window")
+    end
+  end
+  for _, name in ipairs({ "count", "tabs", "icons", "marks", "rowboxes", "next", "counter", "tip", "buttons" }) do
+    assert(cfg.partChecks[name], "no settings check for " .. name)
+  end
+  local before = db.showCount
+  cfg.partChecks.count:SetChecked(false)
+  cfg.partChecks.count.scripts.OnClick(cfg.partChecks.count)
+  assert(db.showCount == false, "the Player count check did not hide the count")
+  env.SlashCmdList.BUFFRADAR("part count on")
+  X.RefreshConfig()
+  assert(cfg.partChecks.count:GetChecked(), "the Player count check did not follow /br part")
+  env.SlashCmdList.BUFFRADAR("part counter off")
+  X.RefreshConfig()
+  assert(not cfg.counterCheck:GetChecked() and not cfg.partChecks.counter:GetChecked(), "cast counter checks drifted apart")
+  env.SlashCmdList.BUFFRADAR("part counter on")
+  db.showCount = before
 end)
 
 step("settings controls and long labels stay within their columns", function()
@@ -6726,6 +6793,349 @@ end)
 -- Player request (after 1.25.0): in minimal mode hide the resize corners and
 -- close button, let the grid size itself, cap how many players show, and
 -- align grid icons left, centre or right.
+step("show on window: every part hides and returns with /br part", function()
+  local X, O, db = NS.X, env.__over, env.BuffRadarDB
+  local slash, frame = env.SlashCmdList.BUFFRADAR, env.BuffRadarFrame
+  local units = {}
+  for i = 1, 4 do units["raid" .. i] = { name = string.format("Parts%02d", i), class = "WARRIOR" } end
+  local keys = { "showTitle", "showCount", "showRoleTabs", "showStrip", "findBox", "showBorder", "compact",
+    "showRowIcons", "showNextLine", "showCounter", "showSetupTip", "showButtons", "showRowTags", "showRowBoxes",
+    "wizardSeen", "roleFilter", "hidden", "groupOnly", "pauseInCities", "autoHide", "minimalChrome", "layoutMode" }
+  local old = {}
+  for _, k in ipairs(keys) do old[k] = db[k] end
+  local ok, err = pcall(function()
+    O.UnitExists = function(u) return u == "player" or units[u] ~= nil end
+    O.UnitIsPlayer = O.UnitExists
+    O.UnitGUID = function(u)
+      if units[u] then return "Player-1-P" .. u:sub(5) end
+      if u == "player" then return "Player-1-0001" end
+    end
+    O.UnitName = function(u) if units[u] then return units[u].name end if u == "player" then return "Me" end end
+    O.UnitClass = function(u)
+      if units[u] then return "WARRIOR", "WARRIOR" end
+      if u == "player" then local c = env.__forever and "PRIEST" or "SHAMAN" return c, c end
+    end
+    O.Aura = function(u) if u == "player" then return { expirationTime = env.GetTime() + 3600 } end end
+    env.IsInRaid = function() return true end
+    env.IsInGroup = function() return true end
+    env.GetNumGroupMembers = function() return 5 end
+    env.IsSpellInRange = function() return 1 end
+    db.hidden, db.groupOnly, db.pauseInCities, db.autoHide = false, false, false, false
+    db.minimalChrome, db.layoutMode, db.showStrip, db.showRoleTabs = false, "list", true, true
+    refresh()
+    local row1 = env.BuffRadarRow1
+    assert(row1.shown, "the test needs a listed player")
+
+    -- Every part listed by /br part maps to a real preference.
+    local names = {}
+    for _, part in ipairs(X.windowParts) do names[#names + 1] = part.name end
+    assert(table.concat(names, " ") == "title count tabs strip finder border portraits icons marks rowboxes next counter tip buttons",
+      "part list: " .. table.concat(names, " "))
+
+    -- Player count.
+    slash("part count off")
+    refresh()
+    assert(db.showCount == false and not X.WindowPartOn("count"), "/br part count off was not stored")
+    assert(not frame.countText.shown, "the player count stayed visible")
+    slash("part count on")
+    refresh()
+    assert(frame.countText.shown, "the player count did not come back")
+
+    -- Role tabs and strip are independent halves of one bar.
+    slash("part tabs off")
+    refresh()
+    assert(not env.BuffRadarChipALL.shown, "role tabs stayed visible")
+    assert(env.BuffRadarStrip1.shown, "hiding the tabs hid the buff strip")
+    slash("filter tank")
+    assert(db.roleFilter == "TANK", "/br filter stopped working with the tabs hidden")
+    slash("filter all")
+    slash("part strip off")
+    refresh()
+    assert(not env.BuffRadarStrip1.shown and not frame.toggleBar.shown, "the toggle bar stayed with both halves off")
+    slash("part strip on")
+    slash("part tabs on")
+    refresh()
+    assert(env.BuffRadarChipALL.shown and env.BuffRadarStrip1.shown and frame.toggleBar.shown, "the toggle bar did not return")
+
+    -- Buff icons on rows.
+    slash("part icons off")
+    refresh()
+    assert(not row1.icons[1].shown, "row buff icons stayed visible")
+    slash("part icons on")
+    refresh()
+    assert(row1.icons[1].shown, "row buff icons did not come back")
+
+    -- Row marks and row boxes.
+    slash("part marks off")
+    slash("part rowboxes off")
+    refresh()
+    assert(db.showRowTags == false and db.showRowBoxes == false, "marks or row boxes not stored")
+    assert(not row1.tag.shown, "a row mark stayed visible")
+    slash("part marks on")
+    slash("part rowboxes on")
+
+    -- "Next buff" line shrinks the window.
+    refresh()
+    local status = frame.nextStatus
+    if status and status.shown then
+      local tall = frame.cHeight
+      slash("part next off")
+      refresh()
+      assert(not status.shown, "the Next buff line stayed visible")
+      assert(frame.cHeight == tall - 16, "the window did not shrink by the Next buff line: "
+        .. tostring(tall) .. " -> " .. tostring(frame.cHeight) .. " compact=" .. tostring(status.compact))
+      slash("part next on")
+    end
+
+    -- Setup tip, buttons and portraits.
+    db.wizardSeen = false
+    slash("part tip off")
+    refresh()
+    assert(not frame.onboardText.shown, "the setup tip stayed visible")
+    slash("part tip on")
+    slash("part buttons off")
+    refresh()
+    assert(not frame.gearButton.shown, "the settings gear stayed visible")
+    if frame.helpButton then assert(not frame.helpButton.shown, "the ? stayed visible") end
+    slash("part buttons on")
+    refresh()
+    assert(frame.gearButton.shown, "the settings gear did not come back")
+    slash("part portraits off")
+    assert(db.compact == true and not X.WindowPartOn("portraits"), "portraits off did not turn on compact rows")
+    slash("part portraits on")
+    assert(db.compact == false, "portraits on did not turn off compact rows")
+
+    -- Bad input changes nothing.
+    local before = db.showCount
+    slash("part bogus off")
+    slash("part count maybe")
+    assert(db.showCount == before, "bad /br part input changed a setting")
+    assert(not X.SetWindowPart("bogus", false), "an unknown part was accepted")
+
+    -- In combat nothing is rewritten.
+    env.__combat = true
+    assert(not X.SetWindowPart("next", false) and db.showNextLine == true, "a part changed during combat")
+    env.__combat = false
+  end)
+  for _, k in ipairs(keys) do db[k] = old[k] end
+  env.__combat = false
+  for k in pairs(O) do O[k] = nil end
+  env.IsInRaid = function() return false end
+  env.IsInGroup = function() return false end
+  env.GetNumGroupMembers = nil
+  env.IsSpellInRange = nil
+  X.ApplyRowLayout()
+  refresh()
+  assert(ok, err)
+end)
+step("alert sounds: nine choices, game sounds, droplet fallback", function()
+  local X, db, slash = NS.X, env.BuffRadarDB, env.SlashCmdList.BUFFRADAR
+  local keys = {}
+  for _, sound in ipairs(X.ALERT_SOUNDS) do
+    keys[#keys + 1] = sound.key
+    assert(X.L[sound.label] and X.L[sound.label] ~= "", "sound without a name: " .. sound.key)
+  end
+  assert(table.concat(keys, " ") == "droplet ready whisper ping alarm toast invite system none", "sounds: " .. table.concat(keys, " "))
+  local old = { playSound = db.playSound, alertSound = db.alertSound, alertSounds = db.alertSounds,
+    muteInInstance = db.muteInInstance }
+  local played, files, refuse = {}, {}, false
+  local oldKit, oldPlay, oldFile = env.SOUNDKIT, env.PlaySound, env.PlaySoundFile
+  local ok, err = pcall(function()
+    db.playSound, db.muteInInstance, db.alertSounds = true, false, {}
+    env.SOUNDKIT = { MAP_PING = 3175, RAID_WARNING = 8959 }
+    env.PlaySound = function(id) played[#played + 1] = id; return not refuse end
+    env.PlaySoundFile = function(path) files[#files + 1] = path; return true end
+    slash("alertsound ping")
+    assert(db.alertSound == "ping", "/br alertsound ping was not stored")
+    slash("alertsound kazoo")
+    assert(db.alertSound == "ping", "an unknown sound was accepted")
+    played, files = {}, {}
+    X.Core.PlayAlert("new")
+    assert(played[1] == 3175 and #files == 0, "map ping did not play its game sound")
+    db.alertSound = "alarm"  -- not in this client's SOUNDKIT: the numeric id is used
+    played = {}
+    X.Core.PlayAlert("new")
+    assert(played[1] == 12889, "alarm clock did not fall back to its sound id")
+    refuse, played, files = true, {}, {}
+    X.Core.PlayAlert("new")
+    assert(#played == 1 and #files == 1 and files[1]:find("droplet", 1, true), "a refused game sound did not fall back to the droplet")
+    refuse = false
+    slash("soundfor drop whisper")
+    assert(db.alertSounds.drop == "whisper", "/br soundfor drop whisper was not stored")
+    slash("soundfor drop kazoo")
+    assert(db.alertSounds.drop == "whisper", "/br soundfor accepted an unknown sound")
+    db.alertSound = "none"
+    played, files = {}, {}
+    X.Core.PlayAlert("new")
+    assert(#played == 0 and #files == 0, "no sound still played something")
+    local cfg = env.BuffRadarConfig
+    if cfg and cfg.soundBtn then
+      db.alertSound = "droplet"
+      cfg.soundBtn.scripts.OnClick(cfg.soundBtn, "LeftButton")
+      assert(db.alertSound == "ready", "the Sound button did not move on to the next sound")
+      local wasShown = cfg:IsShown()
+      cfg:Show()
+      X.RefreshConfig()
+      local label = cfg.soundBtn:GetText()
+      if not wasShown then cfg:Hide() end
+      assert(label:find(X.L["Ready check"], 1, true), "the Sound button does not name the sound: " .. label)
+    end
+  end)
+  env.SOUNDKIT, env.PlaySound, env.PlaySoundFile = oldKit, oldPlay, oldFile
+  for k, v in pairs(old) do db[k] = v end
+  assert(ok, err)
+end)
+
+step("busy alert sound: six live alerts in two minutes offer to turn it off", function()
+  local X, O, db, slash = NS.X, env.__over, env.BuffRadarDB, env.SlashCmdList.BUFFRADAR
+  local old = { playSound = db.playSound, alertSound = db.alertSound, soundOffer = db.soundOffer,
+    muteInInstance = db.muteInInstance }
+  local now = 5000
+  local ok, err = pcall(function()
+    O.GetTime = function() return now end
+    db.playSound, db.alertSound, db.soundOffer, db.muteInInstance = true, "droplet", true, false
+    local offer = X.SoundOffer
+    assert(offer and offer.Reset, "no busy-sound offer")
+    local function shown() local f = env.BuffRadarSoundOffer return f and f.shown end
+    local function live(n, gap) for _ = 1, n do now = now + gap; X.Core.PlayAlert("new", true) end end
+
+    offer.Reset()
+    live(6, 30)  -- six alerts spread over 180 seconds
+    assert(not shown(), "spread-out alerts triggered the offer")
+    offer.Reset()
+    for _ = 1, 10 do X.Core.PlayAlert("new") end  -- previews and tests never count
+    for _ = 1, 10 do X.Core.PlayAlert(nil, "LeftButton") end  -- the settings Test button's click
+    live(5, 5)
+    assert(not shown(), "five alerts triggered the offer")
+    live(1, 5)
+    assert(shown(), "six alerts in two minutes did not offer to turn the sound off")
+    local f = env.BuffRadarSoundOffer
+    f.turnOff.scripts.OnClick(f.turnOff, "LeftButton")
+    assert(db.playSound == false and not f.shown, "Turn sound off did not turn it off")
+
+    db.playSound = true
+    offer.Reset()
+    live(6, 5)
+    assert(shown(), "the offer did not return in a fresh session")
+    f.keep.scripts.OnClick(f.keep, "LeftButton")
+    assert(db.playSound == true and db.soundOffer == false and not f.shown, "Keep it did not keep the sound and stop asking")
+    offer.Reset()
+    live(6, 5)
+    assert(not shown(), "the offer came back after Keep it")
+
+    db.soundOffer = true
+    offer.Reset()
+    live(6, 5)
+    f.close.scripts.OnClick(f.close, "LeftButton")
+    assert(db.soundOffer == true and not f.shown, "closing the offer changed a setting")
+    live(6, 5)
+    assert(not shown(), "a closed offer came back in the same session")
+
+    offer.Reset()
+    env.__combat = true
+    live(6, 5)
+    assert(not shown(), "the offer appeared in combat")
+    env.__combat = false
+    fire("PLAYER_REGEN_ENABLED")
+    assert(shown(), "the offer did not appear after combat")
+    f.close.scripts.OnClick(f.close, "LeftButton")
+
+    slash("soundoffer off")
+    assert(db.soundOffer == false, "/br soundoffer off was not stored")
+    slash("soundoffer on")
+    assert(db.soundOffer == true, "/br soundoffer on was not stored")
+  end)
+  env.__combat = false
+  O.GetTime = nil
+  if env.BuffRadarSoundOffer then env.BuffRadarSoundOffer:Hide() end
+  if X.SoundOffer and X.SoundOffer.Reset then X.SoundOffer.Reset() end
+  for k, v in pairs(old) do db[k] = v end
+  assert(ok, err)
+end)
+
+step("styled themes: title, tabs, rows, names, font and frame edge follow the theme", function()
+  local X, db, slash, frame = NS.X, env.BuffRadarDB, env.SlashCmdList.BUFFRADAR, env.BuffRadarFrame
+  local ids = { "neon", "void", "stormforged", "scroll", "arcane", "fel", "frost", "alliance", "horde" }
+  local order = {}
+  for _, id in ipairs(X.THEME_ORDER) do order[id] = true end
+  for _, id in ipairs(ids) do
+    local t = X.THEMES[id]
+    assert(t and t.label and t.bg and t.border and t.title and t.accent and t.muted and t.row and t.rowEdge and t.text,
+      "styled theme incomplete: " .. id)
+    assert(order[id], id .. " is not in the theme cycle")
+  end
+  local old = { theme = db.theme, classColors = db.classColors, roleFilter = db.roleFilter }
+  local function same(a, b) return a and b and math.abs(a[1] - b[1]) < 1e-6 and math.abs(a[2] - b[2]) < 1e-6 and math.abs(a[3] - b[3]) < 1e-6 end
+  local ok, err = pcall(function()
+    slash("theme neon")
+    assert(db.theme == "neon", "/br theme neon was not applied")
+    local t = X.THEMES.neon
+    X.ApplyAppearance()
+    X.RefreshChips()
+    assert(same(frame.titleText.color, t.title), "the title did not take the theme's title color")
+    assert(same(frame.countText.color, t.title), "the player count did not take the theme's title color")
+    db.roleFilter = "ALL"
+    X.RefreshChips()
+    assert(same(env.BuffRadarChipALL.fs.color, t.accent) and same(env.BuffRadarChipTANK.fs.color, t.muted),
+      "role tabs did not take the theme's accent and muted colors")
+    assert(frame.uiStyleState.edgeKind == "line", "neon should keep the thin line edge")
+    assert(frame.titleText.brFont == "Fonts\\ARIALN.TTF", "neon did not use the narrow font")
+    X.UIStyle.Apply(env.BuffRadarRow1, "row", { alpha = 0.97, border = true })
+    local rowData = env.BuffRadarRow1.uiStyleState
+    assert(same(rowData.background, t.row), "rows did not take the theme's row color")
+
+    slash("theme stormforged")
+    X.ApplyAppearance()
+    assert(frame.uiStyleState.edgeKind == "gold", "Stormforged did not use the gold dialog edge")
+    slash("theme scroll")
+    X.ApplyAppearance()
+    assert(frame.uiStyleState.edgeKind == "dialog" and frame.titleText.brFont == "Fonts\\MORPHEUS.TTF",
+      "Quest scroll did not use the dialog edge and the storybook font")
+    db.classColors = false
+    local name = env.BuffRadarRow1.name
+    X.InvalidateRows()
+    refresh()
+    if env.BuffRadarRow1.shown then
+      assert(same(name.color, X.THEMES.scroll.text), "names without class colors did not take the theme's text color")
+    end
+
+    slash("theme midnight")
+    X.ApplyAppearance()
+    X.RefreshChips()
+    assert(frame.uiStyleState.edgeKind == "line", "Midnight did not return to the line edge")
+    assert(frame.titleText.brFont == nil or frame.titleText.brFont == frame.titleText.brBaseFont,
+      "Midnight did not restore the default font")
+    assert(env.BuffRadarChipALL.fs.color[1] == 1 and env.BuffRadarChipALL.fs.color[2] == 0.85,
+      "Midnight did not restore the gold active tab")
+  end)
+  for k, v in pairs(old) do db[k] = v end
+  X.ApplyAppearance()
+  X.RefreshChips()
+  assert(ok, err)
+end)
+
+step("help button: the ? opens Quick Setup, like the New to BuffRadar tip", function()
+  local help = env.BuffRadarFrame.helpButton
+  if not env.__forever then
+    assert(help == nil, "Retail grew a help button")
+    return
+  end
+  assert(help and help.scripts.OnClick, "the ? button is not reachable")
+  local opened = 0
+  local real = NS.X.OpenWizard
+  NS.X.OpenWizard = function() opened = opened + 1 end
+  local ok, err = pcall(help.scripts.OnClick, help, "LeftButton")
+  NS.X.OpenWizard = real
+  assert(ok, err)
+  assert(opened == 1, "the ? button did not open Quick Setup")
+  local lines, oldAdd = {}, env.GameTooltip.AddLine
+  env.GameTooltip.AddLine = function(_, text) lines[#lines + 1] = tostring(text) end
+  help.scripts.OnEnter(help)
+  env.GameTooltip.AddLine = oldAdd
+  local said = table.concat(lines, " | ")
+  assert(said:find(NS.X.L["Quick Setup"], 1, true), "the ? tooltip does not say Quick Setup: " .. said)
+  help.scripts.OnLeave(help)
+end)
 step("minimal grid: hidden controls, self-sizing, show-at-most cap and alignment", function()
   local X, O, db = NS.X, env.__over, env.BuffRadarDB
   local slash, frame = env.SlashCmdList.BUFFRADAR, env.BuffRadarFrame
@@ -7661,8 +8071,9 @@ step("Forever nearby diagnostics update their own panel and verify explicit name
     X.playersSeen = nil
     local tally, n = X.tally, #chat
     local cast = env.BuffRadarNextButton:GetAttribute("unit")
-    assert(help:IsShown(), "nearby help missing from the titleless window with eligible players")
-    help:Click()
+    assert(help:IsShown(), "the ? button is missing from the titleless window with eligible players")
+    -- The ? opens Quick Setup since 1.29.0; nearby diagnostics stay on /br nearby.
+    env.SlashCmdList.BUFFRADAR("nearby")
     local panel = env.BuffRadarNearbyDiagnostics
     assert(panel:IsShown() and panel.togglePlates:IsShown() and panel.nameplates:GetText() == "Friendly nameplates: Off",
       "off nameplates did not offer an action in the diagnostics panel")
@@ -9135,7 +9546,7 @@ step("/br selftest prints a paste-able block (1.4.0)", function()
   local n = #chat
   env.SlashCmdList.BUFFRADAR("selftest")
   assert(chatSince(n,NS.X.L["BuffRadar self-test -- paste this whole block into a bug report:"]), "no self-test header")
-  assert(chatSince(n, "dbVersion 30"), "self-test missing dbVersion")
+  assert(chatSince(n, "dbVersion 31"), "self-test missing dbVersion")
   assert(chatTemplate(n,"  sync %s · requests %s · role filter %s · profiles %d · idle fade %s"), "self-test missing the 1.5.0 state line")
   assert(chatTemplate(n,"  pill %s · queue tag %s · consumables %s · custom spells %d · buddy split %s · uptime %s"), "self-test missing the 1.6.0 state line")
   assert(chatTemplate(n,"  readypost %s · pinned %s · weapon watch %s · entry reminder %s · throttle %s · covering %d · history %d"), "self-test missing the 1.7.0 state line")
@@ -9884,10 +10295,10 @@ do
 
   step("v23 migration keeps Simple and Performance Mode defaults explicit", function()
     local migrated = FeatureClient({ dbVersion = 23, simpleMode = true, performanceMode = true })
-    assert(migrated.db.dbVersion == 30 and migrated.db.simpleMode and migrated.db.performanceMode,
+    assert(migrated.db.dbVersion == 31 and migrated.db.simpleMode and migrated.db.performanceMode,
       "v23 mode preferences were not preserved")
     local defaults = FeatureClient({ dbVersion = 23 })
-    assert(defaults.db.dbVersion == 30 and defaults.db.simpleMode == false
+    assert(defaults.db.dbVersion == 31 and defaults.db.simpleMode == false
       and defaults.db.performanceMode == false, "v23 did not receive safe mode defaults")
   end)
 
@@ -9898,7 +10309,7 @@ do
         { spellID = 700, unit = "focus", encounterID = 99 }, { spellID = 701, unit = "target", encounterID = 0 },
         { spellID = math.huge, unit = "player", encounterID = 0 } } })
     local db, X = f.db, f.X
-    assert(db.dbVersion == 30 and db.forecastSeconds == 300 and not db.smartPriority
+    assert(db.dbVersion == 31 and db.forecastSeconds == 300 and not db.smartPriority
       and db.readinessAura == 0 and db.statusMinimap, "new scalar defaults or validation were wrong")
     assert(db.instancePriority[12] == "FORTITUDE" and not db.instancePriority[0] and not db.instancePriority[11]
       and #db.debuffRules == 1 and db.debuffRules[1].encounterID == 21, "invalid or duplicate rule survived sanitation")

@@ -2,6 +2,40 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.29.0 — WoW: Forever
+
+- **Make the window yours.** A new **Show on window** section (Window
+  settings) has a switch for every part of the BuffRadar window: the title,
+  the player count, the All/Tank/Heal/DPS tabs, the buff strip, the name
+  finder, the border, portraits, buff icons and marks on rows, the box behind
+  each row, the "Next buff" line, the cast counter, the setup tip and the
+  settings and ? buttons. Turn them all off and the window is just the list of
+  names, still clickable. Type `/br part` to see every part, and
+  `/br part <name> on|off` to change one. Everything starts switched on, so
+  nothing changes until you choose.
+- **Nine new themes** that style the whole window, not just its colors:
+  Neon Grid (cyberpunk), Void (plain dark), Stormforged (stone with the
+  game's gold dialog border), Quest Scroll (light paper with a storybook
+  font), Arcane Sanctum, Fel Ember, Frostbound, Alliance and Horde. Each one
+  sets the title, tabs, rows and names, and some use the game's own frame
+  borders and fonts. Pick one with the Theme button or `/br theme <name>`.
+- **The ? button opens Quick Setup**, the same window as the "New to
+  BuffRadar?" tip. The nearby-player check is still on `/br nearby`.
+- **Six more alert sounds**, all from the game itself: Ready check, Whisper,
+  Map ping, Alarm clock, Friend online and Group invite, alongside the water
+  droplet and the raid warning. Pick one with the Sound button in Alerts
+  settings, or `/br alertsound`. If a game sound ever fails to play, you hear
+  the water droplet instead.
+- **A gentler alert sound.** If the alert sound plays six times within two
+  minutes, BuffRadar asks once whether to turn it off. **Keep it** stops the
+  question for good. It never asks during a fight. Switch the question off in
+  Alerts settings or with `/br soundoffer off`.
+- Behind the scenes: settings format 31 adds the new switches and keeps the
+  role tabs the way the buff strip had them, so no window changes on update.
+  Every new message is translated into all five language packs.
+
+None of this has been tried in the game yet.
+
 ## 1.28.0 — WoW: Forever
 
 - **Urgent sort** (`/br sort urgent`, or the List order setting on the

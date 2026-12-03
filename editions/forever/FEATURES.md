@@ -7,6 +7,26 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
+## 1.29.0: Show on Window, Themes and Alert Sounds
+
+- **Show on window** (Window settings, `/br part <name> on|off`): one switch
+  for each part of the window — title, player count, role tabs, buff strip,
+  name finder, border, portraits, row buff icons, row marks, row boxes,
+  "Next buff" line, cast counter, setup tip, settings and ? buttons. With
+  every part off the window is a bare, clickable list of names.
+- **Styled themes**: Neon Grid, Void, Stormforged, Quest Scroll, Arcane
+  Sanctum, Fel Ember, Frostbound, Alliance and Horde color the title, tabs,
+  rows and names; some use the game's tooltip or dialog borders and its
+  Arial Narrow, Morpheus or Skurri fonts. Older themes are unchanged.
+- The window's **?** opens Quick Setup; nearby diagnostics stay on `/br nearby`.
+- **Nine alert sounds**: water droplet, Ready check, Whisper, Map ping, Alarm
+  clock, Friend online, Group invite, Raid warning and none. A game sound that
+  fails to play falls back to the droplet.
+- **Busy-sound offer** (`/br soundoffer on|off`): six alert sounds in two
+  minutes ask once whether to turn the sound off; never during combat.
+
+**Verification:** automated checks; live behavior remains **Unverified**.
+
 ## 1.28.0: Urgent Sort, Plan Tools and Minimal Grid Polish
 
 - **Urgent sort** (`/br sort urgent`): the listed player whose buff runs
