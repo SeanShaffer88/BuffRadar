@@ -20,7 +20,14 @@
     "Minimal": "Established German technical adjective: Minimal.",
     "%s · %s": "Format placeholders, markup and SI seconds unit only; no ordinary prose.",
     "  /br forecast [seconds|off|timer] · /br smartprio · /br debuff · /br readiness": "Literal command syntax; machine command names and options must remain unchanged.",
-    "Standard": "Established German technical adjective: Standard."
+    "Standard": "Established German technical adjective: Standard.",
+    "/br throttle [on|off]": "Literal command syntax; machine command names and options must remain unchanged.",
+    "/br status [export]": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br rebuff <sec> | scale <n> | reset": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br buffs | toggle <KEY>": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br rowgap <0-8> | iconsize <0|10-24>": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br checklist on|off  - show a checklist of your buffs while the game hides buff data": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br milestone on|off|<n>  - a chat note every n casts (off by default)": "Literal command syntax; machine command names and options must remain unchanged."
   },
   "esES": {
     "%d ms": "Numeric SI unit pattern",
@@ -42,7 +49,14 @@
     "%s · %s": "Format placeholders, markup and SI seconds unit only; no ordinary prose.",
     "  /br forecast [seconds|off|timer] · /br smartprio · /br debuff · /br readiness": "Literal command syntax; machine command names and options must remain unchanged.",
     "Macro": "The same spelling is idiomatic Spanish for this term: Macro.",
-    "Elixir": "Standard Spanish spelling for this borrowed name of an alchemical potion."
+    "Elixir": "Standard Spanish spelling for this borrowed name of an alchemical potion.",
+    "/br throttle [on|off]": "Literal command syntax; machine command names and options must remain unchanged.",
+    "/br status [export]": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br rebuff <sec> | scale <n> | reset": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br buffs | toggle <KEY>": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br rowgap <0-8> | iconsize <0|10-24>": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br checklist on|off  - show a checklist of your buffs while the game hides buff data": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br milestone on|off|<n>  - a chat note every n casts (off by default)": "Literal command syntax; machine command names and options must remain unchanged."
   },
   "frFR": {
     "%d ms": "Numeric SI unit pattern",
@@ -70,7 +84,14 @@
     "  /br forecast [seconds|off|timer] · /br smartprio · /br debuff · /br readiness": "Literal command syntax; machine command names and options must remain unchanged.",
     "Macro": "The same spelling is idiomatic French for this term: Macro.",
     "%s · Page %d/%d": "Page is also the French noun; remaining content is formatting.",
-    "violet": "Violet is the French color name as well."
+    "violet": "Violet is the French color name as well.",
+    "/br throttle [on|off]": "Literal command syntax; machine command names and options must remain unchanged.",
+    "/br status [export]": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br rebuff <sec> | scale <n> | reset": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br buffs | toggle <KEY>": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br rowgap <0-8> | iconsize <0|10-24>": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br checklist on|off  - show a checklist of your buffs while the game hides buff data": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br milestone on|off|<n>  - a chat note every n casts (off by default)": "Literal command syntax; machine command names and options must remain unchanged."
   },
   "ruRU": {
     "%s: %s": "Pure formatting pattern",
@@ -79,13 +100,27 @@
     "%s  |cff888888%s|r": "Format placeholders, markup and SI seconds unit only; no ordinary prose.",
     "target|id|macro|rank": "Literal command syntax; machine command names and options must remain unchanged.",
     "|cff33ccffBuff|rRadar": "BuffRadar product name with its canonical color markup.",
-    "%s · %s": "Format placeholders, markup and SI seconds unit only; no ordinary prose."
+    "%s · %s": "Format placeholders, markup and SI seconds unit only; no ordinary prose.",
+    "/br throttle [on|off]": "Literal command syntax; machine command names and options must remain unchanged.",
+    "/br status [export]": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br rebuff <sec> | scale <n> | reset": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br buffs | toggle <KEY>": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br rowgap <0-8> | iconsize <0|10-24>": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br checklist on|off  - show a checklist of your buffs while the game hides buff data": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br milestone on|off|<n>  - a chat note every n casts (off by default)": "Literal command syntax; machine command names and options must remain unchanged."
   },
   "zhCN": {
     "target|macro": "Literal command syntax; machine command names and options must remain unchanged.",
     "%s  |cff888888%s|r": "Format placeholders, markup and SI seconds unit only; no ordinary prose.",
     "target|id|macro|rank": "Literal command syntax; machine command names and options must remain unchanged.",
     "|cff33ccffBuff|rRadar": "BuffRadar product name with its canonical color markup.",
-    "%s · %s": "Format placeholders, markup and SI seconds unit only; no ordinary prose."
+    "%s · %s": "Format placeholders, markup and SI seconds unit only; no ordinary prose.",
+    "/br throttle [on|off]": "Literal command syntax; machine command names and options must remain unchanged.",
+    "/br status [export]": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br rebuff <sec> | scale <n> | reset": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br buffs | toggle <KEY>": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br rowgap <0-8> | iconsize <0|10-24>": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br checklist on|off  - show a checklist of your buffs while the game hides buff data": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br milestone on|off|<n>  - a chat note every n casts (off by default)": "Literal command syntax; machine command names and options must remain unchanged."
   }
 }

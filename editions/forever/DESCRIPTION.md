@@ -42,15 +42,17 @@ need them.
 - **Stays out of the way.** Pauses in major cities, optional
   battleground pause, party/raid-only mode, autohide, a minimap
   button, and a water-droplet alert (mutable, or swapped for a system
-  sound or silence) when someone new needs a buff. Buffing your group
-  doesn't even change your target.
+  sound or silence) when someone new needs a buff. While nobody needs
+  a buff the window hides itself instead of lingering as an empty box.
+  Buffing your group doesn't even change your target.
 - **Yours to tune.** A WoW-style settings window with category and section navigation (Window / Alerts /
   Buffs / Behavior / Ignore & Stats / Readiness) with hover help on every
   setting, per-buff toggles and rebuff thresholds, a resizable
   window, role ordering, a realm-aware right-click ignore list, cast
   statistics for the session and all-time. German, French, Spanish,
   Russian and Simplified Chinese packs cover settings, help and visible
-  status and error messages.
+  status and error messages, kept in step with the English strings by an
+  automated completeness check.
 
 ## What's New In 1.25.1
 

@@ -286,7 +286,7 @@ local function HandleSlash(msg)
     if not ok then Print(string.format(L["|cffff4040error building window:|r %s"], tostring(err))) end
   end
 
-  local needsOOC = { [""]=true, show=true, hide=true, simple=true, reset=true, resetpos=true, scale=true, width=true, specscale=true, macro=true, buffassign=true }
+  local needsOOC = { [""]=true, show=true, hide=true, simple=true, reset=true, resetpos=true, resetsettings=true, scale=true, width=true, specscale=true, macro=true, buffassign=true }
   if needsOOC[cmd] and InCombatLockdown() then
     Print(L["Can't do that during combat."])
     return
@@ -923,7 +923,7 @@ local function HandleSlash(msg)
     end
   elseif cmd == "throttle" then
     local mode = rest:lower()
-    if mode ~= "" and mode ~= "on" and mode ~= "off" then Print("/br throttle [on|off]"); return end
+    if mode ~= "" and mode ~= "on" and mode ~= "off" then Print(L["/br throttle [on|off]"]); return end
     X.SetPreference("scanThrottle", mode == "on" or (mode == "" and not db.scanThrottle))
     Print(string.format(L["Adaptive scan throttle: %s"], L[db.scanThrottle and "On" or "Off"]))
     if RefreshConfig then RefreshConfig() end
@@ -1399,11 +1399,37 @@ local function HandleSlash(msg)
     if #srows == 0 then
       Print(L["No casts recorded yet."])
     else
+      local spells = 0
+      for _ in pairs(db.stats) do spells = spells + 1 end
+      Print(string.format(L["All-time total: %d casts across %d spells."], db.castsTotal or 0, spells))
       Print(L["Casts by spell (all-time):"])
       for i = 1, math.min(10, #srows) do
         Print(string.format("  %s: %d", srows[i].k, srows[i].n))
       end
     end
+  elseif cmd == "milestone" then
+    local v = rest:lower()
+    if v == "on" then
+      if (db.milestone or 0) <= 0 then db.milestone = 50 end
+    elseif v == "off" then
+      db.milestone = 0
+    elseif v ~= "" then
+      local n = tonumber(v)
+      if n and n >= 1 and n <= 10000 and n == math.floor(n) then db.milestone = math.floor(n) end
+    else
+      db.milestone = (db.milestone or 0) > 0 and 0 or 50
+    end
+    if (db.milestone or 0) > 0 then
+      Print(string.format(L["Milestone note every %d casts through BuffRadar."], db.milestone))
+    else
+      Print(L["Milestone note off."])
+    end
+  elseif cmd == "checklist" then
+    local v = rest:lower()
+    if v == "on" then db.restrictChecklist = true elseif v == "off" then db.restrictChecklist = false
+    else db.restrictChecklist = not db.restrictChecklist end
+    Print(string.format(L["Data-hidden checklist %s."], OnOff(db.restrictChecklist)))
+    Refresh()
   elseif cmd == "specscale" then
     local v = rest:lower()
     if v == "on" then db.scalePerSpec = true elseif v == "off" then db.scalePerSpec = false
@@ -1456,6 +1482,18 @@ local function HandleSlash(msg)
     else
       Print(L["Can't move the buff window during combat."])
     end
+  elseif cmd == "resetsettings" then
+    if rest:lower() ~= "confirm" then
+      Print(L["This restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept. Run /br resetsettings confirm to reset now."])
+      return
+    end
+    local count = X.Settings.ResetAll()
+    ApplyGeometry()
+    ApplyAppearance()
+    X.ApplyRowLayout()
+    if RefreshConfig then RefreshConfig() end
+    if QueueRefresh then QueueRefresh() end
+    Print(string.format(L["Settings reset: %d preferences restored to defaults."], count))
   elseif cmd == "buffs" then
     ListBuffs()
   elseif cmd == "toggle" then
@@ -1514,8 +1552,8 @@ local function HandleSlash(msg)
     Print(L["  /br cities  - pause scanning in major cities"])
     Print(L["  /br count | resetcount  - show / reset cast counts"])
     Print(L["  /br lock | self (check yourself first, on by default) | pvp | autohide"])
-    Print("  /br rebuff <sec> | scale <n> | reset")
-    Print("  /br buffs | toggle <KEY>")
+    Print(L["  /br rebuff <sec> | scale <n> | reset"])
+    Print(L["  /br buffs | toggle <KEY>"])
     Print(L["  /br clicks  - print what each click tries to cast"])
     Print(string.format(L["  /br mode %s  - how clicks cast (default target)"], (CLASSIC_FEATURES  and  L["target|id|macro|rank"]  or  L["target|macro"])))
     Print(L["  /br clickreg both|down|up  - which half of the click casts"])
@@ -1523,6 +1561,8 @@ local function HandleSlash(msg)
     if CLASSIC_FEATURES then Print(L["  /br nearby  - diagnose nearby players and your current target"]) end
     if CLASSIC_FEATURES then
       Print(L["  /br groupcast [on|off|<n>]  - offer group buffs when n+ players need one"])
+      Print(L["  /br checklist on|off  - show a checklist of your buffs while the game hides buff data"])
+      Print(L["  /br milestone on|off|<n>  - a chat note every n casts (off by default)"])
     end
     Print(L["  /br sort name|role|distance  - list order (role = tanks & leaders first)"])
     Print(L["  /br mana <0-100>  - pause buffing below this mana % (0 = off)"])
@@ -1578,7 +1618,7 @@ local function HandleSlash(msg)
     Print(L["  /br wizard (or /br quicksetup) - choose an activity and role"])
     Print(L["  /br theme save <name>  - save your current colors as a theme"])
     Print(L["Usage: /br theme priority [panel|list|up <id>|down <id>|reset]"])
-    Print("  /br rowgap <0-8> | iconsize <0|10-24>")
+    Print(L["  /br rowgap <0-8> | iconsize <0|10-24>"])
     Print(L["  /br cover <part> on|off  - pick what the coverage line shows"])
     Print(L["  /br rowcolor <rule> <color|off>  - colored marks on rows"])
     Print(L["  /br tooltip minimal|standard|full  - row tooltip detail"])
@@ -1596,6 +1636,7 @@ local function HandleSlash(msg)
     Print(L["  /br apicheck [export] | buffcheck | perf  - diagnostics   /br profile diff <name>  - what a profile would change"])
     Print(L["  /br width <180-400>  - list width"])
     Print(L["  /br resetpos  - reset the window position"])
+    Print(L["  /br resetsettings confirm  - restore default settings (profiles and ignores are kept)"])
   end
   Refresh()
 end

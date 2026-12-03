@@ -224,7 +224,7 @@ X.ext.bridge = function(rest)
 end
 
 X.ext.status = function(rest)
-  if rest ~= "" and rest:lower() ~= "export" then X.Print("/br status [export]"); return true end
+  if rest ~= "" and rest:lower() ~= "export" then X.Print(L["/br status [export]"]); return true end
   local line = S.Description() .. " · " .. string.format(L["%d cast targets · %d forecast buffs"], count, expiring)
   if rest == "" then
     X.Print(line)
