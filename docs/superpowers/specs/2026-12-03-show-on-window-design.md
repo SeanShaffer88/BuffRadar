@@ -141,3 +141,26 @@ says "Quick Setup". Nearby diagnostics stay on `/br nearby` and Actions.
   New Name Alert ("Offer to turn off the alert sound when it plays often")
   and `/br soundoffer on|off`.
 - Timestamps live in a bounded ring of 6; no timers or OnUpdate.
+
+### More alert sounds
+
+The choices were droplet, the game's raid warning (`system`) and none. Six
+built-in game sounds join them; no new audio files ship:
+
+| Value | Name shown | SOUNDKIT key (numeric fallback) |
+|---|---|---|
+| `ready` | Ready check | `READY_CHECK` (8960) |
+| `whisper` | Whisper | `TELL_MESSAGE` (3081) |
+| `ping` | Map ping | `MAP_PING` (3175) |
+| `alarm` | Alarm clock | `ALARM_CLOCK_WARNING_3` (12889) |
+| `toast` | Friend online | `UI_BNET_TOAST` (18019) |
+| `invite` | Group invite | `IG_PLAYER_INVITE` (880) |
+
+- One table maps value → name and sound; the main sound button, the
+  per-alert buttons, `/br alertsound`, `/br soundfor`, profile import
+  validation and the SavedVariables enum all read it.
+- A sound that fails to play (missing key, refused ID) falls back to the
+  droplet, so an alert is never silent by accident.
+- Buttons and commands show the localized name ("Sound: Map ping").
+- Existing saves keep their choice; the order cycles droplet → the six game
+  sounds → raid warning → none.
