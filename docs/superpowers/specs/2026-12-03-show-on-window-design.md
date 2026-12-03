@@ -164,3 +164,20 @@ built-in game sounds join them; no new audio files ship:
 - Buttons and commands show the localized name ("Sound: Map ping").
 - Existing saves keep their choice; the order cycles droplet → the six game
   sounds → raid warning → none.
+
+### Down to bare names (SEAN, follow-up)
+
+SEAN wants every part hideable, down to "just a list of player names". Three
+more parts close the remaining gaps (schema 31, boolean, default true):
+
+| Part name | Key | Hides |
+|---|---|---|
+| `buttons` | `showButtons` | the settings gear and the "?" (settings stay on `/br config`, the minimap button and Actions) |
+| `marks` | `showRowTags` | row marks (asked for a buff, buffed you recently, tag symbols) |
+| `rowboxes` | `showRowBoxes` | the box and border behind each row |
+
+With title, count, tabs, strip, finder, border, portraits, icons, next,
+counter, tip, buttons, marks and row boxes all off, plus background opacity 0
+(existing slider) and duration bars / raid markers off (existing options),
+the window is the bare list of names. Minimal chrome stays as the one-click
+shortcut for most of this.
