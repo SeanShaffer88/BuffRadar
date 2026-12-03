@@ -4,7 +4,7 @@
 
 Current evidence is recorded in [1.29.0 validation](docs/FOREVER_1.29.0_VALIDATION.md).
 Candidate `BuffRadar-1.29.0-Forever.zip`, SHA-256
-`@HASH@`. The offline
+`4413da8afd4445abb78c7ab245be271596fa26fddf5554ed96cc859559307862`. The offline
 gate passed with 3,929 smoke steps and 0 errors, and real luacheck reported 0/0.
 Show on window, the nine themes, the new alert sounds, the busy-sound offer and
 the ? opening Quick Setup have not been run in the game: **Unverified** until

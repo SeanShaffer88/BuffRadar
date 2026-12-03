@@ -6,7 +6,7 @@ Run this against the exact candidate ZIP after CI passes. Record the version, cl
 
 Candidate and offline verification are recorded in
 [1.29.0 validation](FOREVER_1.29.0_VALIDATION.md). Candidate:
-`BuffRadar-1.29.0-Forever.zip`, SHA-256 `@HASH@`.
+`BuffRadar-1.29.0-Forever.zip`, SHA-256 `4413da8afd4445abb78c7ab245be271596fa26fddf5554ed96cc859559307862`.
 Everything below is **Unverified** in the native client.
 
 - `/br part` lists fourteen parts, each on. Turn each one off in turn

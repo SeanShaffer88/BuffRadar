@@ -17,8 +17,8 @@ here is a live-client result.**
 
 ## Candidate
 
-- **Artifact:** `BuffRadar-1.29.0-Forever.zip`, @SIZE@ bytes.
-- **SHA-256:** `@HASH@`
+- **Artifact:** `BuffRadar-1.29.0-Forever.zip`, 2,591,452 bytes.
+- **SHA-256:** `4413da8afd4445abb78c7ab245be271596fa26fddf5554ed96cc859559307862`
 - **Built from:** an LF `git archive` export of the release commit, so the
   bytes match what CI packages.
 
