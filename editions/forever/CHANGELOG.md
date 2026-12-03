@@ -2,6 +2,17 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.25.1 — WoW: Forever
+
+- **Diagnose your own row without a readable name.** `/br why` now accepts
+  `me` or `self`: `/br why me` and `/br why self` run the full
+  self-diagnostic for your own row directly, without relying on your
+  character name being readable.
+- **Self-diagnostic text restored in every language.** The full
+  self-diagnostic messages are back in all five language packs (German,
+  French, Spanish, Russian and Simplified Chinese), matching the English
+  text.
+
 ## 1.25.0 — WoW: Forever
 
 Three fixes from player reports:
