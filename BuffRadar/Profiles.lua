@@ -20,7 +20,7 @@ local EXPORT_KEYS = { "locked", "includeSelf", "avoidPvP", "autoHide", "rebuff",
   "width", "cfgScale", "castMethod", "clickReg", "bgAlpha", "showTitle", "showBorder",
   "playSound", "showCounter", "groupOnly", "pauseInCities", "pauseInTowns", "groupCast", "groupCastMin",
   "sortMode", "alertSound", "alertSounds", "buffPrio", "clickThrough", "muteInInstance", "showMinimap", "lowMana",
-  "minimalChrome", "layoutMode",
+  "minimalChrome", "layoutMode", "maxShown", "gridAlign",
   "sync", "requests", "joinDigest", "roleFilter", "showStrip", "idleFade",
   "pill", "queueTag", "consumables", "buddySplit", "readyPost", "weaponWatch", "enterFlash",
   "scanThrottle", "growUp", "theme", "autoThemePriority", "findBox", "durationBars", "raidMarkers",
@@ -121,7 +121,7 @@ do
   -- them explicitly. Instance/debuff/consumable IDs remain local settings.
   local featureScalars = { forecastSeconds = true, smartPriority = true, statusMinimap = true,
     visualAlerts = true, gamepadAlert = true, liteMode = true, pauseInTowns = true,
-    minimalChrome = true, layoutMode = true }
+    minimalChrome = true, layoutMode = true, maxShown = true, gridAlign = true }
   for key in pairs(featureScalars) do
     if not scalarKeys[key] then scalarList[#scalarList + 1] = key end
     scalarKeys[key] = true
@@ -409,7 +409,7 @@ do
   local S, registry = {}, {appearance={},alerts={},buffrules={}}
   X.ProfileSections=S
   local definitions={
-    appearance="locked autoHide scale width cfgScale bgAlpha bgColor showTitle showBorder minimalChrome layoutMode showCounter clickThrough showMinimap showStrip idleFade pill queueTag growUp theme autoThemePriority findBox durationBars raidMarkers twoCol compact textScale rowGap iconSize tooltipLevel viewMode classColors showRealm nameTrim scalePerSpec gripSnap tagSymbols reduceMotion charPoint coverParts rowColors specScales consumables",
+    appearance="locked autoHide scale width cfgScale bgAlpha bgColor showTitle showBorder minimalChrome layoutMode maxShown gridAlign showCounter clickThrough showMinimap showStrip idleFade pill queueTag growUp theme autoThemePriority findBox durationBars raidMarkers twoCol compact textScale rowGap iconSize tooltipLevel viewMode classColors showRealm nameTrim scalePerSpec gripSnap tagSymbols reduceMotion charPoint coverParts rowColors specScales consumables",
     alerts="playSound alertSound alertSounds muteInInstance enterFlash pullFlash fallSound watchDrop rangeWatch visualAlerts gamepadAlert statusMinimap deathRecap",
     buffrules="enabled rebuff rebuffPer rankCap buffPrio buffContext blessingPreferences buffAssignments assignmentEnabled thornsAnyClassOutdoors blessingComplement includeSelf avoidPvP castMethod clickReg groupOnly pauseInCities pauseInTowns pauseInBG pauseTaxi groupCast groupCastMin sortMode lowMana roleFilter weaponWatch focusWatch pets auraWatch worldWatch drinkWatch scanThrottle fastAura modClick forecastSeconds smartPriority liteMode simpleMode performanceMode debuffWatch readinessAura assumeRange",
   }
