@@ -161,6 +161,8 @@ The [Forever TOC](editions/forever/BuffRadar.toc) and the historical
 - [Report a bug or request a feature](https://github.com/SeanShaffer88/BuffRadar/issues/new/choose).
   Use the [security policy](SECURITY.md) for private reports.
 - [Contributing](CONTRIBUTING.md) and [local checks](tools/README.md).
+- Translators: the [language packs](BuffRadar/Locales) are machine-assisted;
+  native review is welcome — see [Contributing](CONTRIBUTING.md).
 
 ## Repository Layout
 

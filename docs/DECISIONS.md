@@ -482,3 +482,31 @@ inherit earlier verification.
   else in the save stays account-wide, as before.
 - All three behaviours are smoke-covered in one new trial step and are
   Unverified in game.
+
+## 2026-12-03 — Real luacheck 1.2.0 runs in CI
+
+The second suggestions list (2026-11-08) recorded "real luacheck in CI:
+skipped for now", leaving the canonical linter to `tools/check.ps1` on
+Windows while CI ran only the in-house compile check. That gap is closed: a
+`luacheck` CI job installs luacheck 1.2.0 for Lua 5.1 and fails the build on
+any warning, using the existing `.luacheckrc`. Alternatives: keep it
+Windows-only (rejected — releases were shipping without any luacheck run when
+no Windows machine was at hand, as the 1.25.1 validation record shows), and
+rely on `luacheck51.py` (rejected — it is a compile-and-limits check, not the
+linter). Consequence: 0 warnings / 0 errors is enforced server-side on every
+push and PR; `tools/check.ps1` remains the local Windows path. The 1.25.1
+tree passes: 0 warnings / 0 errors in 32 files.
+
+## 2026-12-03 — BuffRadar.lua stays whole; new code goes into new files
+
+The original 8.1k-line single file was sliced three times (settings →
+`Config.lua`, commands → `Slash.lua`, new features → `Extras.lua` and the
+follow-up slices). A full split of the remaining ~6,100-line core is rejected
+for now: Lua locals cannot cross file boundaries, and the main chunk still
+shares 162 of its 200 locals (`tools/lualimits.py` on the 1.25.1 tree), so
+another slice means re-plumbing shared scan/cast state through the addon
+table — regression risk with no user-visible gain. The earlier slices worked
+because they were cohesive (all settings, all commands). Consequence: new
+features land in their own files; `BuffRadar.lua` grows only by necessity;
+revisit if a similarly cohesive slice emerges, or if the locals budget
+approaches the limit again — it peaked at 194/200 before the first split.

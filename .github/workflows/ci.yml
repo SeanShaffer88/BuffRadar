@@ -25,6 +25,17 @@ jobs:
           name: forever-posix-digest
           path: dist/SHA256SUMS.txt
           if-no-files-found: error
+  luacheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install luacheck 1.2.0 for Lua 5.1
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends lua5.1 liblua5.1-dev luarocks
+          sudo luarocks --lua-version=5.1 install luacheck 1.2.0
+      - name: Real luacheck (0 warnings / 0 errors)
+        run: luacheck BuffRadar --no-color --codes
   windows-package:
     needs: gate
     runs-on: windows-latest

@@ -106,7 +106,7 @@ then — just run `-Setup` again.
 
 | Check | Catches |
 |---|---|
-| **luacheck** | Accidental globals, unused or shadowed variables, unreachable code. Settings in `..\.luacheckrc`: reading the game's API is allowed, creating globals is reported unless listed there. |
+| **luacheck** | Accidental globals, unused or shadowed variables, unreachable code. Settings in `..\.luacheckrc`: reading the game's API is allowed, creating globals is reported unless listed there. Runs locally on Windows through `check.ps1` and on every push and PR in CI's `luacheck` job (luarocks, same 1.2.0). |
 | **Lua 5.1 compile** (`luacheck51.py`) | Compiles all shared Lua and locale files in PowerShell and POSIX. A compiler failure stops the gate before the trial run. |
 | **Lua 5.1 limits** (`lualimits.py`) | Estimates headroom against Lua 5.1's limits of 200 active locals and 60 upvalues per function. The checker warns from 195 locals or 55 upvalues. The estimates are advisory. |
 | **Trial run** (`smoke51.py` + `wowstub.lua`) | Loads each edition in its TOC order. Checks startup and save migrations, cast attributes and event bookkeeping, window layout and controls, profile round trips, slash commands, and scan performance. `audit51.lua` contains isolated hardening regressions. Runs seven setups: both declared TOCs, plus variations for Extras on Retail, timers, UI templates, and German. |

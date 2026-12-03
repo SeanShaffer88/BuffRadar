@@ -29,12 +29,19 @@ report is separate from this limited settings check.
 
 ## Automated verification
 
-Run the repository gate with Python 3.10 or newer and `lupa==2.8` installed:
+Run the repository gate with Python 3.10 or newer and `lupa==2.8` installed.
+Install lupa inside a virtualenv: the gate runs every check with `python3 -I`
+(isolated mode), which ignores user site-packages, so a plain `pip install
+--user` is not visible to it.
 
 ```sh
+python3 -m venv .venv
+. .venv/bin/activate
 python3 -m pip install --only-binary=:all: lupa==2.8
 sh tools/gate.sh
 ```
+
+`tools/check.ps1 -Setup` manages its own environment on Windows.
 
 The gate runs static Lua, limits, localization, locale-flow and pattern checks; fake-client smoke suites; coordination, relog, theme, Actions, diagnostics, and package regression tests. Its fake clients exercise these configurations:
 
@@ -47,7 +54,19 @@ The gate runs static Lua, limits, localization, locale-flow and pattern checks; 
 
 Historical evidence: the v1.21.1 release-prep tree passed the local gate on Windows 11 (Python 3.14, lupa), including 3,285 smoke steps with zero errors across the seven configurations listed above. The Forever ZIP built from an LF export of the release commit passed package verification (40 files, 30 TOC entries, five bindings) with SHA-256 `de178018c4cabc1cfc1e1e9ff76b62ddfa42d25d64084478fe21ceb5846abdfe`. Pull-request CI for the fix ([SeanShaffer88/BuffRadar#77](https://github.com/SeanShaffer88/BuffRadar/pull/77)) passed both the gate and the Windows/POSIX package-digest comparison. Automated checks exercise controlled test clients; they do not independently verify live-client behavior.
 
-Real luacheck 1.2.0 (`tools/check.ps1`) reported 0 warnings and 0 errors in 30 files. The 9 warnings recorded for 1.21.0 were removed in 1.21.1, including the accidental global `scanTicksRemaining` that skipped the post-combat cooldown-sweep reset.
+Real luacheck 1.2.0 (`tools/check.ps1` on Windows, the CI `luacheck` job on
+POSIX) reported 0 warnings and 0 errors in 32 files on the 1.25.1 tree. The 9
+warnings recorded for 1.21.0 were removed in 1.21.1, including the accidental
+global `scanTicksRemaining` that skipped the post-combat cooldown-sweep reset.
+
+### Recording in-game performance
+
+Each `FOREVER_*_VALIDATION.md` should record the `/br perf` output from its
+field pass — scan milliseconds, ticker cadence and memory — next to the ZIP
+digest. One release's numbers only show "within budget"; the sequence across
+validation records turns them into a trend line that catches slow regressions
+before players do. Copy the `/br perf` output verbatim rather than summarizing
+it.
 
 ### Safety and pause coverage in the fake client
 
