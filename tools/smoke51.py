@@ -9744,14 +9744,11 @@ step("cast counter fits a narrow window instead of being cut off", function()
   assert(f, "cast counter not anchored to the window footer")
   local prevW, prevSW = f.GetWidth, f.GetStringWidth
 
-  -- Plenty of room: the full line stays.
+  -- 1.29.1: numbers only at every width (the hover explains them).
   f.GetWidth = function() return 400 end
   f.GetStringWidth = function() return 120 end
   NS.X.UpdateCounter()
-  -- Checked on the "/" that only the compact form has, so this holds in every
-  -- locale: the German pack translates the words but not the separator.
-  assert(not f:GetText():find("/", 1, true),
-    "a wide window used the compact counter form")
+  assert(f:GetText():find("/", 1, true), "a wide window did not show the numbers-only counter")
 
   -- Too narrow for the long form: drop to the compact one. Anchored left and
   -- right with word wrap off, the alternative is a cut-off "39 all-t...".

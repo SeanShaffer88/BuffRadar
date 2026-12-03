@@ -2,6 +2,25 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## Unreleased
+
+- **Every option is in the settings window.** Fifteen options that could
+  only be changed by typing a `/br` command now have their own control:
+  lock the window, text size, Shift-snap on the scale grips, remember the
+  scale per specialization, symbols for row tags, reduced motion, hide the
+  window when nobody needs a buff, the role filter, the cast method, whether
+  a click casts on press or release, pausing below a mana level, skipping
+  PvP-flagged players, range watch, listing players the game can't place,
+  and where each buff is offered.
+- **A cleaner cast counter.** The counter moved to the right end of the
+  bottom bar and shows just the numbers, this session / all-time. Point at
+  it to see what they mean.
+- Behind the scenes: a new check fails the build when a saved option has no
+  settings control, so this can't drift again. Every new message is
+  translated into all five language packs.
+
+None of this has been tried in the game yet.
+
 ## 1.29.0 — WoW: Forever
 
 - **Make the window yours.** A new **Show on window** section (Window
