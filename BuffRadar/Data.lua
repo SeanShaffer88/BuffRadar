@@ -1688,6 +1688,44 @@ local L = {
   ["Plan coverage: %d gains, %d losses"] = "Plan coverage: %d gains, %d losses",
   ["Showing as many players as fit."] = "Showing as many players as fit.",
   ["Showing at most %d players."] = "Showing at most %d players.",
+  ["Water droplet"] = "Water droplet",
+  ["Ready check"] = "Ready check",
+  ["Whisper"] = "Whisper",
+  ["Map ping"] = "Map ping",
+  ["Alarm clock"] = "Alarm clock",
+  ["Friend online"] = "Friend online",
+  ["Group invite"] = "Group invite",
+  ["Raid warning"] = "Raid warning",
+  ["No sound"] = "No sound",
+  ["Turn sound off"] = "Turn sound off",
+  ["Keep it"] = "Keep it",
+  ["Alert sound off. Turn it back on with /br sound."] = "Alert sound off. Turn it back on with /br sound.",
+  ["BuffRadar has played its alert sound %d times in the last 2 minutes. Turn the alert sound off?"] = "BuffRadar has played its alert sound %d times in the last 2 minutes. Turn the alert sound off?",
+  ["Offer to turn off the alert sound when it plays often"] = "Offer to turn off the alert sound when it plays often",
+  ["If the alert sound plays six times within two minutes, BuffRadar asks once whether to turn it off. Never during combat. Same as /br soundoffer on|off."] = "If the alert sound plays six times within two minutes, BuffRadar asks once whether to turn it off. Never during combat. Same as /br soundoffer on|off.",
+  ["Offer to turn off a busy alert sound: %s"] = "Offer to turn off a busy alert sound: %s",
+  ["Change one: /br soundfor master|new|drop|ask|fall <sound>. Sounds: %s"] = "Change one: /br soundfor master|new|drop|ask|fall <sound>. Sounds: %s",
+  ["Usage: /br alertsound <sound> (currently %s). Sounds: %s"] = "Usage: /br alertsound <sound> (currently %s). Sounds: %s",
+  ["  /br alertsound <sound>  - alert sound (/br alertsound lists them)"] = "  /br alertsound <sound>  - alert sound (/br alertsound lists them)",
+  ["Click to try the next sound: the water droplet, six game sounds, the raid warning or no sound. Plays the new choice."] = "Click to try the next sound: the water droplet, six game sounds, the raid warning or no sound. Plays the new choice.",
+  ["The sound for this kind of alert only. Click to try the next one: the water droplet, six game sounds, the raid warning or no sound. Any kind without its own uses the main Sound choice."] = "The sound for this kind of alert only. Click to try the next one: the water droplet, six game sounds, the raid warning or no sound. Any kind without its own uses the main Sound choice.",
+  ["Show on window"] = "Show on window",
+  ["Same as /br part %s on|off."] = "Same as /br part %s on|off.",
+  ["Title"] = "Title",
+  ["Player count"] = "Player count",
+  ["Role tabs"] = "Role tabs",
+  ["Buff toggle strip"] = "Buff toggle strip",
+  ["Border"] = "Border",
+  ["Portraits on rows"] = "Portraits on rows",
+  ["Buff icons on rows"] = "Buff icons on rows",
+  ["Row marks"] = "Row marks",
+  ["Row boxes"] = "Row boxes",
+  ["Next buff line"] = "Next buff line",
+  ["Setup tip"] = "Setup tip",
+  ["Settings and ? buttons"] = "Settings and ? buttons",
+  ["  %s (%s): %s"] = "  %s (%s): %s",
+  ["Window parts (/br part <name> on|off):"] = "Window parts (/br part <name> on|off):",
+  ["Usage: /br part <name> on|off. Parts: %s"] = "Usage: /br part <name> on|off. Parts: %s",
   ["Usage: /br max <0-15> (0 shows as many as fit; now %d)."] = "Usage: /br max <0-15> (0 shows as many as fit; now %d).",
   ["Grid icons line up on the left."] = "Grid icons line up on the left.",
   ["Grid icons line up on the right."] = "Grid icons line up on the right.",
@@ -2072,3 +2110,37 @@ X.AUTO_THEME_ADDONS = {
   { "NazgrelUI", "ui.nazgrelui" },
   { "ReforgedUI", "ui.reforgedui" },
 }
+
+-- Alert sounds (1.29.0): the water droplet ships with the addon; the rest are
+-- the game's own sounds, played by SOUNDKIT name with the id as a fallback.
+X.ALERT_SOUNDS = {
+  { key = "droplet", label = "Water droplet" },
+  { key = "ready", label = "Ready check", kit = "READY_CHECK", id = 8960 },
+  { key = "whisper", label = "Whisper", kit = "TELL_MESSAGE", id = 3081 },
+  { key = "ping", label = "Map ping", kit = "MAP_PING", id = 3175 },
+  { key = "alarm", label = "Alarm clock", kit = "ALARM_CLOCK_WARNING_3", id = 12889 },
+  { key = "toast", label = "Friend online", kit = "UI_BNET_TOAST", id = 18019 },
+  { key = "invite", label = "Group invite", kit = "IG_PLAYER_INVITE", id = 880 },
+  { key = "system", label = "Raid warning", kit = "RAID_WARNING", id = 8959 },
+  { key = "none", label = "No sound" },
+}
+X.ALERT_SOUND = {}
+for _, sound in ipairs(X.ALERT_SOUNDS) do X.ALERT_SOUND[sound.key] = sound end
+
+function X.AlertSoundName(key)
+  local sound = X.ALERT_SOUND[key]
+  return sound and X.L[sound.label] or tostring(key)
+end
+
+function X.NextAlertSound(key)
+  for i, sound in ipairs(X.ALERT_SOUNDS) do
+    if sound.key == key then return X.ALERT_SOUNDS[i % #X.ALERT_SOUNDS + 1].key end
+  end
+  return X.ALERT_SOUNDS[1].key
+end
+
+function X.AlertSoundKeys()
+  local keys = {}
+  for _, sound in ipairs(X.ALERT_SOUNDS) do keys[#keys + 1] = sound.key end
+  return table.concat(keys, " ")
+end

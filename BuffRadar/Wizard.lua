@@ -229,7 +229,7 @@ function X.CheckRange()
     if g and X.farPrev[g] and not e.pet then
       local name = X.farPrev[g] == true and e.name or X.farPrev[g]
       Print(string_format(L["%s is in range now and still needs a buff."], name))
-      PlayAlert("new")
+      PlayAlert("new", true)
     end
   end
   X.farPrev, X.farNow = X.farNow, X.farPrev
@@ -245,7 +245,7 @@ end
 function X.CheckFalls()
   if X.fallPending then
     X.fallPending = nil
-    if db and db.fallSound then PlayAlert("fall") end
+    if db and db.fallSound then PlayAlert("fall", true) end
   end
 end
 
@@ -574,7 +574,7 @@ function X.CheckDrops()
         local aura, definitive = X.QueryNamedAura(lookup, prev.unit, Single.spell[key] or key, "HELPFUL|PLAYER")
         if definitive and not aura then
           Print(string_format(L["%s dropped off %s."], Single.spell[key] or key, prev.name))
-          PlayAlert("drop")
+          PlayAlert("drop", true)
           X.Flash()
         else
           uncertain[key] = prev
@@ -989,4 +989,92 @@ function X.RequestProfileSave(name)
   if not body then Print(L["These settings are too large to save as a profile."]); return end
   X.ShowExport("BuffRadar profile: " .. name .. "\n" .. body, true, L["Review before applying"], "profile")
   if X.exportFrame and X.exportFrame:IsShown() and not InCombatLockdown() then ReviewImport(X.exportFrame) end
+end
+
+---------------------------------------------------------------------------
+-- Busy alert sound (1.29.0): six live alert sounds within two minutes
+-- offer, once, to turn the sound off. Never during combat; no timers.
+---------------------------------------------------------------------------
+do
+  local BUSY_COUNT, BUSY_SECONDS = 6, 120
+  local times, head, count, asked, pending, panel = {}, 0, 0, false, false, nil
+  local SoundOffer = {}
+  X.SoundOffer = SoundOffer
+
+  local function Build()
+    local f = CreateFrame("Frame", "BuffRadarSoundOffer", UIParent)
+    f:SetSize(380, 124)
+    f:SetPoint("TOP", UIParent, "TOP", 0, -160)
+    f:SetFrameStrata("DIALOG")
+    f:SetClampedToScreen(true)
+    f:EnableMouse(true)
+    X.UIStyle.Register(f, "panel")
+    f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    f.text:SetPoint("TOPLEFT", 16, -16)
+    f.text:SetPoint("TOPRIGHT", -32, -16)
+    f.text:SetJustifyH("LEFT")
+    f.text:SetWordWrap(true)
+    f.close = X.PanelWidget("Button", nil, f, "UIPanelCloseButton")
+    f.close:SetPoint("TOPRIGHT", -3, -3)
+    f.close:SetScript("OnClick", function() f:Hide() end)
+    f.turnOff = X.PanelWidget("Button", nil, f, "UIPanelButtonTemplate")
+    f.turnOff:SetSize(150, 24)
+    f.turnOff:SetPoint("BOTTOMLEFT", 16, 14)
+    f.turnOff:SetText(L["Turn sound off"])
+    f.turnOff:SetScript("OnClick", function()
+      X.SetPreference("playSound", false)
+      f:Hide()
+      Print(L["Alert sound off. Turn it back on with /br sound."])
+      if X.RefreshConfig then X.RefreshConfig() end
+    end)
+    f.keep = X.PanelWidget("Button", nil, f, "UIPanelButtonTemplate")
+    f.keep:SetSize(150, 24)
+    f.keep:SetPoint("BOTTOMRIGHT", -16, 14)
+    f.keep:SetText(L["Keep it"])
+    f.keep:SetScript("OnClick", function()
+      X.SetPreference("soundOffer", false)
+      f:Hide()
+      if X.RefreshConfig then X.RefreshConfig() end
+    end)
+    f:Hide()
+    return f
+  end
+
+  local function Show()
+    if not db or not db.playSound or db.soundOffer == false then return end
+    panel = panel or Build()
+    panel.text:SetText(string_format(L["BuffRadar has played its alert sound %d times in the last 2 minutes. Turn the alert sound off?"],
+      BUSY_COUNT))
+    panel:Show()
+  end
+
+  function SoundOffer.Note()
+    if asked or not db or db.soundOffer == false or not db.playSound then return end
+    local now = GetTime()
+    head = head % BUSY_COUNT + 1
+    times[head] = now
+    count = math_min(count + 1, BUSY_COUNT)
+    if count < BUSY_COUNT or now - times[head % BUSY_COUNT + 1] > BUSY_SECONDS then return end
+    asked = true
+    if InCombatLockdown() then pending = true else Show() end
+  end
+
+  function SoundOffer.Resume()
+    if pending and not InCombatLockdown() then pending = false; Show() end
+  end
+
+  -- A new session (and the tests) start counting from zero.
+  function SoundOffer.Reset()
+    wipe(times)
+    head, count, asked, pending = 0, 0, false, false
+    if panel then panel:Hide() end
+  end
+
+  X.ext.soundoffer = function(rest)
+    local m = rest:lower()
+    if m == "on" or m == "off" then X.SetPreference("soundOffer", m == "on") end
+    Print(string_format(L["Offer to turn off a busy alert sound: %s"], L[db.soundOffer ~= false and "On" or "Off"]))
+    if X.RefreshConfig then X.RefreshConfig() end
+    return true
+  end
 end

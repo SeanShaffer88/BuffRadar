@@ -1912,6 +1912,7 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
     profiles = { RaidNight = "BR1;scale=1.5", Bad = 42 },
     roleFilter = "SIDEWAYS", idleFade = 500, maxShown = 99, gridAlign = "diagonal",
     showCount = "yes", showRowIcons = 7, showNextLine = "x", showSetupTip = {},
+    alertSound = "toast", alertSounds = { new = "whisper", drop = "kazoo" }, soundOffer = 3,
     customSpells = { 12345, "x", 0, 99999999, 12345 },
     autoProfile = { dungeon = "RaidNight", bad = 42, [3] = "x" },
     point = { "LEFT", "LEFT", 10, 20 },
@@ -1943,6 +1944,9 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   assert(d.maxShown == 15 and d.gridAlign == "left", "show-at-most or grid alignment not repaired: "
     .. tostring(d.maxShown) .. " " .. tostring(d.gridAlign))
   d.maxShown = 0
+  assert(d.alertSound == "toast" and d.alertSounds.new == "whisper" and d.alertSounds.drop == nil
+    and d.soundOffer == true, "new alert sounds or the sound offer were not cleaned")
+  d.alertSound, d.alertSounds = "droplet", {}
   assert(d.showCount == true and d.showRowIcons == true and d.showNextLine == true
     and d.showSetupTip == true and d.showRoleTabs == true, "Show on window parts not repaired to on")
   assert(d.profiles.RaidNight == "BR1;scale=1.5" and d.profiles.Bad == nil, "profiles not cleaned")
@@ -2910,9 +2914,13 @@ step("buff toggle strip on the window (1.5.0)", function()
   assert(not shownRows().party1, "Aaron still listed with Skyfury toggled off")
   btn.scripts.OnClick(btn, "LeftButton")
   assert(env.BuffRadarDB.enabled.SKYFURY == true, "strip click did not turn Skyfury back on")
+  -- 1.29.0: the role tabs have their own switch; with both off the bar goes.
+  local tabs = env.BuffRadarDB.showRoleTabs
+  env.BuffRadarDB.showRoleTabs = false
   env.SlashCmdList.BUFFRADAR("strip")
   refresh()
   local h2 = env.BuffRadarFrame.cHeight
+  env.BuffRadarDB.showRoleTabs = tabs
   assert(h2 and h1 and h2 < h1, "hiding the strip did not shrink the window")
   env.SlashCmdList.BUFFRADAR("strip")
   refresh()
@@ -5225,6 +5233,38 @@ step("Behavior ignore-list guidance remains available through group tooltip", fu
   assert(ok,err)
 end)
 
+step("show on window: one settings section holds every window part", function()
+  local cfg, X, db = env.BuffRadarConfig, NS.X, env.BuffRadarDB
+  local layout = cfg.settingsLayout
+  local ids = {}
+  for _, section in ipairs(layout.pages.look.sections) do ids[#ids + 1] = section.id end
+  assert(table.concat(ids, " ") == "theme size layout parts visibility positions", "look sections: " .. table.concat(ids, " "))
+  for _, name in ipairs({ "titleCheck", "borderCheck", "compactCheck", "stripCheck", "findCheck" }) do
+    assert(layout.rows[cfg[name]] and layout.rows[cfg[name]].section == "parts", name .. " is not in Show on window")
+  end
+  for _, part in ipairs(X.windowParts) do
+    local check = cfg.partChecks[part.name]
+    if check then
+      assert(layout.rows[check] and layout.rows[check].section == "parts", part.name .. " check is not in Show on window")
+    end
+  end
+  for _, name in ipairs({ "count", "tabs", "icons", "marks", "rowboxes", "next", "counter", "tip", "buttons" }) do
+    assert(cfg.partChecks[name], "no settings check for " .. name)
+  end
+  local before = db.showCount
+  cfg.partChecks.count:SetChecked(false)
+  cfg.partChecks.count.scripts.OnClick(cfg.partChecks.count)
+  assert(db.showCount == false, "the Player count check did not hide the count")
+  env.SlashCmdList.BUFFRADAR("part count on")
+  X.RefreshConfig()
+  assert(cfg.partChecks.count:GetChecked(), "the Player count check did not follow /br part")
+  env.SlashCmdList.BUFFRADAR("part counter off")
+  X.RefreshConfig()
+  assert(not cfg.counterCheck:GetChecked() and not cfg.partChecks.counter:GetChecked(), "cast counter checks drifted apart")
+  env.SlashCmdList.BUFFRADAR("part counter on")
+  db.showCount = before
+end)
+
 step("settings controls and long labels stay within their columns", function()
   local cfg = env.BuffRadarConfig
   local layout=cfg.settingsLayout
@@ -6745,6 +6785,266 @@ end)
 -- Player request (after 1.25.0): in minimal mode hide the resize corners and
 -- close button, let the grid size itself, cap how many players show, and
 -- align grid icons left, centre or right.
+step("show on window: every part hides and returns with /br part", function()
+  local X, O, db = NS.X, env.__over, env.BuffRadarDB
+  local slash, frame = env.SlashCmdList.BUFFRADAR, env.BuffRadarFrame
+  local units = {}
+  for i = 1, 4 do units["raid" .. i] = { name = string.format("Parts%02d", i), class = "WARRIOR" } end
+  local keys = { "showTitle", "showCount", "showRoleTabs", "showStrip", "findBox", "showBorder", "compact",
+    "showRowIcons", "showNextLine", "showCounter", "showSetupTip", "showButtons", "showRowTags", "showRowBoxes",
+    "wizardSeen", "roleFilter", "hidden", "groupOnly", "pauseInCities", "autoHide", "minimalChrome", "layoutMode" }
+  local old = {}
+  for _, k in ipairs(keys) do old[k] = db[k] end
+  local ok, err = pcall(function()
+    O.UnitExists = function(u) return u == "player" or units[u] ~= nil end
+    O.UnitIsPlayer = O.UnitExists
+    O.UnitGUID = function(u)
+      if units[u] then return "Player-1-P" .. u:sub(5) end
+      if u == "player" then return "Player-1-0001" end
+    end
+    O.UnitName = function(u) if units[u] then return units[u].name end if u == "player" then return "Me" end end
+    O.UnitClass = function(u)
+      if units[u] then return "WARRIOR", "WARRIOR" end
+      if u == "player" then local c = env.__forever and "PRIEST" or "SHAMAN" return c, c end
+    end
+    O.Aura = function(u) if u == "player" then return { expirationTime = env.GetTime() + 3600 } end end
+    env.IsInRaid = function() return true end
+    env.IsInGroup = function() return true end
+    env.GetNumGroupMembers = function() return 5 end
+    env.IsSpellInRange = function() return 1 end
+    db.hidden, db.groupOnly, db.pauseInCities, db.autoHide = false, false, false, false
+    db.minimalChrome, db.layoutMode, db.showStrip, db.showRoleTabs = false, "list", true, true
+    refresh()
+    local row1 = env.BuffRadarRow1
+    assert(row1.shown, "the test needs a listed player")
+
+    -- Every part listed by /br part maps to a real preference.
+    local names = {}
+    for _, part in ipairs(X.windowParts) do names[#names + 1] = part.name end
+    assert(table.concat(names, " ") == "title count tabs strip finder border portraits icons marks rowboxes next counter tip buttons",
+      "part list: " .. table.concat(names, " "))
+
+    -- Player count.
+    slash("part count off")
+    refresh()
+    assert(db.showCount == false and not X.WindowPartOn("count"), "/br part count off was not stored")
+    assert(not frame.countText.shown, "the player count stayed visible")
+    slash("part count on")
+    refresh()
+    assert(frame.countText.shown, "the player count did not come back")
+
+    -- Role tabs and strip are independent halves of one bar.
+    slash("part tabs off")
+    refresh()
+    assert(not env.BuffRadarChipALL.shown, "role tabs stayed visible")
+    assert(env.BuffRadarStrip1.shown, "hiding the tabs hid the buff strip")
+    slash("filter tank")
+    assert(db.roleFilter == "TANK", "/br filter stopped working with the tabs hidden")
+    slash("filter all")
+    slash("part strip off")
+    refresh()
+    assert(not env.BuffRadarStrip1.shown and not frame.toggleBar.shown, "the toggle bar stayed with both halves off")
+    slash("part strip on")
+    slash("part tabs on")
+    refresh()
+    assert(env.BuffRadarChipALL.shown and env.BuffRadarStrip1.shown and frame.toggleBar.shown, "the toggle bar did not return")
+
+    -- Buff icons on rows.
+    slash("part icons off")
+    refresh()
+    assert(not row1.icons[1].shown, "row buff icons stayed visible")
+    slash("part icons on")
+    refresh()
+    assert(row1.icons[1].shown, "row buff icons did not come back")
+
+    -- Row marks and row boxes.
+    slash("part marks off")
+    slash("part rowboxes off")
+    refresh()
+    assert(db.showRowTags == false and db.showRowBoxes == false, "marks or row boxes not stored")
+    assert(not row1.tag.shown, "a row mark stayed visible")
+    slash("part marks on")
+    slash("part rowboxes on")
+
+    -- "Next buff" line shrinks the window.
+    refresh()
+    local status = frame.nextStatus
+    if status and status.shown then
+      local tall = frame.cHeight
+      slash("part next off")
+      refresh()
+      assert(not status.shown, "the Next buff line stayed visible")
+      assert(frame.cHeight == tall - 16, "the window did not shrink by the Next buff line: "
+        .. tostring(tall) .. " -> " .. tostring(frame.cHeight) .. " compact=" .. tostring(status.compact))
+      slash("part next on")
+    end
+
+    -- Setup tip, buttons and portraits.
+    db.wizardSeen = false
+    slash("part tip off")
+    refresh()
+    assert(not frame.onboardText.shown, "the setup tip stayed visible")
+    slash("part tip on")
+    slash("part buttons off")
+    refresh()
+    assert(not frame.gearButton.shown, "the settings gear stayed visible")
+    if frame.helpButton then assert(not frame.helpButton.shown, "the ? stayed visible") end
+    slash("part buttons on")
+    refresh()
+    assert(frame.gearButton.shown, "the settings gear did not come back")
+    slash("part portraits off")
+    assert(db.compact == true and not X.WindowPartOn("portraits"), "portraits off did not turn on compact rows")
+    slash("part portraits on")
+    assert(db.compact == false, "portraits on did not turn off compact rows")
+
+    -- Bad input changes nothing.
+    local before = db.showCount
+    slash("part bogus off")
+    slash("part count maybe")
+    assert(db.showCount == before, "bad /br part input changed a setting")
+    assert(not X.SetWindowPart("bogus", false), "an unknown part was accepted")
+
+    -- In combat nothing is rewritten.
+    env.__combat = true
+    assert(not X.SetWindowPart("next", false) and db.showNextLine == true, "a part changed during combat")
+    env.__combat = false
+  end)
+  for _, k in ipairs(keys) do db[k] = old[k] end
+  env.__combat = false
+  for k in pairs(O) do O[k] = nil end
+  env.IsInRaid = function() return false end
+  env.IsInGroup = function() return false end
+  env.GetNumGroupMembers = nil
+  env.IsSpellInRange = nil
+  X.ApplyRowLayout()
+  refresh()
+  assert(ok, err)
+end)
+step("alert sounds: nine choices, game sounds, droplet fallback", function()
+  local X, db, slash = NS.X, env.BuffRadarDB, env.SlashCmdList.BUFFRADAR
+  local keys = {}
+  for _, sound in ipairs(X.ALERT_SOUNDS) do
+    keys[#keys + 1] = sound.key
+    assert(X.L[sound.label] and X.L[sound.label] ~= "", "sound without a name: " .. sound.key)
+  end
+  assert(table.concat(keys, " ") == "droplet ready whisper ping alarm toast invite system none", "sounds: " .. table.concat(keys, " "))
+  local old = { playSound = db.playSound, alertSound = db.alertSound, alertSounds = db.alertSounds,
+    muteInInstance = db.muteInInstance }
+  local played, files, refuse = {}, {}, false
+  local oldKit, oldPlay, oldFile = env.SOUNDKIT, env.PlaySound, env.PlaySoundFile
+  local ok, err = pcall(function()
+    db.playSound, db.muteInInstance, db.alertSounds = true, false, {}
+    env.SOUNDKIT = { MAP_PING = 3175, RAID_WARNING = 8959 }
+    env.PlaySound = function(id) played[#played + 1] = id; return not refuse end
+    env.PlaySoundFile = function(path) files[#files + 1] = path; return true end
+    slash("alertsound ping")
+    assert(db.alertSound == "ping", "/br alertsound ping was not stored")
+    slash("alertsound kazoo")
+    assert(db.alertSound == "ping", "an unknown sound was accepted")
+    played, files = {}, {}
+    X.Core.PlayAlert("new")
+    assert(played[1] == 3175 and #files == 0, "map ping did not play its game sound")
+    db.alertSound = "alarm"  -- not in this client's SOUNDKIT: the numeric id is used
+    played = {}
+    X.Core.PlayAlert("new")
+    assert(played[1] == 12889, "alarm clock did not fall back to its sound id")
+    refuse, played, files = true, {}, {}
+    X.Core.PlayAlert("new")
+    assert(#played == 1 and #files == 1 and files[1]:find("droplet", 1, true), "a refused game sound did not fall back to the droplet")
+    refuse = false
+    slash("soundfor drop whisper")
+    assert(db.alertSounds.drop == "whisper", "/br soundfor drop whisper was not stored")
+    slash("soundfor drop kazoo")
+    assert(db.alertSounds.drop == "whisper", "/br soundfor accepted an unknown sound")
+    db.alertSound = "none"
+    played, files = {}, {}
+    X.Core.PlayAlert("new")
+    assert(#played == 0 and #files == 0, "no sound still played something")
+    local cfg = env.BuffRadarConfig
+    if cfg and cfg.soundBtn then
+      db.alertSound = "droplet"
+      cfg.soundBtn.scripts.OnClick(cfg.soundBtn, "LeftButton")
+      assert(db.alertSound == "ready", "the Sound button did not move on to the next sound")
+      local wasShown = cfg:IsShown()
+      cfg:Show()
+      X.RefreshConfig()
+      local label = cfg.soundBtn:GetText()
+      if not wasShown then cfg:Hide() end
+      assert(label:find(X.L["Ready check"], 1, true), "the Sound button does not name the sound: " .. label)
+    end
+  end)
+  env.SOUNDKIT, env.PlaySound, env.PlaySoundFile = oldKit, oldPlay, oldFile
+  for k, v in pairs(old) do db[k] = v end
+  assert(ok, err)
+end)
+
+step("busy alert sound: six live alerts in two minutes offer to turn it off", function()
+  local X, O, db, slash = NS.X, env.__over, env.BuffRadarDB, env.SlashCmdList.BUFFRADAR
+  local old = { playSound = db.playSound, alertSound = db.alertSound, soundOffer = db.soundOffer,
+    muteInInstance = db.muteInInstance }
+  local now = 5000
+  local ok, err = pcall(function()
+    O.GetTime = function() return now end
+    db.playSound, db.alertSound, db.soundOffer, db.muteInInstance = true, "droplet", true, false
+    local offer = X.SoundOffer
+    assert(offer and offer.Reset, "no busy-sound offer")
+    local function shown() local f = env.BuffRadarSoundOffer return f and f.shown end
+    local function live(n, gap) for _ = 1, n do now = now + gap; X.Core.PlayAlert("new", true) end end
+
+    offer.Reset()
+    live(6, 30)  -- six alerts spread over 180 seconds
+    assert(not shown(), "spread-out alerts triggered the offer")
+    offer.Reset()
+    for _ = 1, 10 do X.Core.PlayAlert("new") end  -- previews and tests never count
+    for _ = 1, 10 do X.Core.PlayAlert(nil, "LeftButton") end  -- the settings Test button's click
+    live(5, 5)
+    assert(not shown(), "five alerts triggered the offer")
+    live(1, 5)
+    assert(shown(), "six alerts in two minutes did not offer to turn the sound off")
+    local f = env.BuffRadarSoundOffer
+    f.turnOff.scripts.OnClick(f.turnOff, "LeftButton")
+    assert(db.playSound == false and not f.shown, "Turn sound off did not turn it off")
+
+    db.playSound = true
+    offer.Reset()
+    live(6, 5)
+    assert(shown(), "the offer did not return in a fresh session")
+    f.keep.scripts.OnClick(f.keep, "LeftButton")
+    assert(db.playSound == true and db.soundOffer == false and not f.shown, "Keep it did not keep the sound and stop asking")
+    offer.Reset()
+    live(6, 5)
+    assert(not shown(), "the offer came back after Keep it")
+
+    db.soundOffer = true
+    offer.Reset()
+    live(6, 5)
+    f.close.scripts.OnClick(f.close, "LeftButton")
+    assert(db.soundOffer == true and not f.shown, "closing the offer changed a setting")
+    live(6, 5)
+    assert(not shown(), "a closed offer came back in the same session")
+
+    offer.Reset()
+    env.__combat = true
+    live(6, 5)
+    assert(not shown(), "the offer appeared in combat")
+    env.__combat = false
+    fire("PLAYER_REGEN_ENABLED")
+    assert(shown(), "the offer did not appear after combat")
+    f.close.scripts.OnClick(f.close, "LeftButton")
+
+    slash("soundoffer off")
+    assert(db.soundOffer == false, "/br soundoffer off was not stored")
+    slash("soundoffer on")
+    assert(db.soundOffer == true, "/br soundoffer on was not stored")
+  end)
+  env.__combat = false
+  O.GetTime = nil
+  if env.BuffRadarSoundOffer then env.BuffRadarSoundOffer:Hide() end
+  if X.SoundOffer and X.SoundOffer.Reset then X.SoundOffer.Reset() end
+  for k, v in pairs(old) do db[k] = v end
+  assert(ok, err)
+end)
+
 step("help button: the ? opens Quick Setup, like the New to BuffRadar tip", function()
   local help = env.BuffRadarFrame.helpButton
   if not env.__forever then

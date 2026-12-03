@@ -111,6 +111,10 @@ local DEFAULTS = {
   showRowIcons = true,  -- missing-buff icons on list rows
   showNextLine = true,  -- "Next buff" line above the footer
   showSetupTip = true,  -- first-run Quick Setup tip
+  showButtons = true,   -- settings gear and ? in the footer
+  showRowTags = true,   -- row marks (asked, buffed you, tag symbols)
+  showRowBoxes = true,  -- the box behind each row
+  soundOffer = true,    -- offer to turn off an alert sound that plays often (1.29.0)
   scalePerSpec = false, -- remember a window scale per specialization (1.12.0)
   specScales = {},     -- spec key -> scale (1.12.0)
   gripSnap = true,     -- Shift while dragging a scale grip snaps to 75/100/125/150% (1.12.0)
@@ -186,7 +190,7 @@ local DEFAULTS = {
 
 -- One canonical allowlist shared by session recovery and pre-upgrade recovery.
 local ordinaryPreferences = {}
-for key in ("locked includeSelf avoidPvP autoHide rebuff scale width cfgScale castMethod clickReg bgAlpha showTitle showBorder minimalChrome layoutMode maxShown gridAlign playSound showCounter groupOnly pauseInCities pauseInTowns groupCast groupCastMin sortMode alertSound clickThrough muteInInstance showMinimap lowMana roleFilter showStrip showCount showRoleTabs showRowIcons showNextLine showSetupTip idleFade pill queueTag consumables weaponWatch enterFlash scanThrottle growUp theme autoThemePriority findBox durationBars raidMarkers focusWatch pets auraWatch worldWatch drinkWatch twoCol rowGap iconSize tooltipLevel viewMode classColors showRealm nameTrim scalePerSpec gripSnap tagSymbols reduceMotion rangeWatch assumeRange fastAura modClick pullFlash fallSound compact textScale charPoint pauseInBG pauseTaxi watchDrop forecastSeconds smartPriority statusMinimap visualAlerts gamepadAlert liteMode simpleMode performanceMode debuffWatch readinessAura rememberPanelPositions matrixView selfStatusStrip restockEnabled restockSpendCap restockUnitCap restrictChecklist milestone bgColor enabled rebuffPer rankCap buffPrio alertSounds rowColors buffContext specScales restockTargets"):gmatch("%S+") do ordinaryPreferences[key]=true end
+for key in ("locked includeSelf avoidPvP autoHide rebuff scale width cfgScale castMethod clickReg bgAlpha showTitle showBorder minimalChrome layoutMode maxShown gridAlign playSound showCounter groupOnly pauseInCities pauseInTowns groupCast groupCastMin sortMode alertSound clickThrough muteInInstance showMinimap lowMana roleFilter showStrip showCount showRoleTabs showRowIcons showNextLine showSetupTip showButtons showRowTags showRowBoxes soundOffer idleFade pill queueTag consumables weaponWatch enterFlash scanThrottle growUp theme autoThemePriority findBox durationBars raidMarkers focusWatch pets auraWatch worldWatch drinkWatch twoCol rowGap iconSize tooltipLevel viewMode classColors showRealm nameTrim scalePerSpec gripSnap tagSymbols reduceMotion rangeWatch assumeRange fastAura modClick pullFlash fallSound compact textScale charPoint pauseInBG pauseTaxi watchDrop forecastSeconds smartPriority statusMinimap visualAlerts gamepadAlert liteMode simpleMode performanceMode debuffWatch readinessAura rememberPanelPositions matrixView selfStatusStrip restockEnabled restockSpendCap restockUnitCap restrictChecklist milestone bgColor enabled rebuffPer rankCap buffPrio alertSounds rowColors buffContext specScales restockTargets"):gmatch("%S+") do ordinaryPreferences[key]=true end
 local function PreferenceKeys()
   local keys={};for key in pairs(ordinaryPreferences) do keys[key]=true end;return keys
 end
@@ -198,13 +202,14 @@ local ENUMS = {
   clickReg = { both = true, down = true, up = true },
   sortMode = { name = true, role = true, distance = true, need = true, urgent = true },
   roleFilter = { ALL = true, TANK = true, HEALER = true, DAMAGER = true },
-  alertSound = { droplet = true, system = true, none = true },
+  alertSound = {},  -- filled from X.ALERT_SOUNDS below
   strata = { LOW = true, MEDIUM = true, HIGH = true, DIALOG = true },
   tooltipLevel = { minimal = true, standard = true, full = true },
   viewMode = { people = true, buffs = true },
   layoutMode = { list = true, grid = true },
   gridAlign = { left = true, center = true, right = true },
 }
+for key in pairs(X.ALERT_SOUND) do ENUMS.alertSound[key] = true end
 local RANGES = { bgAlpha = { 0, 1 }, scale = { 0.5, 2 }, cfgScale = { 0.5, 2 },
                  width = { MIN_WIDTH, MAX_WIDTH }, rebuff = { 0, 3600 }, castsTotal = { 0, 1e9 },
                  milestone = { 0, 10000 },

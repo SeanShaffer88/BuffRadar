@@ -4415,17 +4415,24 @@ local function InInstanceNow()
   return nil
 end
 
-local function PlayAlert(kind)
+-- live is true only for a real event (not a preview or the Test button);
+-- live sounds feed the busy-sound offer (1.29.0).
+local function PlayAlert(kind, live)
   if not db or not db.playSound then return end
   -- a sound chosen for this kind of alert wins; otherwise the main choice
   local choice = (kind and db.alertSounds and db.alertSounds[kind]) or db.alertSound
   if choice == "none" then return end
   if db.muteInInstance and InInstanceNow() then return end
-  if choice == "system" and PlaySound then
-    local id = (SOUNDKIT and SOUNDKIT.RAID_WARNING) or 8959
-    if pcall(PlaySound, id, "Master") then return end
+  local sound, played = X.ALERT_SOUND[choice], false
+  if sound and sound.id and PlaySound then
+    local kit = SOUNDKIT and SOUNDKIT[sound.kit]
+    local ok, willPlay = pcall(PlaySound, type(kit) == "number" and kit or sound.id, "Master")
+    played = ok and willPlay ~= false
   end
-  if PlaySoundFile then pcall(PlaySoundFile, SOUND_FILE, "Master") end
+  -- The droplet, or the fallback when a game sound is missing or refused.
+  if not played and PlaySoundFile then pcall(PlaySoundFile, SOUND_FILE, "Master") end
+  -- == true: a button's OnClick passes its mouse button here, which is no live event.
+  if live == true and X.SoundOffer then X.SoundOffer.Note() end
 end
 
 do
@@ -5011,7 +5018,7 @@ local function AlertOnNewEntries(n)
     X.GamepadAlert()
     if db.playSound and now - X.lastSoundAt > 1 then
       X.lastSoundAt = now
-      PlayAlert("new")
+      PlayAlert("new", true)
     end
   end
 end
@@ -5435,6 +5442,7 @@ driver:SetScript("OnEvent", function(self, event, arg1, ...)
   if event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
     X.ReleaseCombatGate()
     if X.Readiness then X.Readiness.OnAuraUpdate() end
+    if X.SoundOffer then X.SoundOffer.Resume() end
   elseif event == "PLAYER_REGEN_DISABLED" then
     X.NoteCombatEdge(true)
   elseif event == "ENCOUNTER_START" or event == "CHALLENGE_MODE_START" then

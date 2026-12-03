@@ -570,3 +570,18 @@ experiments) was pushed to GitHub as a backup and left out of the
 release. #92 block-scoped two Window.lua helper clusters, taking the main
 chunk from the 200-local ceiling to 187. Settings schema 30. Everything
 new is Unverified in game until SEAN's field pass.
+
+## 2026-12-03 — Show on window, ? button and alert sounds (unreleased)
+
+SEAN asked for customization "within a reasonable extent", down to just the
+list of names. Separate role windows and role columns were considered and
+dropped (SEAN: too big; roles are rarely set in Forever raids). Picked: one
+"Show on window" section with a switch per part plus `/br part`, over a
+drag-to-edit mode (needs new hit areas over secure rows; Window.lua is near
+its local limit) and over density presets (players asked for individual
+parts). The role tabs got their own switch; migration 31 copies the strip's
+state so no window changes. The ? now opens Quick Setup (player request).
+Alert sounds: six built-in game sounds by SOUNDKIT name with numeric
+fallback, no new audio files; a refused sound falls back to the droplet. A
+busy-sound offer asks once after six live sounds in 120 seconds, never in
+combat. All Unverified in game.

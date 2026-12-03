@@ -40,7 +40,7 @@ return function(step,fresh)
       assert(button.points[1]==point,'combat moved secure action')
       c.__combat=false;f.event('PLAYER_REGEN_ENABLED');f.advance(.25,true);X.Refresh()
       assert(frame.nextStatus.points[1][5]>=button.points[1][5]+button.height+4,'combat resume retained stale footer')
-      f.db.showTitle=false;f.db.showStrip=false;X.ApplyRowLayout()
+      f.db.showTitle=false;f.db.showStrip=false;f.db.showRoleTabs=false;X.ApplyRowLayout()
       c.UIParent.GetHeight=function()return 92 end;f.event('DISPLAY_SIZE_CHANGED');f.advance(.25,true);X.Refresh()
       assert(frame.height<=92 and button.points[1][5]>=0 and button.points[1][5]+button.height<=frame.height,'tiny viewport puts action outside window')
       if frame.nextStatus:IsShown()then assert(frame.nextStatus.points[1][5]>=button.points[1][5]+button.height+4)end

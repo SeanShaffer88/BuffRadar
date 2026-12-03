@@ -102,7 +102,7 @@ end
 -- like the Buffs tab) and the role filter chips on the right.
 ---------------------------------------------------------------------------
 local function BarHeight()
-  return (db and db.showStrip and not db.minimalChrome and core.HasAnyBuff()) and 18 or 0
+  return (db and (db.showStrip or db.showRoleTabs) and not db.minimalChrome and core.HasAnyBuff()) and 18 or 0
 end
 
 local function RefreshStrip()
@@ -110,7 +110,7 @@ local function RefreshStrip()
   local parts = {}
   for _, b in ipairs(myBuffs) do parts[#parts + 1] = b.key .. (IsOn(b.key, b.default) and "1" or "0") end
   if next(myBlessing) then parts[#parts + 1] = "BLESSINGS" .. (IsOn("BLESSINGS", true) and "1" or "0") end
-  local sig = table.concat(parts, ",") .. "|" .. core.BookCount()
+  local sig = table.concat(parts, ",") .. "|" .. core.BookCount() .. (db.showStrip and "|s" or "|-")
   if sig == stripState then return end
   stripState = sig
   local i = 0
@@ -123,7 +123,7 @@ local function RefreshStrip()
     b.tex:SetTexture(SpellIcon(name))
     b.tex:SetAlpha(on and 1 or 0.3)
     if b.tex.SetDesaturated then b.tex:SetDesaturated(not on) end
-    b:Show()
+    b:SetShown(db.showStrip and true or false)
   end
   for _, b in ipairs(myBuffs) do place(b.key, b.name, b.default) end
   if next(myBlessing) then
@@ -136,6 +136,7 @@ end
 function X.RefreshChips()
   if not chipButtons or not db then return end
   for _, b in ipairs(chipButtons) do
+    b:SetShown(db.showRoleTabs ~= false)
     if b.roleKey == db.roleFilter then b.fs:SetTextColor(1, 0.85, 0.3)
     else b.fs:SetTextColor(0.55, 0.55, 0.55) end
   end
@@ -1230,8 +1231,9 @@ local function ApplyAppearance()
   flashPending = nil
   X.UIStyle.Register(frame, "panel", { border = db.showBorder and not db.minimalChrome, alpha = db.minimalChrome and 0 or (db.bgAlpha or 0.92), palette = true })
   if pill then X.UIStyle.Register(pill, "panel", { border = db.showBorder, alpha = db.bgAlpha or 0.92, palette = true }) end
-  if gear then gear:SetShown(not db.minimalChrome) end
-  if nearbyButton then nearbyButton:SetShown(not db.minimalChrome and not (db.clickThrough and db.locked)) end
+  local buttons = not db.minimalChrome and db.showButtons ~= false
+  if gear then gear:SetShown(buttons) end
+  if nearbyButton then nearbyButton:SetShown(buttons and not (db.clickThrough and db.locked)) end
   for i = 1, #rows do TintRowHover(rows[i]) end
   X.UIStyle.Register(title, "section", { font = "title", palette = true })
   for _, label in ipairs({ countText, emptyText, overflowText, footerText, focusText, frame.restrictText, coverText,
@@ -1404,7 +1406,7 @@ function X.ApplyClickThrough()
   if nextPreview then nextPreview:EnableMouse(mouse) end
   if selectedStatus then selectedStatus:EnableMouse(mouse) end
   if frame.nextStatus then frame.nextStatus:EnableMouse(mouse) end
-  if nearbyButton then nearbyButton:SetShown(mouse and not db.minimalChrome) end
+  if nearbyButton then nearbyButton:SetShown(mouse and not db.minimalChrome and db.showButtons ~= false) end
   ApplyRowWheel()
   if X.UpdateFade then X.UpdateFade() end
   if X.ApplySimpleMode then X.ApplySimpleMode() end
@@ -1446,6 +1448,7 @@ function X.ApplyRowLayout()
   else
     countText:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, 6)
   end
+  countText:SetShown(db.showCount ~= false and not db.simpleMode)
   if footerText then
     footerText:ClearAllPoints()
     footerText:SetPoint("LEFT", nearbyButton or gear, "RIGHT", 5, 0)
@@ -1535,7 +1538,8 @@ end
 local function InvalidateRows()
   for i = 1, #rows do
     local row = rows[i]
-    row.cGuid, row.cUnit, row.cTag = nil, nil, nil
+    -- false, not nil: a hidden tag (nil) must still repaint after a reset.
+    row.cGuid, row.cUnit, row.cTag = nil, nil, false
     -- false means rebuild (or clear if this row is retired), not disarmed.
     if row.bGuid ~= nil then row.bGuid = false end
     row.cBar, row.cMarker = nil, nil
@@ -1617,7 +1621,7 @@ local function RenderRowName(row, e)
 end
 
 local function RenderRowTag(row, entry)
-  local tag = RowTag(entry, db.tagSymbols)
+  local tag = db.showRowTags ~= false and RowTag(entry, db.tagSymbols) or nil
   if Grid() then row.cTag = tag; row.tag:Hide(); return end
   if row.cTag == tag then return end
   row.cTag = tag
@@ -1696,7 +1700,7 @@ local function RenderRowTint(row, e)
 end
 
 local function RenderRowIcons(row, m)
-  if Grid() then
+  if Grid() or db.showRowIcons == false then
     for j = 1, MAX_ICONS do row.icons[j]:Hide(); row.cMissing[j] = nil end
     return
   end
@@ -1727,7 +1731,8 @@ function RenderRow(row, e, cached)
   RenderRaidMarker(row, e)
   RenderRowTint(row, e)
   if row.selection then SetShownIfChanged(row.selection, X.selectedGuid ~= nil and e.guid == X.selectedGuid) end
-  X.UIStyle.Apply(row, "row", Minimal() and { alpha = 0, border = false } or { alpha = 0.97, border = true })
+  X.UIStyle.Apply(row, "row", (Minimal() or db.showRowBoxes == false) and { alpha = 0, border = false }
+    or { alpha = 0.97, border = true })
   local m = e.missing
   RenderRowIcons(row, m)
   if cached and not X.RowTargetMatches(e) then
@@ -1969,7 +1974,9 @@ function X.RefreshSelectedStatus()
       entry.fullName or entry.name, nextBtn.bSpellText or entry.missing[1]) or nil
     status.fullText = line
     SetTextIfChanged(status.text, line or "")
-    if X.SecureWriteAllowed() then SetShownIfChanged(status, line ~= nil and not status.compact) end
+    if X.SecureWriteAllowed() then
+      SetShownIfChanged(status, line ~= nil and not status.compact and db.showNextLine ~= false)
+    end
   end
   local text = db.viewMode == "buffs" and X.selectedGuid and entry
     and entry.guid == X.selectedGuid and not X.PlayerSuspended()
@@ -1986,7 +1993,7 @@ end
 local function PaintQueueLayout(hint, coverShown, focusLine, restrictShown, onboardShown)
   queueLayout = {hint, coverShown, focusLine, restrictShown, onboardShown}
   local selectedShown = X.RefreshSelectedStatus()
-  local nextShown = frame.nextStatus and frame.nextStatus.fullText ~= nil
+  local nextShown = frame.nextStatus and frame.nextStatus.fullText ~= nil and db.showNextLine ~= false
   if Minimal() then
     -- Minimal chrome: no bottom bars at all (coverage, focus, next and
     -- selected lines all live in the footer area the mode removes).
@@ -2283,7 +2290,7 @@ function X.RenderQueue(entries, n, sessionShow, wasAfterCombat)
   local onboardShown = false
   local ob = frame and frame.onboardText
   if ob then
-    onboardShown = not Minimal() and not db.wizardSeen
+    onboardShown = not Minimal() and not db.wizardSeen and db.showSetupTip ~= false
     if onboardShown then SetTextIfChanged(ob.text, L["New to BuffRadar? Click for Quick Setup."]) end
     SetShownIfChanged(ob, onboardShown and true or false)
   end
@@ -2519,6 +2526,7 @@ end
 
 local function BuildStatusLabels()
   countText = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  frame.countText = countText
 
   combatText = frame:CreateFontString(nil, "OVERLAY", "GameFontRedSmall")
   combatText:SetPoint("LEFT", title, "RIGHT", 6, 0)
@@ -2585,6 +2593,7 @@ end
 
 local function BuildFooter()
   gear = CreateFrame("Button", nil, frame)
+  frame.gearButton = gear
   gear:SetSize(14, 14)
   gear:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 20, 6)
   gear:SetNormalTexture("Interface\\Buttons\\UI-OptionsButton")
@@ -2697,6 +2706,7 @@ local function BuildToggleBar()
   -- filter chips on the right. ApplyRowLayout shows/hides the bar and
   -- moves the rows below it.
   bar = CreateFrame("Frame", nil, frame)
+  frame.toggleBar = bar
   bar:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, -HEADER_H)
   bar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -4, -HEADER_H)
   bar:SetHeight(18)
@@ -2920,7 +2930,7 @@ function X.ApplySimpleMode(force)
   if not force and simpleApplied == simple then return end
   simpleApplied = simple
   if not simple then
-    if gear then SetShownIfChanged(gear, true) end
+    if gear then SetShownIfChanged(gear, not db.minimalChrome and db.showButtons ~= false) end
     if nextPreview then SetShownIfChanged(nextPreview, true) end
     ApplyAppearance()
     X.ApplyRowLayout()
@@ -3108,6 +3118,79 @@ X.ext.align = function(rest)
   else
     Print(L["Usage: /br align left|center|right"])
   end
+  return true
+end
+
+-- Show on window (1.29.0): one switch per window part, shared by /br part
+-- and the settings section. "portraits" is the inverse of compact rows.
+X.windowParts = {
+  { name = "title", key = "showTitle", label = "Title" },
+  { name = "count", key = "showCount", label = "Player count" },
+  { name = "tabs", key = "showRoleTabs", label = "Role tabs" },
+  { name = "strip", key = "showStrip", label = "Buff toggle strip" },
+  { name = "finder", key = "findBox", label = "Name finder" },
+  { name = "border", key = "showBorder", label = "Border" },
+  { name = "portraits", key = "compact", invert = true, label = "Portraits on rows" },
+  { name = "icons", key = "showRowIcons", label = "Buff icons on rows" },
+  { name = "marks", key = "showRowTags", label = "Row marks" },
+  { name = "rowboxes", key = "showRowBoxes", label = "Row boxes" },
+  { name = "next", key = "showNextLine", label = "Next buff line" },
+  { name = "counter", key = "showCounter", label = "Cast counter" },
+  { name = "tip", key = "showSetupTip", label = "Setup tip" },
+  { name = "buttons", key = "showButtons", label = "Settings and ? buttons" },
+}
+
+function X.WindowPart(name)
+  for _, part in ipairs(X.windowParts) do if part.name == name then return part end end
+end
+
+function X.WindowPartOn(name)
+  local part = db and X.WindowPart(name)
+  if not part then return nil end
+  if part.invert then return not db[part.key] end
+  return db[part.key] ~= false
+end
+
+function X.SetWindowPart(name, on)
+  local part = X.WindowPart(name)
+  if not part or type(on) ~= "boolean" or not X.SecureWriteAllowed() then return false end
+  local value = on
+  if part.invert then value = not on end
+  if not X.SetPreference(part.key, value) then return false end
+  stripState = nil
+  ApplyAppearance()
+  X.ApplyRowLayout()
+  ApplyGeometry()
+  UpdateCounter()
+  X.RefreshChips()
+  X.ApplyClickThrough()
+  InvalidateRows()
+  if X.Refresh then X.Refresh() end
+  if X.RefreshConfig then X.RefreshConfig() end
+  return true
+end
+
+X.ext.part = function(rest)
+  local name, state = rest:lower():match("^(%S+)%s+(%S+)$")
+  if not name and rest == "" then
+    Print(L["Window parts (/br part <name> on|off):"])
+    for _, part in ipairs(X.windowParts) do
+      Print(string_format(L["  %s (%s): %s"], L[part.label], part.name, L[X.WindowPartOn(part.name) and "On" or "Off"]))
+    end
+    return true
+  end
+  local part = name and X.WindowPart(name)
+  if part and (state == "on" or state == "off") then
+    if X.SetWindowPart(name, state == "on") then
+      Print(string_format(L["%s: %s"], L[part.label], L[state == "on" and "On" or "Off"]))
+    else
+      Print(L["Can't change this during combat."])
+    end
+    return true
+  end
+  local names = {}
+  for _, p in ipairs(X.windowParts) do names[#names + 1] = p.name end
+  Print(string_format(L["Usage: /br part <name> on|off. Parts: %s"], table.concat(names, " ")))
   return true
 end
 

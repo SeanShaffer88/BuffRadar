@@ -368,7 +368,7 @@ local function HandleSlash(msg)
     if db.playSound then PlayAlert() end
   elseif cmd == "soundfor" then
     local kind, choice = rest:match("^(%S+)%s*(%S*)$")
-    local choices = { droplet = true, system = true, none = true }
+    local choices = X.ALERT_SOUND
     if kind == "master" and choices[choice] then
       db.alertSound = choice
       Print(string.format(L["Alert sound (used for every alert without its own): %s"], choice))
@@ -379,7 +379,7 @@ local function HandleSlash(msg)
       PlayAlert(kind)
     else
       Print(string.format(L["Alert sound (default): %s - new name: %s - buff drop: %s - buff request: %s - buff fell off: %s"], db.alertSound, (db.alertSounds.new  or  db.alertSound), (db.alertSounds.drop  or  db.alertSound), (db.alertSounds.ask  or  db.alertSound), (db.alertSounds.fall  or  db.alertSound)))
-      Print(L["Change one: /br soundfor master|new|drop|ask|fall droplet|system|none"])
+      Print(string.format(L["Change one: /br soundfor master|new|drop|ask|fall <sound>. Sounds: %s"], X.AlertSoundKeys()))
     end
   elseif cmd == "prio" then
     if rest == "reset" then
@@ -1383,12 +1383,12 @@ local function HandleSlash(msg)
     Refresh()
   elseif cmd == "alertsound" then
     local m = rest:lower()
-    if m == "droplet" or m == "system" or m == "none" then
+    if X.ALERT_SOUND[m] then
       db.alertSound = m
       Print(string.format(L["Alert sound: %s"], m))
       if db.playSound then PlayAlert() end
     else
-      Print(string.format(L["Usage: /br alertsound droplet|system|none   (currently %s)"], tostring(db.alertSound)))
+      Print(string.format(L["Usage: /br alertsound <sound> (currently %s). Sounds: %s"], tostring(db.alertSound), X.AlertSoundKeys()))
     end
   elseif cmd == "minimap" then
     db.showMinimap = not db.showMinimap
@@ -1578,7 +1578,7 @@ local function HandleSlash(msg)
     Print(L["  /br charpoint  - per-character window position   /br selftest  - bug-report block"])
     Print(L["  /br ignore <name> | unignore <name> | ignorelist [export|import]   /br summary  - what the group still needs"])
     Print(L["  /br rebuff KEY <sec>  - per-buff rebuff timing (see /br buffs for keys)"])
-    Print(L["  /br alertsound droplet|system|none  - new-name alert sound"])
+    Print(L["  /br alertsound <sound>  - alert sound (/br alertsound lists them)"])
     Print(L["  /br fallsound on|off  - distinct sound when a buff falls off in combat (#33)"])
     Print(L["  /br grouppair \"Single\" \"Group\"  - your own Shift-click group-cast pair"])
     Print(L["  /br why <name|me|self>  - why a player or you are not on the list"])
