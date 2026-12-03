@@ -14,6 +14,10 @@ TOC remains a test fixture; 1.7.0 was the last Retail release.
   name finder, border, portraits, row buff icons, row marks, row boxes,
   "Next buff" line, cast counter, setup tip, settings and ? buttons. With
   every part off the window is a bare, clickable list of names.
+- **Styled themes**: Neon Grid, Void, Stormforged, Quest Scroll, Arcane
+  Sanctum, Fel Ember, Frostbound, Alliance and Horde color the title, tabs,
+  rows and names; some use the game's tooltip or dialog borders and its
+  Arial Narrow, Morpheus or Skurri fonts. Older themes are unchanged.
 - The window's **?** opens Quick Setup; nearby diagnostics stay on `/br nearby`.
 - **Nine alert sounds**: water droplet, Ready check, Whisper, Map ping, Alarm
   clock, Friend online, Group invite, Raid warning and none. A game sound that

@@ -14,6 +14,13 @@ Everything below is **Unverified** in the native client.
 - Role tabs off, then `/br filter tank` in a group: the list still filters.
 - The same switches in Settings → Window → Show on window agree with
   `/br part`, and survive `/reload`.
+- `/br theme neon`, `void`, `stormforged`, `scroll`, `arcane`, `fel`,
+  `frost`, `alliance`, `horde`: each paints the title, tabs, rows and names;
+  Stormforged and Alliance show the gold dialog border, Quest Scroll and
+  Horde the dialog border, Arcane Sanctum and Frostbound the tooltip border;
+  Neon Grid, Quest Scroll and Fel Ember change the font. `/br theme midnight`
+  brings the original look back exactly. Check Quest Scroll stays readable
+  with class colors on.
 - Click the window's **?**: Quick Setup opens. `/br nearby` still opens the
   nearby-player check.
 - Settings → Alerts → Sound: click through all nine choices and listen to

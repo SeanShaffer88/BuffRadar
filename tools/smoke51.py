@@ -3771,6 +3771,11 @@ step("window palette presets use their approved colors and labels", function()
     assert(db.theme == before, "preview changed saved theme before Apply")
     preview.apply:Click()
   end
+  -- 1.29.0: the styled themes follow Parchment, before the UI-addon palettes.
+  for _, id in ipairs({ "neon", "void", "stormforged", "scroll", "arcane", "fel", "frost", "alliance", "horde" }) do
+    nextTheme()
+    assert(db.theme == id, "settings skipped the styled theme " .. id)
+  end
   for _, palette in ipairs(palettes) do
     nextTheme()
     assert(db.theme == palette[1] and button:GetText() == string.format(NS.X.L["Theme: %s"],palette[2]),
@@ -3801,7 +3806,10 @@ step("window palettes survive reload and profile round trips without masking sav
   assert(env.BuffRadarDB.theme == "ui.elvui" and X.ThemeBorder()[1] == 96 / 255,
     "reload gave a reserved name to a saved theme")
   local order = X.ThemeOrder()
-  assert(#order == 16 and order[5] == "ui.elvui" and order[15] == "ui.auto" and order[16] == "ElvUI",
+  local n = #X.THEME_ORDER
+  local elv
+  for i, id in ipairs(X.THEME_ORDER) do if id == "ui.elvui" then elv = i end end
+  assert(#order == n + 1 and order[elv] == "ui.elvui" and order[n] == "ui.auto" and order[n + 1] == "ElvUI",
     "cycle duplicated a reserved ID or hid the undisputed saved name")
   local caption = env.BuffRadarConfig.themeBtn.navigation.value()
   assert(caption == "ElvUI", "settings narration treated the built-in as a saved color")
@@ -7042,6 +7050,67 @@ step("busy alert sound: six live alerts in two minutes offer to turn it off", fu
   if env.BuffRadarSoundOffer then env.BuffRadarSoundOffer:Hide() end
   if X.SoundOffer and X.SoundOffer.Reset then X.SoundOffer.Reset() end
   for k, v in pairs(old) do db[k] = v end
+  assert(ok, err)
+end)
+
+step("styled themes: title, tabs, rows, names, font and frame edge follow the theme", function()
+  local X, db, slash, frame = NS.X, env.BuffRadarDB, env.SlashCmdList.BUFFRADAR, env.BuffRadarFrame
+  local ids = { "neon", "void", "stormforged", "scroll", "arcane", "fel", "frost", "alliance", "horde" }
+  local order = {}
+  for _, id in ipairs(X.THEME_ORDER) do order[id] = true end
+  for _, id in ipairs(ids) do
+    local t = X.THEMES[id]
+    assert(t and t.label and t.bg and t.border and t.title and t.accent and t.muted and t.row and t.rowEdge and t.text,
+      "styled theme incomplete: " .. id)
+    assert(order[id], id .. " is not in the theme cycle")
+  end
+  local old = { theme = db.theme, classColors = db.classColors, roleFilter = db.roleFilter }
+  local function same(a, b) return a and b and math.abs(a[1] - b[1]) < 1e-6 and math.abs(a[2] - b[2]) < 1e-6 and math.abs(a[3] - b[3]) < 1e-6 end
+  local ok, err = pcall(function()
+    slash("theme neon")
+    assert(db.theme == "neon", "/br theme neon was not applied")
+    local t = X.THEMES.neon
+    X.ApplyAppearance()
+    X.RefreshChips()
+    assert(same(frame.titleText.color, t.title), "the title did not take the theme's title color")
+    assert(same(frame.countText.color, t.title), "the player count did not take the theme's title color")
+    db.roleFilter = "ALL"
+    X.RefreshChips()
+    assert(same(env.BuffRadarChipALL.fs.color, t.accent) and same(env.BuffRadarChipTANK.fs.color, t.muted),
+      "role tabs did not take the theme's accent and muted colors")
+    assert(frame.uiStyleState.edgeKind == "line", "neon should keep the thin line edge")
+    assert(frame.titleText.brFont == "Fonts\\ARIALN.TTF", "neon did not use the narrow font")
+    X.UIStyle.Apply(env.BuffRadarRow1, "row", { alpha = 0.97, border = true })
+    local rowData = env.BuffRadarRow1.uiStyleState
+    assert(same(rowData.background, t.row), "rows did not take the theme's row color")
+
+    slash("theme stormforged")
+    X.ApplyAppearance()
+    assert(frame.uiStyleState.edgeKind == "gold", "Stormforged did not use the gold dialog edge")
+    slash("theme scroll")
+    X.ApplyAppearance()
+    assert(frame.uiStyleState.edgeKind == "dialog" and frame.titleText.brFont == "Fonts\\MORPHEUS.TTF",
+      "Quest scroll did not use the dialog edge and the storybook font")
+    db.classColors = false
+    local name = env.BuffRadarRow1.name
+    X.InvalidateRows()
+    refresh()
+    if env.BuffRadarRow1.shown then
+      assert(same(name.color, X.THEMES.scroll.text), "names without class colors did not take the theme's text color")
+    end
+
+    slash("theme midnight")
+    X.ApplyAppearance()
+    X.RefreshChips()
+    assert(frame.uiStyleState.edgeKind == "line", "Midnight did not return to the line edge")
+    assert(frame.titleText.brFont == nil or frame.titleText.brFont == frame.titleText.brBaseFont,
+      "Midnight did not restore the default font")
+    assert(env.BuffRadarChipALL.fs.color[1] == 1 and env.BuffRadarChipALL.fs.color[2] == 0.85,
+      "Midnight did not restore the gold active tab")
+  end)
+  for k, v in pairs(old) do db[k] = v end
+  X.ApplyAppearance()
+  X.RefreshChips()
   assert(ok, err)
 end)
 

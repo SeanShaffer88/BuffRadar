@@ -135,10 +135,12 @@ end
 
 function X.RefreshChips()
   if not chipButtons or not db then return end
+  local theme = X.EffectiveTheme and X.EffectiveTheme()
+  local on, off = theme and theme.accent or { 1, 0.85, 0.3 }, theme and theme.muted or { 0.55, 0.55, 0.55 }
   for _, b in ipairs(chipButtons) do
     b:SetShown(db.showRoleTabs ~= false)
-    if b.roleKey == db.roleFilter then b.fs:SetTextColor(1, 0.85, 0.3)
-    else b.fs:SetTextColor(0.55, 0.55, 0.55) end
+    if b.roleKey == db.roleFilter then b.fs:SetTextColor(on[1], on[2], on[3])
+    else b.fs:SetTextColor(off[1], off[2], off[3]) end
   end
 end
 
@@ -1235,13 +1237,21 @@ local function ApplyAppearance()
   if gear then gear:SetShown(buttons) end
   if nearbyButton then nearbyButton:SetShown(buttons and not (db.clickThrough and db.locked)) end
   for i = 1, #rows do TintRowHover(rows[i]) end
-  X.UIStyle.Register(title, "section", { font = "title", palette = true })
-  for _, label in ipairs({ countText, emptyText, overflowText, footerText, focusText, frame.restrictText, coverText,
+  X.UIStyle.Register(title, "section", { font = "title", palette = true, themeText = "title" })
+  for _, label in ipairs({ emptyText, overflowText, footerText, focusText, frame.restrictText, coverText,
       frame.onboardText and frame.onboardText.text,
       selectedStatus and selectedStatus.text, frame.nextStatus and frame.nextStatus.text }) do
     X.UIStyle.Register(label, "section", { font = "help", palette = true })
   end
+  X.UIStyle.Register(countText, "section", { font = "help", palette = true, themeText = "title" })
   X.UIStyle.Refresh()
+  for i = 1, #rows do X.UIStyle.ThemeFont(rows[i].name) end
+  if X.RefreshChips then X.RefreshChips() end
+  if not db.classColors then
+    local theme = X.EffectiveTheme and X.EffectiveTheme()
+    local c = theme and theme.text or { 0.92, 0.92, 0.92 }
+    for i = 1, #rows do if rows[i].name then rows[i].name:SetTextColor(c[1], c[2], c[3]) end end
+  end
   -- Minimal chrome hides the resize corners and width handle as well.
   local resizable = not db.locked and not db.minimalChrome
   if grip then grip:SetShown(resizable) end
@@ -1617,7 +1627,11 @@ local function RenderRowName(row, e)
   row.name:SetText(DispName(e))
   row.cGuid, row.cUnit = e.guid, e.unit
   if db.classColors then row.name:SetTextColor(ClassColor(e.class))
-  else row.name:SetTextColor(0.92, 0.92, 0.92) end
+  else
+    local theme = X.EffectiveTheme and X.EffectiveTheme()
+    local c = theme and theme.text or { 0.92, 0.92, 0.92 }
+    row.name:SetTextColor(c[1], c[2], c[3])
+  end
 end
 
 local function RenderRowTag(row, entry)
@@ -2488,6 +2502,7 @@ end
 
 local function BuildCloseControl()
   title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  frame.titleText = title
   title:SetPoint("TOPLEFT", 9, -7)
   local text = L["|cff33ccffBuff|rRadar"]:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
   title:SetText(text)

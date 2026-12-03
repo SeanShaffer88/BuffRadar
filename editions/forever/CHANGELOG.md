@@ -13,6 +13,12 @@ All notable changes to BuffRadar are listed here. Newest first.
   names, still clickable. Type `/br part` to see every part, and
   `/br part <name> on|off` to change one. Everything starts switched on, so
   nothing changes until you choose.
+- **Nine new themes** that style the whole window, not just its colors:
+  Neon Grid (cyberpunk), Void (plain dark), Stormforged (stone with the
+  game's gold dialog border), Quest Scroll (light paper with a storybook
+  font), Arcane Sanctum, Fel Ember, Frostbound, Alliance and Horde. Each one
+  sets the title, tabs, rows and names, and some use the game's own frame
+  borders and fonts. Pick one with the Theme button or `/br theme <name>`.
 - **The ? button opens Quick Setup**, the same window as the "New to
   BuffRadar?" tip. The nearby-player check is still on `/br nearby`.
 - **Six more alert sounds**, all from the game itself: Ready check, Whisper,

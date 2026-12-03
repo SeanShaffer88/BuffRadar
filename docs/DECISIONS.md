@@ -585,3 +585,11 @@ Alert sounds: six built-in game sounds by SOUNDKIT name with numeric
 fallback, no new audio files; a refused sound falls back to the droplet. A
 busy-sound offer asks once after six live sounds in 120 seconds, never in
 combat. All Unverified in game.
+
+Themes: SEAN picked all six concepts (Neon Grid, Void, Stormforged, Quest
+Scroll, Arcane Sanctum, Fel Ember) plus Claude's Frostbound, Alliance and
+Horde. Theme entries gained optional title/accent/muted/row/rowEdge/text
+colors, a font (the game's Arial Narrow, Morpheus, Skurri) and an edge (the
+game's tooltip, dialog or gold dialog border); no media files ship. Themes
+without the fields, and saved themes, keep the flat two-color look. The
+existing dark Parchment keeps its id; the light one is Quest Scroll.
