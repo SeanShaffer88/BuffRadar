@@ -3875,6 +3875,23 @@ local function BuildConfig()
     function(v) db.layoutMode = v and "grid" or "list"; X.ApplyRowLayout(); Refresh() end)
   cfg.gridCheck:SetPoint("TOPLEFT", 300, -490)
 
+  -- Show at most N players (list and grid) and grid alignment.
+  local maxLabel = look:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  maxLabel:SetPoint("TOPLEFT", 14, -522)
+  maxLabel:SetText(L["Show at most"])
+  local maxValue = look:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  maxValue:SetPoint("LEFT", maxLabel, "RIGHT", 8, 0)
+  cfg.maxValue = maxValue
+  cfg.maxSlider = MakeSlider(look, 16, -544, 200, 0, 15, 1, function(v)
+    v = math.floor(v + 0.5)
+    maxValue:SetText(v == 0 and L["all that fit"] or tostring(v))
+    if v ~= (db.maxShown or 0) then X.SetMaxShown(v) end
+  end, L["Show at most"], function() return cfg.maxValue:GetText() end)
+  cfg.alignBtn = MakeButton(look, L["Grid icons: left"], 170, function()
+    X.SetGridAlign(db.gridAlign == "left" and "center" or db.gridAlign == "center" and "right" or "left")
+  end)
+  cfg.alignBtn:SetPoint("TOPLEFT", 300, -522)
+
   cfg.wizardBtn = MakeButton(look, L["Quick Setup"], 150, function()
     K.Stop()
     X.OpenWizard()
@@ -4622,6 +4639,8 @@ local function BuildConfig()
     return db.theme == X.AUTO_THEME_ID   and   X.ThemeLabel(true)   or   L["Color theme"]
   end, L["Preview built-in, saved, and Auto themes. Apply saves the choice; Cancel keeps your current theme. /br theme preview opens this panel."])
   Tip(cfg.saveThemeBtn, L["Save as theme"], L["Saves the window's current background and border colors as your own theme, so it joins the theme cycle. It is named automatically; /br theme save <name> saves under your own name, /br theme delete <name> removes one. Up to 4 saved themes."])
+  Tip(cfg.maxSlider, L["Show at most"], L["Show no more than this many players, in the list or the portrait grid, so the window never floods the screen. 0 shows as many as fit. Same as /br max <0-15>."])
+  Tip(cfg.alignBtn, L["Grid alignment"], L["Line the portrait grid up on the left, in the centre or on the right. With minimal chrome the grid grows from that side as more players need a buff. Same as /br align left|center|right."])
   Tip(cfg.gapSlider, L["Row spacing"], L["Extra empty space between the rows, 0 to 8. The window grows to fit. Same as /br rowgap <0-8>."])
   Tip(cfg.iconSlider, L["Buff icon size"], L["How big the missing-buff icons on each row are, 10 to 24. At 0 the size is automatic (16, or 12 in compact rows). Same as /br iconsize <0|10-24>."])
   Tip(cfg.displayBtn, L["More display options"], L["Opens a panel with the finer display choices: which parts the coverage line shows, colored edge marks on rows (your assignments, tanks, expiring soon, your buddy's rows), how much detail row tooltips carry, class-colored names, realm names and shortened names."])
@@ -4984,6 +5003,14 @@ RefreshConfig = function()
   if cfg.gapSlider then
     cfg.gapSlider:SetValue(db.rowGap or 0)
     cfg.gapValue:SetText(tostring(db.rowGap or 0))
+  end
+  if cfg.maxSlider then
+    cfg.maxSlider:SetValue(db.maxShown or 0)
+    cfg.maxValue:SetText((db.maxShown or 0) == 0 and L["all that fit"] or tostring(db.maxShown))
+  end
+  if cfg.alignBtn then
+    cfg.alignBtn:SetText(db.gridAlign == "center" and L["Grid icons: centre"]
+      or db.gridAlign == "right" and L["Grid icons: right"] or L["Grid icons: left"])
   end
   if cfg.iconSlider then
     cfg.iconSlider:SetValue(db.iconSize or 0)

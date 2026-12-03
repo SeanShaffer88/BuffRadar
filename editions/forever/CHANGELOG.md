@@ -2,6 +2,27 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## Unreleased
+
+- **Minimal chrome is now truly bare.** The resize corners, the width
+  handle and the close button no longer appear, even when you point at
+  the window. Change the size in settings or with `/br scale` and
+  `/br width`.
+- **The portrait grid sizes itself in minimal chrome.** The window is
+  exactly as wide as its icons, and grows as more players need a buff, up
+  to the width you set.
+- **Choose where the grid grows from.** Line the icons up on the left, in
+  the centre or on the right with the new **Grid icons** button in
+  settings, or `/br align left`, `/br align center` and `/br align right`.
+  A short last row lines up the same way.
+- **Show at most a set number of players.** The new **Show at most**
+  slider (or `/br max 1` to `/br max 15`) stops the list or grid flooding
+  the screen. `/br max 0` shows as many as fit again. Scroll to see the
+  rest.
+- Behind the scenes: settings format 30 adds the two new options.
+
+None of this has been tried in the game yet.
+
 ## 1.27.1 — WoW: Forever
 
 - **The settings sidebar now looks like the game's own list.** In

@@ -4,7 +4,7 @@
 
 local _, ns = ...
 local X = ns.X
-local DB_VERSION = 29
+local DB_VERSION = 30
 local PROFILE_MAX_BYTES = 4000
 local MIN_WIDTH, MAX_WIDTH = 180, 400
 
@@ -55,6 +55,8 @@ local DEFAULTS = {
   showBorder = true,
   minimalChrome = false, -- hide title/bottom bars + window background/border; window hidden while the list is empty
   layoutMode = "list",   -- main window layout: "list" (rows) or "grid" (portrait icon buttons)
+  maxShown = 0,          -- show at most this many players (0 = as many as fit, up to 15)
+  gridAlign = "left",    -- portrait grid: which edge the icons (and a minimal grid) grow from
   playSound = true,    -- water droplet when a new name shows up
   showCounter = true,  -- cast counter at the bottom of the window
   castsTotal = 0,      -- all-time casts made through BuffRadar
@@ -178,7 +180,7 @@ local DEFAULTS = {
 
 -- One canonical allowlist shared by session recovery and pre-upgrade recovery.
 local ordinaryPreferences = {}
-for key in ("locked includeSelf avoidPvP autoHide rebuff scale width cfgScale castMethod clickReg bgAlpha showTitle showBorder minimalChrome layoutMode playSound showCounter groupOnly pauseInCities pauseInTowns groupCast groupCastMin sortMode alertSound clickThrough muteInInstance showMinimap lowMana roleFilter showStrip idleFade pill queueTag consumables weaponWatch enterFlash scanThrottle growUp theme autoThemePriority findBox durationBars raidMarkers focusWatch pets auraWatch worldWatch drinkWatch twoCol rowGap iconSize tooltipLevel viewMode classColors showRealm nameTrim scalePerSpec gripSnap tagSymbols reduceMotion rangeWatch assumeRange fastAura modClick pullFlash fallSound compact textScale charPoint pauseInBG pauseTaxi watchDrop forecastSeconds smartPriority statusMinimap visualAlerts gamepadAlert liteMode simpleMode performanceMode debuffWatch readinessAura rememberPanelPositions matrixView selfStatusStrip restockEnabled restockSpendCap restockUnitCap restrictChecklist milestone bgColor enabled rebuffPer rankCap buffPrio alertSounds rowColors buffContext specScales restockTargets"):gmatch("%S+") do ordinaryPreferences[key]=true end
+for key in ("locked includeSelf avoidPvP autoHide rebuff scale width cfgScale castMethod clickReg bgAlpha showTitle showBorder minimalChrome layoutMode maxShown gridAlign playSound showCounter groupOnly pauseInCities pauseInTowns groupCast groupCastMin sortMode alertSound clickThrough muteInInstance showMinimap lowMana roleFilter showStrip idleFade pill queueTag consumables weaponWatch enterFlash scanThrottle growUp theme autoThemePriority findBox durationBars raidMarkers focusWatch pets auraWatch worldWatch drinkWatch twoCol rowGap iconSize tooltipLevel viewMode classColors showRealm nameTrim scalePerSpec gripSnap tagSymbols reduceMotion rangeWatch assumeRange fastAura modClick pullFlash fallSound compact textScale charPoint pauseInBG pauseTaxi watchDrop forecastSeconds smartPriority statusMinimap visualAlerts gamepadAlert liteMode simpleMode performanceMode debuffWatch readinessAura rememberPanelPositions matrixView selfStatusStrip restockEnabled restockSpendCap restockUnitCap restrictChecklist milestone bgColor enabled rebuffPer rankCap buffPrio alertSounds rowColors buffContext specScales restockTargets"):gmatch("%S+") do ordinaryPreferences[key]=true end
 local function PreferenceKeys()
   local keys={};for key in pairs(ordinaryPreferences) do keys[key]=true end;return keys
 end
@@ -195,13 +197,14 @@ local ENUMS = {
   tooltipLevel = { minimal = true, standard = true, full = true },
   viewMode = { people = true, buffs = true },
   layoutMode = { list = true, grid = true },
+  gridAlign = { left = true, center = true, right = true },
 }
 local RANGES = { bgAlpha = { 0, 1 }, scale = { 0.5, 2 }, cfgScale = { 0.5, 2 },
                  width = { MIN_WIDTH, MAX_WIDTH }, rebuff = { 0, 3600 }, castsTotal = { 0, 1e9 },
                  milestone = { 0, 10000 },
                  groupCastMin = { 2, 40 }, minimapAngle = { 0, 360 },
                  lowMana = { 0, 100 }, textScale = { 0.8, 1.5 }, idleFade = { 0, 90 },
-                 rowGap = { 0, 8 }, iconSize = { 0, 24 }, nameTrim = { 0, 24 },
+                 rowGap = { 0, 8 }, iconSize = { 0, 24 }, maxShown = { 0, 15 }, nameTrim = { 0, 24 },
                  forecastSeconds = { 0, 300 }, readinessAura = { 0, 2000000 }, restockSpendCap = { 0, 10000000 }, restockUnitCap = { 0, 200 } }
 
 local function IsNumber(v)
@@ -648,6 +651,7 @@ local function Migrate(saved)
   -- loads under v29 (its existing rules are preserved untouched), and Load
   -- swaps the archived maps in/out whenever a different class logs in.
   -- v29 also adds minimalChrome / layoutMode; the defaults need no transform.
+  -- v30 adds maxShown / gridAlign; the defaults need no transform.
   if not X.classic then
     if saved.castMethod == "id" or saved.castMethod == "rank" then saved.castMethod = "target" end
     saved.groupCast = false

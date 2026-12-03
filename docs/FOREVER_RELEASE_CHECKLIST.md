@@ -2,6 +2,20 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## Minimal grid polish
+
+- Turn on minimal chrome (`/br minimal on`) with the window unlocked. Point
+  at the window and check no resize corner, width handle or close button
+  appears.
+- Turn on the grid (`/br layout grid`). With one, three and many players
+  needing a buff, check the window is only as wide as its icons and grows
+  as players are added.
+- Try `/br align left`, `center` and `right`: the grid should grow from that
+  side, and a short last row should line up the same way. Reload and check
+  the window comes back in the same place.
+- Set `/br max 3` with more players listed: only three show, and scrolling
+  reaches the rest. `/br max 0` shows them all again.
+
 ## 1.27.1 Settings Visual Fixes
 
 Candidate and offline verification are recorded in
