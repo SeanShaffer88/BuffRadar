@@ -1,8 +1,16 @@
 # Testing and verification
 
-**Version:** BuffRadar 1.28.0 · WoW: Forever · Interface 16001 · Release
+**Version:** BuffRadar 1.29.0 · WoW: Forever · Interface 16001 · Release
 
-Current evidence is recorded in [1.28.0 validation](docs/FOREVER_1.28.0_VALIDATION.md).
+Current evidence is recorded in [1.29.0 validation](docs/FOREVER_1.29.0_VALIDATION.md).
+Candidate `BuffRadar-1.29.0-Forever.zip`, SHA-256
+`@HASH@`. The offline
+gate passed with 3,929 smoke steps and 0 errors, and real luacheck reported 0/0.
+Show on window, the nine themes, the new alert sounds, the busy-sound offer and
+the ? opening Quick Setup have not been run in the game: **Unverified** until
+SEAN's field pass using the 1.29.0 checklist section.
+
+Earlier record (1.28.0):
 Candidate `BuffRadar-1.28.0-Forever.zip`, SHA-256
 `5f079fe97f9679b3116459f7a9596004e6a6d902544e15e54feaaf537e8f74a2`. The offline
 gate passed with 3,887 smoke steps and 0 errors, and real luacheck reported 0/0.

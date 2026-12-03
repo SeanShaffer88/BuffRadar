@@ -2,7 +2,7 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
-## Unreleased
+## 1.29.0 — WoW: Forever
 
 - **Make the window yours.** A new **Show on window** section (Window
   settings) has a switch for every part of the BuffRadar window: the title,

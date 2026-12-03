@@ -7,7 +7,7 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
-## Unreleased: Show on Window, Quick Setup Button and Alert Sounds
+## 1.29.0: Show on Window, Themes and Alert Sounds
 
 - **Show on window** (Window settings, `/br part <name> on|off`): one switch
   for each part of the window — title, player count, role tabs, buff strip,

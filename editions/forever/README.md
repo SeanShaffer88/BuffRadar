@@ -9,6 +9,16 @@ buffs — with their portrait, class-colored name and icons of what they still n
 Click a name to buff them. Press one key (or one macro) to buff the next person.
 Your character comes first by default.
 
+## New In 1.29.0
+
+- **Show on window** (Window settings, `/br part`): switch off any part of
+  the window, down to a bare, clickable list of names.
+- **Nine styled themes**: Neon Grid, Void, Stormforged, Quest Scroll, Arcane
+  Sanctum, Fel Ember, Frostbound, Alliance and Horde (`/br theme <name>`).
+- **Six more alert sounds** from the game (`/br alertsound`), and a one-time
+  offer to turn a very busy alert sound off (`/br soundoffer`).
+- The window's **?** opens Quick Setup.
+
 ## New In 1.28.0
 
 - **Urgent sort** (`/br sort urgent`): whoever's buff runs out soonest

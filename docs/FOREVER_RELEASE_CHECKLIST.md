@@ -2,8 +2,11 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
-## Unreleased: Show on window, ? button, alert sounds
+## 1.29.0 Show on window, themes and alert sounds
 
+Candidate and offline verification are recorded in
+[1.29.0 validation](FOREVER_1.29.0_VALIDATION.md). Candidate:
+`BuffRadar-1.29.0-Forever.zip`, SHA-256 `@HASH@`.
 Everything below is **Unverified** in the native client.
 
 - `/br part` lists fourteen parts, each on. Turn each one off in turn
