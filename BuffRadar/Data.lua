@@ -1672,7 +1672,7 @@ local L = {
   ["During PvP matches and boss fights the game hides buff data from addons. With this on, the window shows one clearly labeled line listing your enabled buffs, instead of a stale list you might trust. Same as /br checklist."] = "During PvP matches and boss fights the game hides buff data from addons. With this on, the window shows one clearly labeled line listing your enabled buffs, instead of a stale list you might trust. Same as /br checklist.",
   ["Milestone note"] = "Milestone note",
   ["Every n casts made through BuffRadar, print a small note in chat that only you see. /br milestone <n> chooses the count. Off by default."] = "Every n casts made through BuffRadar, print a small note in chat that only you see. /br milestone <n> chooses the count. Off by default.",
-  -- 1.27.0
+  -- urgent sort and plan tools
   ["Still missing %s after this change: %d"] = "Still missing %s after this change: %d",
   ["Generate Plan"] = "Generate Plan",
   ["Readable plan copy (select all, copy)"] = "Readable plan copy (select all, copy)",
@@ -1686,6 +1686,21 @@ local L = {
   ["  /br plan export|import|text  - share the group buff plan as one string or readable lines"] = "  /br plan export|import|text  - share the group buff plan as one string or readable lines",
   ["Current plan: %d assignments, %d blessings. /br plan export shares it as one string, /br plan text as readable lines."] = "Current plan: %d assignments, %d blessings. /br plan export shares it as one string, /br plan text as readable lines.",
   ["Plan coverage: %d gains, %d losses"] = "Plan coverage: %d gains, %d losses",
+  ["Showing as many players as fit."] = "Showing as many players as fit.",
+  ["Showing at most %d players."] = "Showing at most %d players.",
+  ["Usage: /br max <0-15> (0 shows as many as fit; now %d)."] = "Usage: /br max <0-15> (0 shows as many as fit; now %d).",
+  ["Grid icons line up on the left."] = "Grid icons line up on the left.",
+  ["Grid icons line up on the right."] = "Grid icons line up on the right.",
+  ["Grid icons line up in the centre."] = "Grid icons line up in the centre.",
+  ["Usage: /br align left|center|right"] = "Usage: /br align left|center|right",
+  ["Show at most"] = "Show at most",
+  ["all that fit"] = "all that fit",
+  ["Grid icons: left"] = "Grid icons: left",
+  ["Grid icons: centre"] = "Grid icons: centre",
+  ["Grid icons: right"] = "Grid icons: right",
+  ["Grid alignment"] = "Grid alignment",
+  ["Show no more than this many players, in the list or the portrait grid, so the window never floods the screen. 0 shows as many as fit. Same as /br max <0-15>."] = "Show no more than this many players, in the list or the portrait grid, so the window never floods the screen. 0 shows as many as fit. Same as /br max <0-15>.",
+  ["Line the portrait grid up on the left, in the centre or on the right. With minimal chrome the grid grows from that side as more players need a buff. Same as /br align left|center|right."] = "Line the portrait grid up on the left, in the centre or on the right. With minimal chrome the grid grows from that side as more players need a buff. Same as /br align left|center|right.",
 }
 setmetatable(L, { __index = function(_, k) return k end })
 do

@@ -2,6 +2,69 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## Minimal grid polish
+
+- Turn on minimal chrome (`/br minimal on`) with the window unlocked. Point
+  at the window and check no resize corner, width handle or close button
+  appears.
+- Turn on the grid (`/br layout grid`). With one, three and many players
+  needing a buff, check the window is only as wide as its icons and grows
+  as players are added.
+- Try `/br align left`, `center` and `right`: the grid should grow from that
+  side, and a short last row should line up the same way. Reload and check
+  the window comes back in the same place.
+- Set `/br max 3` with more players listed: only three show, and scrolling
+  reaches the rest. `/br max 0` shows them all again.
+
+## 1.27.1 Settings Visual Fixes
+
+Candidate and offline verification are recorded in
+[1.27.1 validation](FOREVER_1.27.1_VALIDATION.md). Candidate:
+`BuffRadar-1.27.1-Forever.zip`, SHA-256
+`ce6d5fed270a44befb68710528ea29a9fd9165d902ee1823620c046c6ebe3545`.
+The fixed look is **Unverified** in the native client.
+
+- Open Settings: the left list must be plain gold words on the dark
+  background — no red buttons. The page you are on sits on a bright
+  gold bar with dark words. Click pages and scroll inside a page:
+  the section you reach must take the gold bar too.
+- Confirm the window is taller and more settings fit without
+  scrolling.
+- Check the sliders: a clear dark track with a gold-brown edge, a
+  full-size gold knob on the track, and the number at the right end
+  of the bar.
+- Check the right-hand scroll bar: wider, with a tall gold thumb
+  that is easy to grab.
+- Check the background color box: gold-brown border, and the box
+  shows your current background color.
+- Confirm the main BuffRadar window still shows your chosen theme,
+  and search plus keyboard navigation still work.
+- Record client build, language, exact ZIP digest and observed results.
+
+## 1.27.0 Native Settings Look
+
+Candidate and offline verification are recorded in
+[1.27.0 validation](FOREVER_1.27.0_VALIDATION.md). Candidate:
+`BuffRadar-1.27.0-Forever.zip`, SHA-256
+`ae2caff8259c7ff115fca4be65af548799ffc8186beaf61f7aeb8fad14b7decd`.
+The new look is **Unverified** in the native client.
+
+- Open Settings and compare it side by side with the game's Options
+  window: dark panels, gold-brown border, gold title at the top
+  center, gold page names on the left with the current page on a gold
+  highlight, large white section headings, gold row labels, real gold
+  checkbox checks, native buttons, dropdowns and sliders.
+- Click every page and section; confirm the gold highlight follows,
+  the list scrolls, and the scroll thumb is gold-brown.
+- Open the panels Settings opens (display options, blessings,
+  assignments, spell ranks, theme preview): confirm they use the same
+  look, and that the theme preview sample still shows the previewed
+  theme's color.
+- Confirm the main BuffRadar window still shows your chosen theme.
+- Confirm the bottom-right Close button and the X button both close
+  Settings, and search plus keyboard navigation still work.
+- Record client build, language, exact ZIP digest and observed results.
+
 ## 1.26.0 Restricted-Data Clarity, Milestones, All-Time Totals, Reset
 
 Candidate and offline verification are recorded in

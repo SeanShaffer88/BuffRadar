@@ -1688,7 +1688,7 @@ NS.Locales.deDE = {
   ["During PvP matches and boss fights the game hides buff data from addons. With this on, the window shows one clearly labeled line listing your enabled buffs, instead of a stale list you might trust. Same as /br checklist."] = "In PvP-Gefechten und Bosskämpfen verbirgt das Spiel Buffdaten vor Addons. Ist dies aktiv, zeigt das Fenster eine deutlich beschriftete Zeile mit deinen aktivierten Buffs, statt einer veralteten Liste, der man vertrauen könnte. Wie /br checklist.",
   ["Milestone note"] = "Meilensteinhinweis",
   ["Every n casts made through BuffRadar, print a small note in chat that only you see. /br milestone <n> chooses the count. Off by default."] = "Alle n durch BuffRadar gewirkten Zauber erscheint ein kleiner Hinweis im Chat, den nur du siehst. /br milestone <n> wählt die Anzahl. Standardmäßig aus.",
-  -- 1.27.0
+  -- urgent sort and plan tools
   ["Still missing %s after this change: %d"] = "Fehlt %s nach dieser Änderung noch: %d",
   ["Generate Plan"] = "Plan erstellen",
   ["Readable plan copy (select all, copy)"] = "Plankopie in Klartext (alles auswählen und kopieren)",
@@ -1702,4 +1702,19 @@ NS.Locales.deDE = {
   ["  /br plan export|import|text  - share the group buff plan as one string or readable lines"] = "  /br plan export|import|text  - teilt den Gruppenbuffplan als eine Zeichenkette oder lesbare Zeilen",
   ["Current plan: %d assignments, %d blessings. /br plan export shares it as one string, /br plan text as readable lines."] = "Aktueller Plan: %d Zuweisungen, %d Segen. /br plan export teilt ihn als eine Zeichenkette, /br plan text als lesbare Zeilen.",
   ["Plan coverage: %d gains, %d losses"] = "Plan-Abdeckung: %d erhält, %d verliert",
+  ["Showing as many players as fit."] = "Zeigt so viele Spieler, wie Platz haben.",
+  ["Showing at most %d players."] = "Zeigt höchstens %d Spieler.",
+  ["Usage: /br max <0-15> (0 shows as many as fit; now %d)."] = "Benutzung: /br max <0-15> (0 zeigt so viele, wie Platz haben; jetzt %d).",
+  ["Grid icons line up on the left."] = "Rastersymbole stehen links.",
+  ["Grid icons line up on the right."] = "Rastersymbole stehen rechts.",
+  ["Grid icons line up in the centre."] = "Rastersymbole stehen mittig.",
+  ["Usage: /br align left|center|right"] = "Benutzung: /br align left|center|right",
+  ["Show at most"] = "Höchstens anzeigen",
+  ["all that fit"] = "so viele wie Platz haben",
+  ["Grid icons: left"] = "Rastersymbole: links",
+  ["Grid icons: centre"] = "Rastersymbole: mittig",
+  ["Grid icons: right"] = "Rastersymbole: rechts",
+  ["Grid alignment"] = "Rasterausrichtung",
+  ["Show no more than this many players, in the list or the portrait grid, so the window never floods the screen. 0 shows as many as fit. Same as /br max <0-15>."] = "Zeigt nie mehr als so viele Spieler in der Liste oder im Porträtraster, damit das Fenster den Bildschirm nicht füllt. 0 zeigt so viele, wie Platz haben. Wie /br max <0-15>.",
+  ["Line the portrait grid up on the left, in the centre or on the right. With minimal chrome the grid grows from that side as more players need a buff. Same as /br align left|center|right."] = "Richtet das Porträtraster links, mittig oder rechts aus. Mit minimalem Rahmen wächst das Raster von dieser Seite aus, wenn mehr Spieler einen Buff brauchen. Wie /br align left|center|right.",
 }

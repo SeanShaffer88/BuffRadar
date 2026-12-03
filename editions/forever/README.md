@@ -9,6 +9,24 @@ buffs — with their portrait, class-colored name and icons of what they still n
 Click a name to buff them. Press one key (or one macro) to buff the next person.
 Your character comes first by default.
 
+## New In 1.27.1
+
+Small fixes to the new settings look, from a first in-game pass:
+the left-hand page list is now a plain gold list like the game's
+own (no more red buttons), the window is taller, sliders have a
+clear track with the value at the right end, and the scroll bar is
+wider and easier to grab.
+
+## New In 1.27.0
+
+The settings window now looks like the game's own Options window:
+dark blue-black panels with gold-brown borders, a gold title at the
+top, gold page names down the left side with the current page on a
+gold highlight, large white section headings, gold row labels, and
+the game's real checkboxes, buttons, dropdowns and sliders. A Close
+button sits at the bottom right. The main window keeps its theme
+look, and all settings work exactly as before.
+
 ## New In 1.26.0
 
 When the game hides buff data from addons (PvP matches and boss fights),
@@ -34,6 +52,10 @@ five language packs.
   border — and the window hides completely while nobody needs a buff.
 - **Portrait grid** (`/br layout grid`): listed players become clickable
   portrait buttons in a wrapping grid; `/br layout list` brings rows back.
+  In minimal chrome the grid is only as wide as its icons; choose the side
+  it grows from with `/br align left|center|right`, and cap how many players
+  show with `/br max <0-15>` (0 = as many as fit). Minimal chrome also hides
+  the resize corners and close button.
 - **Stronger ranks count as covered:** a player carrying a rank of your
   buff stronger than anything you can cast is no longer listed.
 - **Class rules are per class now:** assignments and blessing preferences

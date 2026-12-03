@@ -1668,7 +1668,7 @@ NS.Locales.esES = {
   ["During PvP matches and boss fights the game hides buff data from addons. With this on, the window shows one clearly labeled line listing your enabled buffs, instead of a stale list you might trust. Same as /br checklist."] = "En partidos de PvP y combates contra jefes, el juego oculta los datos de las auras a los addons. Con esto activado, la ventana muestra una línea claramente etiquetada con tus beneficios activados, en lugar de una lista obsoleta en la que podrías confiar. Igual que /br checklist.",
   ["Milestone note"] = "Nota de hito",
   ["Every n casts made through BuffRadar, print a small note in chat that only you see. /br milestone <n> chooses the count. Off by default."] = "Cada n lanzamientos hechos con BuffRadar, imprime una nota pequeña en el chat que solo tú ves. /br milestone <n> elige la cantidad. Desactivada por defecto.",
-  -- 1.27.0
+  -- urgent sort and plan tools
   ["Still missing %s after this change: %d"] = "Todavía sin %s tras este cambio: %d",
   ["Generate Plan"] = "Generar plan",
   ["Readable plan copy (select all, copy)"] = "Copia del plan en texto (seleccionar todo y copiar)",
@@ -1682,4 +1682,19 @@ NS.Locales.esES = {
   ["  /br plan export|import|text  - share the group buff plan as one string or readable lines"] = "  /br plan export|import|text  - comparte el plan de beneficios del grupo como una cadena o líneas legibles",
   ["Current plan: %d assignments, %d blessings. /br plan export shares it as one string, /br plan text as readable lines."] = "Plan actual: %d asignaciones, %d bendiciones. /br plan export lo comparte como una cadena, /br plan text como líneas legibles.",
   ["Plan coverage: %d gains, %d losses"] = "Cobertura del plan: %d ganancias, %d pérdidas",
+  ["Showing as many players as fit."] = "Muestra tantos jugadores como quepan.",
+  ["Showing at most %d players."] = "Muestra como máximo %d jugadores.",
+  ["Usage: /br max <0-15> (0 shows as many as fit; now %d)."] = "Uso: /br max <0-15> (0 muestra tantos como quepan; ahora %d).",
+  ["Grid icons line up on the left."] = "Los iconos de la cuadrícula se alinean a la izquierda.",
+  ["Grid icons line up on the right."] = "Los iconos de la cuadrícula se alinean a la derecha.",
+  ["Grid icons line up in the centre."] = "Los iconos de la cuadrícula se centran.",
+  ["Usage: /br align left|center|right"] = "Uso: /br align left|center|right",
+  ["Show at most"] = "Mostrar como máximo",
+  ["all that fit"] = "todos los que quepan",
+  ["Grid icons: left"] = "Iconos de la cuadrícula: izquierda",
+  ["Grid icons: centre"] = "Iconos de la cuadrícula: centro",
+  ["Grid icons: right"] = "Iconos de la cuadrícula: derecha",
+  ["Grid alignment"] = "Alineación de la cuadrícula",
+  ["Show no more than this many players, in the list or the portrait grid, so the window never floods the screen. 0 shows as many as fit. Same as /br max <0-15>."] = "Nunca muestra más jugadores que este número, en la lista o en la cuadrícula de retratos, para que la ventana no llene la pantalla. 0 muestra tantos como quepan. Igual que /br max <0-15>.",
+  ["Line the portrait grid up on the left, in the centre or on the right. With minimal chrome the grid grows from that side as more players need a buff. Same as /br align left|center|right."] = "Alinea la cuadrícula de retratos a la izquierda, al centro o a la derecha. Con el marco mínimo, la cuadrícula crece desde ese lado cuando más jugadores necesitan un beneficio. Igual que /br align left|center|right.",
 }

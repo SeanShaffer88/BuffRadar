@@ -31,7 +31,7 @@ do
 local cfg
 local appliedSimpleMode
 local SelectTab
-local CONFIG_WIDTH, CONFIG_HEIGHT = 776, 610
+local CONFIG_WIDTH, CONFIG_HEIGHT = 776, 700
 local CONTENT_LEFT = 184  -- original 600-unit shell plus a 176-unit sidebar
 local K = {}  -- keyboard navigation and speech are opt-in for this settings session
 local Actions = { definitions = {}, byID = {} }
@@ -334,7 +334,7 @@ end
 function K.Build()
   local button = X.PanelWidget("Button", nil, cfg, "UIPanelButtonTemplate")
   button:SetSize(166, 22)
-  button:SetPoint("BOTTOMRIGHT", cfg, "BOTTOMRIGHT", -16, 9)
+  button:SetPoint("BOTTOMRIGHT", cfg, "BOTTOMRIGHT", -112, 9)
   button:SetText(L["Keyboard Navigation"])
   button:SetScript("OnClick", function()
     if K.active then K.Stop() else K.Start(false) end
@@ -500,7 +500,7 @@ local function MakeCheck(parent, label, getter, setter)
   cb:SetPushedTexture("Interface\\Buttons\\UI-CheckBox-Down")
   cb:SetHighlightTexture("Interface\\Buttons\\UI-CheckBox-Highlight", "ADD")
   cb:SetCheckedTexture("Interface\\Buttons\\UI-CheckBox-Check")
-  cb.label = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  cb.label = cb:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   cb.label:SetPoint("LEFT", cb, "RIGHT", 4, 1)
   cb.label:SetText(label)
   cb.FitLabel = function(self)  -- the label is part of the click target, not just the box
@@ -3364,7 +3364,7 @@ do
     panel.sample = X.PanelWidget("Frame", nil, panel, BackdropTemplateMixin and "BackdropTemplate" or nil)
     panel.sample:SetSize(504, 76)
     panel.sample:SetPoint("TOPLEFT", 18, -151)
-    X.UIStyle.Apply(panel.sample,"panel")
+    X.UIStyle.Apply(panel.sample,"panel",{native=false})  -- the sample swatch shows the previewed theme color, not the settings skin
     local sample = panel.sample:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     sample:SetPoint("TOPLEFT", 14, -12)
     sample:SetText(addonName .. "\n" .. L["Missing buff"])
@@ -3691,6 +3691,7 @@ local function BuildConfig()
   db = X.GetDB()
   -- Flat shell adds a sidebar without compressing existing page coordinates.
   cfg = X.PanelWidget("Frame", "BuffRadarConfig", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  X.UIStyle.SetNativeRoot(cfg)  -- 1.27.0: everything inside cfg paints with the native settings skin
   X.UIStyle.Register(cfg,"panel")
   cfg:SetSize(CONFIG_WIDTH, CONFIG_HEIGHT)
   cfg.navControls = {}
@@ -3705,15 +3706,15 @@ local function BuildConfig()
   cfg:SetScript("OnDragStart", function(self) K.Stop();self:StartMoving() end)
   if UISpecialFrames then table.insert(UISpecialFrames, "BuffRadarConfig") end
   local settingsHeader = cfg:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  settingsHeader:SetPoint("TOPLEFT",16,-12);settingsHeader:SetWidth(152);settingsHeader:SetHeight(44);settingsHeader:SetJustifyH("LEFT");settingsHeader:SetWordWrap(true);settingsHeader:SetText(L["BuffRadar Settings"])
-  X.UIStyle.Register(settingsHeader,"section",{font="title"})
+  settingsHeader:SetPoint("TOP",cfg,"TOP",0,-9);settingsHeader:SetWidth(500);settingsHeader:SetHeight(24);settingsHeader:SetJustifyH("CENTER");settingsHeader:SetWordWrap(false);settingsHeader:SetText(L["BuffRadar Settings"])
+  X.UIStyle.Register(settingsHeader,"section",{font="title",tone="gold",native=true})
   cfg.closeButton = X.PanelWidget("Button", nil, cfg, "UIPanelCloseButton")
   cfg.closeButton:SetPoint("TOPRIGHT", -2, -2)
   cfg.closeButton:SetScript("OnClick", function() cfg:Hide() end)
   K.Register(cfg.closeButton, cfg, L["Close settings"], "button")
   cfg.pageTitle=cfg:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
-  cfg.pageTitle:SetPoint("TOPLEFT",CONTENT_LEFT,-18);cfg.pageTitle:SetWidth(360);cfg.pageTitle:SetJustifyH("LEFT")
-  X.UIStyle.Register(cfg.pageTitle,"section",{font="title"})
+  cfg.pageTitle:SetPoint("TOPLEFT",CONTENT_LEFT,-42);cfg.pageTitle:SetWidth(360);cfg.pageTitle:SetJustifyH("LEFT")
+  X.UIStyle.Register(cfg.pageTitle,"section",{font="title",native=true})
   cfg.panels, cfg.tabBtns = {}, {}
   cfg.nativeTabs = false
   local tabDefs = {
@@ -3723,7 +3724,7 @@ local function BuildConfig()
   for i, td in ipairs(tabDefs) do
     local key,label=td[1],td[2]
     local btn=X.PanelWidget("Button","BuffRadarConfigTab"..i,cfg,"UIPanelButtonTemplate")
-    btn:SetSize(152,46);btn:SetText(label);btn:SetPoint("TOPLEFT",12,-70-(i-1)*54)
+    btn:SetSize(152,28);btn:SetText(label);btn:SetPoint("TOPLEFT",12,-46-(i-1)*32)
     btn:SetScript("OnClick",function() SelectTab(key);RefreshConfig() end)
     local text=btn.GetFontString and btn:GetFontString()
     if text then text:SetWidth(136);text:SetWordWrap(true);text:SetJustifyH("LEFT") end
@@ -3771,7 +3772,7 @@ local function BuildConfig()
   if swatch.SetBackdrop then
     swatch:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8",
                          edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    swatch:SetBackdropBorderColor(0.8, 0.8, 0.8, 1)
+    swatch:SetBackdropBorderColor(0.55, 0.42, 0.18, 1)  -- gold-brown, like the native frame edge
   end
   swatch:SetScript("OnClick", OpenColorPicker)
   cfg.swatch = swatch
@@ -3919,6 +3920,23 @@ local function BuildConfig()
     function() return db.layoutMode == "grid" end,
     function(v) db.layoutMode = v and "grid" or "list"; X.ApplyRowLayout(); Refresh() end)
   cfg.gridCheck:SetPoint("TOPLEFT", 300, -490)
+
+  -- Show at most N players (list and grid) and grid alignment.
+  local maxLabel = look:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  maxLabel:SetPoint("TOPLEFT", 14, -522)
+  maxLabel:SetText(L["Show at most"])
+  local maxValue = look:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  maxValue:SetPoint("LEFT", maxLabel, "RIGHT", 8, 0)
+  cfg.maxValue = maxValue
+  cfg.maxSlider = MakeSlider(look, 16, -544, 200, 0, 15, 1, function(v)
+    v = math.floor(v + 0.5)
+    maxValue:SetText(v == 0 and L["all that fit"] or tostring(v))
+    if v ~= (db.maxShown or 0) then X.SetMaxShown(v) end
+  end, L["Show at most"], function() return cfg.maxValue:GetText() end)
+  cfg.alignBtn = MakeButton(look, L["Grid icons: left"], 170, function()
+    X.SetGridAlign(db.gridAlign == "left" and "center" or db.gridAlign == "center" and "right" or "left")
+  end)
+  cfg.alignBtn:SetPoint("TOPLEFT", 300, -522)
 
   cfg.wizardBtn = MakeButton(look, L["Quick Setup"], 150, function()
     K.Stop()
@@ -4668,6 +4686,8 @@ local function BuildConfig()
     return db.theme == X.AUTO_THEME_ID   and   X.ThemeLabel(true)   or   L["Color theme"]
   end, L["Preview built-in, saved, and Auto themes. Apply saves the choice; Cancel keeps your current theme. /br theme preview opens this panel."])
   Tip(cfg.saveThemeBtn, L["Save as theme"], L["Saves the window's current background and border colors as your own theme, so it joins the theme cycle. It is named automatically; /br theme save <name> saves under your own name, /br theme delete <name> removes one. Up to 4 saved themes."])
+  Tip(cfg.maxSlider, L["Show at most"], L["Show no more than this many players, in the list or the portrait grid, so the window never floods the screen. 0 shows as many as fit. Same as /br max <0-15>."])
+  Tip(cfg.alignBtn, L["Grid alignment"], L["Line the portrait grid up on the left, in the centre or on the right. With minimal chrome the grid grows from that side as more players need a buff. Same as /br align left|center|right."])
   Tip(cfg.gapSlider, L["Row spacing"], L["Extra empty space between the rows, 0 to 8. The window grows to fit. Same as /br rowgap <0-8>."])
   Tip(cfg.iconSlider, L["Buff icon size"], L["How big the missing-buff icons on each row are, 10 to 24. At 0 the size is automatic (16, or 12 in compact rows). Same as /br iconsize <0|10-24>."])
   Tip(cfg.displayBtn, L["More display options"], L["Opens a panel with the finer display choices: which parts the coverage line shows, colored edge marks on rows (your assignments, tanks, expiring soon, your buddy's rows), how much detail row tooltips carry, class-colored names, realm names and shortened names."])
@@ -4960,6 +4980,10 @@ local function BuildConfig()
   X.BindPanelPosition(cfg, "settings", 0)
   K.Build()
   Tip(cfg.navButton, L["Keyboard Navigation"], navigationHelp)
+  -- Native-style Close button at the bottom-right, mirroring the game's
+  -- Options window; it does exactly what the X button does.
+  cfg.closeBottomBtn = MakeButton(cfg, L["Close"], 90, function() cfg:Hide() end)
+  cfg.closeBottomBtn:SetPoint("BOTTOMRIGHT", cfg, "BOTTOMRIGHT", -16, 9)
   cfg:HookScript("OnHide", function()
     K.Stop(true)
     CloseSearch()
@@ -5026,6 +5050,14 @@ RefreshConfig = function()
   if cfg.gapSlider then
     cfg.gapSlider:SetValue(db.rowGap or 0)
     cfg.gapValue:SetText(tostring(db.rowGap or 0))
+  end
+  if cfg.maxSlider then
+    cfg.maxSlider:SetValue(db.maxShown or 0)
+    cfg.maxValue:SetText((db.maxShown or 0) == 0 and L["all that fit"] or tostring(db.maxShown))
+  end
+  if cfg.alignBtn then
+    cfg.alignBtn:SetText(db.gridAlign == "center" and L["Grid icons: centre"]
+      or db.gridAlign == "right" and L["Grid icons: right"] or L["Grid icons: left"])
   end
   if cfg.iconSlider then
     cfg.iconSlider:SetValue(db.iconSize or 0)

@@ -30,18 +30,28 @@ return function(step,fresh)
         end
         local last=state.sections[#state.sections];local prior=state.sections[#state.sections-1]
         for _=1,3 do prior.button:Click();selected(state,prior.id);last.button:Click();selected(state,last.id)end
-        local offset=state.offset
-        state.viewport.scripts.OnMouseWheel(state.viewport,-1)
-        assert(state.offset==offset,'last section was not clamped at the lower edge')
-        selected(state,last.id)
-        state.slider:SetValue(0)
-        selected(state,state.sections[1].id)
-        last.button:Click();selected(state,last.id)
-        state.viewport:SetVerticalScroll(0)
-        selected(state,state.sections[1].id)
-        last.button:Click();selected(state,last.id)
-        state.viewport.scripts.OnMouseWheel(state.viewport,1)
-        assert(state.offset<offset and state.selectedSection~=last.id,'actual wheel movement kept stale explicit selection')
+        if state.height>state.viewportHeight then
+          local offset=state.offset
+          state.viewport.scripts.OnMouseWheel(state.viewport,-1)
+          assert(state.offset==offset,'last section was not clamped at the lower edge')
+          selected(state,last.id)
+          state.slider:SetValue(0)
+          selected(state,state.sections[1].id)
+          last.button:Click();selected(state,last.id)
+          state.viewport:SetVerticalScroll(0)
+          selected(state,state.sections[1].id)
+          last.button:Click();selected(state,last.id)
+          state.viewport.scripts.OnMouseWheel(state.viewport,1)
+          assert(state.offset<offset and state.selectedSection~=last.id,'actual wheel movement kept stale explicit selection')
+        else
+          -- The page fits on one screen (the taller 1.27.1 shell does this
+          -- to short pages): its scrollbar is hidden in game, so the pokes
+          -- below are no-ops and the click selection must simply persist.
+          state.slider:SetValue(0)
+          selected(state,last.id)
+          state.viewport:SetVerticalScroll(0)
+          selected(state,last.id)
+        end
       end
       assert(shared>0,'fixture never exercised multiple sections sharing one clamped offset')
       assert(X.Export()==profile,'sidebar navigation changed preferences')

@@ -151,7 +151,7 @@ function X.UpdateFade()
     or (close and close:IsShown() and close.IsMouseOver and close:IsMouseOver())
   if close and X.SecureWriteAllowed() then
     local visible = frame:IsShown() and over and not (db.clickThrough and db.locked)
-      and not X.PlayerSuspended()
+      and not X.PlayerSuspended() and not Minimal()
     if visible then
       -- Above a titleless window where space permits; otherwise only the
       -- hovered button overlays its corner.
@@ -185,13 +185,16 @@ end
 -- Anchor at the growing edge's opposite corner so row count changes never
 -- move the saved position. Legacy anchors are converted when restored.
 local function SavePosition()
+  -- A self-sizing grid sits alignOffset inside its full-width spot; the
+  -- saved point always describes the full-width spot (see ApplyGeometry).
+  local offset = frame.alignOffset or 0
   if db.growUp then
     -- Grow-up form: the bottom-left corner is the anchor (see X.ApplyAnchor).
     local left, bottom = frame:GetLeft(), frame:GetBottom()
     if left and bottom then
       frame:ClearAllPoints()
       frame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, bottom)
-      db.point = { "BOTTOMLEFT", "BOTTOMLEFT", left, bottom }
+      db.point = { "BOTTOMLEFT", "BOTTOMLEFT", left - offset, bottom }
       if db.charPoint then
         local k = X.CharKey()
         X.SaveCharacterPoint(k)
@@ -208,7 +211,7 @@ local function SavePosition()
     -- the drag used, which would bring the jumping back until next reload.
     frame:ClearAllPoints()
     frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
-    db.point = { "TOPLEFT", "BOTTOMLEFT", left, top }
+    db.point = { "TOPLEFT", "BOTTOMLEFT", left - offset, top }
   else
     -- Position not measurable yet (frame never laid out): keep whatever
     -- anchor the drag left rather than saving nothing. RestorePosition
@@ -261,9 +264,10 @@ local function PlaceSavedPosition()
   end
   frame:ClearAllPoints()
   if db.point and not UsablePoint(db.point, frame) then ClearSavedPoint() end
+  local offset = frame.alignOffset or 0  -- self-sizing grid alignment (ApplyGeometry)
   if db.growUp and db.point and db.point[1] == "BOTTOMLEFT" then
     -- Grow-up form (1.8.0): restore the bottom anchor as saved.
-    frame:SetPoint("BOTTOMLEFT", UIParent, db.point[2], db.point[3], db.point[4])
+    frame:SetPoint("BOTTOMLEFT", UIParent, db.point[2], db.point[3] + offset, db.point[4])
     return
   end
   if not db.point then
@@ -271,13 +275,13 @@ local function PlaceSavedPosition()
     -- frame's LEFT point at (40, 80) from the screen's left edge; at the
     -- height the frame is built with, that puts the top-left corner half
     -- a build-height above it.
-    frame:SetPoint("TOPLEFT", UIParent, "LEFT", 40, 80 + (HEADER_H + 30) / 2)
+    frame:SetPoint("TOPLEFT", UIParent, "LEFT", 40 + offset, 80 + (HEADER_H + 30) / 2)
     return
   end
   local p, rp, x, y = db.point[1], db.point[2], db.point[3], db.point[4]
   local f = POINT_FRACTION[p]
   if p == "TOPLEFT" or not f then
-    frame:SetPoint(p, UIParent, rp, x, y)
+    frame:SetPoint(p, UIParent, rp, x + offset, y)
     return
   end
   -- Legacy save (1.3.0 and earlier stored the drag anchor verbatim, e.g.
@@ -1100,18 +1104,19 @@ function X.ApplyAnchor()
   if not frame then return end
   local left = frame:GetLeft()
   if not left then return end
+  local offset = frame.alignOffset or 0  -- saved point = the full-width spot
   if db.growUp then
     local bottom = frame:GetBottom()
     if not bottom then return end
     frame:ClearAllPoints()
     frame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, bottom)
-    db.point = { "BOTTOMLEFT", "BOTTOMLEFT", left, bottom }
+    db.point = { "BOTTOMLEFT", "BOTTOMLEFT", left - offset, bottom }
   else
     local top = frame:GetTop()
     if not top then return end
     frame:ClearAllPoints()
     frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
-    db.point = { "TOPLEFT", "BOTTOMLEFT", left, top }
+    db.point = { "TOPLEFT", "BOTTOMLEFT", left - offset, top }
   end
   if db.charPoint then
     local k = X.CharKey()
@@ -1197,7 +1202,20 @@ local function ApplyGeometry()
   -- Two-column layout (1.9.0): each column keeps the chosen width, with
   -- a small gap between the columns.
   local cols = columns
-  frame:SetWidth((db.width or WIDTH) * cols + (cols - 1) * 6)
+  local full = (db.width or WIDTH) * cols + (cols - 1) * 6
+  local width, offset = full, 0
+  if Grid() and Minimal() then
+    -- Minimal grid: the window wraps its icons and grows from the aligned
+    -- edge of the full-width spot the saved position describes.
+    local gap, fit = db.rowGap or 0, math_min(math_max(frame.gridShown or 1, 1), GridCols())
+    width = 12 + fit * GRID_CELL + (fit - 1) * gap
+    offset = (full - width) * (db.gridAlign == "right" and 1 or db.gridAlign == "center" and 0.5 or 0)
+  end
+  frame:SetWidth(width)
+  if offset ~= (frame.alignOffset or 0) then
+    frame.alignOffset = offset
+    PlaceSavedPosition()
+  end
   frame:SetScale(db.scale or 1)
   UpdateTitleMarks()
 end
@@ -1222,9 +1240,11 @@ local function ApplyAppearance()
     X.UIStyle.Register(label, "section", { font = "help", palette = true })
   end
   X.UIStyle.Refresh()
-  if grip then grip:SetShown(not db.locked) end
-  if leftGrip then leftGrip:SetShown(not db.locked) end
-  if widthHandle then widthHandle:SetShown(not db.locked) end
+  -- Minimal chrome hides the resize corners and width handle as well.
+  local resizable = not db.locked and not db.minimalChrome
+  if grip then grip:SetShown(resizable) end
+  if leftGrip then leftGrip:SetShown(resizable) end
+  if widthHandle then widthHandle:SetShown(resizable) end
   title:SetShown(TitleShown() and true or false)
   if titleLayoutState ~= TitleShown() then X.ApplyRowLayout() end
   combatText:ClearAllPoints()
@@ -1439,6 +1459,12 @@ function X.ApplyRowLayout()
   local isz = (db.iconSize or 0) > 0 and db.iconSize or (db.compact and 12 or 16)
   local ts = db.textScale or 1
   local grid, gridCols, gap = Grid(), GridCols(), db.rowGap or 0
+  -- Grid alignment: each row's icons sit left, centred or right in the
+  -- space available (a minimal grid is exactly as wide as its widest row).
+  local shownN = frame.gridShown or 0
+  local fit = math_min(math_max(shownN, 1), gridCols)
+  local inner = (grid and Minimal()) and (fit * GRID_CELL + (fit - 1) * gap) or ((db.width or WIDTH) - 12)
+  local align = db.gridAlign == "right" and 1 or db.gridAlign == "center" and 0.5 or 0
   for i, row in ipairs(rows) do
     row:ClearAllPoints()
     if grid then
@@ -1447,8 +1473,10 @@ function X.ApplyRowLayout()
       -- hidden (the row tooltip still carries the details).
       local col = (i - 1) % gridCols
       local idx = math_floor((i - 1) / gridCols)
+      local inRow = math_min(gridCols, math_max(1, shownN - idx * gridCols))
+      local shift = math_max(0, (inner - (inRow * GRID_CELL + (inRow - 1) * gap)) * align)
       row:SetSize(GRID_CELL, GRID_CELL)
-      row:SetPoint("TOPLEFT", frame, "TOPLEFT", 6 + col * (GRID_CELL + gap), -top - idx * (GRID_CELL + gap))
+      row:SetPoint("TOPLEFT", frame, "TOPLEFT", 6 + shift + col * (GRID_CELL + gap), -top - idx * (GRID_CELL + gap))
       if row.portrait then
         row.portrait:SetSize(GRID_CELL - 2, GRID_CELL - 2)
         row.portrait:ClearAllPoints()
@@ -1859,17 +1887,19 @@ local function FitRows(n, extraHeight)
   width = width and width > 0 and width / scale - 12 or math.huge
   local gap = db.rowGap or 0
   local budget = height - topHeight - FooterHeight() - 8 - extraHeight + gap
+  -- Show at most (maxShown, 0 = no extra limit): never more than the pool.
+  local cap = math_min(MAX_ROWS, (db.maxShown or 0) > 0 and db.maxShown or MAX_ROWS)
   if Grid() then
     local gridRows = math_max(1, math_floor(budget / (GRID_CELL + gap)))
-    return math_min(MAX_ROWS, gridRows * GridCols()), 1
+    return math_min(cap, gridRows * GridCols()), 1
   end
   local pitch = rowHeight + gap
   local single = math_max(1, math_floor(budget / pitch))
   local cols = db.twoCol and width >= (db.width or WIDTH) * 2 + 6 and (n > 8 or n > single) and 2 or 1
-  if n > math_min(MAX_ROWS, single * cols) then
+  if n > math_min(cap, single * cols) then
     single = math_max(1, math_floor((budget - 14) / pitch))
   end
-  return math_min(MAX_ROWS, single * cols), cols
+  return math_min(cap, single * cols), cols
 end
 
 local function PaintRowViewport(cached, extraHeight)
@@ -1880,8 +1910,9 @@ local function PaintRowViewport(cached, extraHeight)
   local shown = math_min(n, visibleLimit)
   local rowsTall = Grid() and math_ceil(shown / GridCols())
     or wantCols == 2 and math_floor((shown + 1) / 2) or shown
-  if wantCols ~= columns or rowsTall ~= (previousRowsTall or shown) then
+  if wantCols ~= columns or rowsTall ~= (previousRowsTall or shown) or (Grid() and frame.gridShown ~= shown) then
     columns, previousRowsTall = wantCols, rowsTall
+    frame.gridShown = shown
     rowsPerColumn = wantCols == 2 and rowsTall or MAX_ROWS
     X.ApplyRowLayout()
     ApplyGeometry()
@@ -2448,6 +2479,7 @@ local function BuildCloseControl()
 
   local close = X.PanelWidget("Button", nil, frame, "UIPanelCloseButton")
   closeButton = close
+  frame.closeButton = close
   close:SetSize(22, 22)
   close:SetPoint("TOPRIGHT", 0, 0)
   close.hoverAnchor = "TOPRIGHT"
@@ -2774,6 +2806,7 @@ local function BuildResizeControls()
   end)
   edge:SetScript("OnLeave", function() GameTooltip:Hide() end)
   widthHandle = edge
+  frame.resizeControls = { grip, leftGrip, widthHandle }
 end
 
 local function BuildFinder()
@@ -3021,5 +3054,50 @@ X.ApplyGeometry = ApplyGeometry
 X.ApplyAppearance = ApplyAppearance
 X.UpdateCounter = UpdateCounter
 X.PositionSave = SavePosition
+
+-- Window layout options (player request after 1.25.0): show at most N
+-- players, and grid alignment. Shared by /br max, /br align and Settings.
+-- (No new file-scope local: this chunk is at the Lua 5.1 local limit.)
+
+function X.SetMaxShown(n)
+  if type(n) ~= "number" or n ~= math_floor(n) or n < 0 or n > MAX_ROWS then return false end
+  if not X.SetPreference("maxShown", n) then return false end
+  X.ApplyRowLayout()
+  ApplyGeometry()
+  if X.Refresh then X.Refresh() end
+  if X.RefreshConfig then X.RefreshConfig() end
+  return true
+end
+
+function X.SetGridAlign(v)
+  if v ~= "left" and v ~= "center" and v ~= "right" then return false end
+  if not X.SetPreference("gridAlign", v) then return false end
+  X.ApplyRowLayout()
+  ApplyGeometry()
+  if X.Refresh then X.Refresh() end
+  if X.RefreshConfig then X.RefreshConfig() end
+  return true
+end
+
+X.ext.max = function(rest)
+  local n = rest:match("^%d%d?$") and tonumber(rest)
+  if n and X.SetMaxShown(n) then
+    Print(n == 0 and L["Showing as many players as fit."] or string_format(L["Showing at most %d players."], n))
+  else
+    Print(string_format(L["Usage: /br max <0-15> (0 shows as many as fit; now %d)."], db.maxShown or 0))
+  end
+  return true
+end
+
+X.ext.align = function(rest)
+  local v = rest:lower()
+  if X.SetGridAlign(v) then
+    Print(v == "left" and L["Grid icons line up on the left."] or v == "right" and L["Grid icons line up on the right."]
+      or L["Grid icons line up in the centre."])
+  else
+    Print(L["Usage: /br align left|center|right"])
+  end
+  return true
+end
 
 X.OnDBLoaded(function() if X.ApplySimpleMode then X.ApplySimpleMode(true) end end)

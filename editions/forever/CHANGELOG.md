@@ -2,7 +2,7 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
-## 1.27.0 — WoW: Forever
+## Unreleased
 
 - **Urgent sort** (`/br sort urgent`, or the List order setting on the
   Behavior tab): the listed player whose buff runs out soonest comes first,
@@ -29,10 +29,107 @@ All notable changes to BuffRadar are listed here. Newest first.
 - **First-cast onboarding.** Until your first successful cast, the window
   shows a one-line "New to BuffRadar? Click for Quick Setup." prompt that
   opens the First Cast Guide; the cast itself retires it.
-- All new strings ship in all five language packs, verified complete by the
-  localization check, and new offline client trials cover the urgent order,
-  the buffed-you record and expiry, the Generate Plan handoff, the plan
-  text export and the review coverage summary.
+- **Minimal chrome is now truly bare.** The resize corners, the width
+  handle and the close button no longer appear, even when you point at
+  the window. Change the size in settings or with `/br scale` and
+  `/br width`.
+- **The portrait grid sizes itself in minimal chrome.** The window is
+  exactly as wide as its icons, and grows as more players need a buff, up
+  to the width you set.
+- **Choose where the grid grows from.** Line the icons up on the left, in
+  the centre or on the right with the new **Grid icons** button in
+  settings, or `/br align left`, `/br align center` and `/br align right`.
+  A short last row lines up the same way.
+- **Show at most a set number of players.** The new **Show at most**
+  slider (or `/br max 1` to `/br max 15`) stops the list or grid flooding
+  the screen. `/br max 0` shows as many as fit again. Scroll to see the
+  rest.
+- Behind the scenes: settings format 30 adds the two new window options, and
+  every new message is translated into all five language packs.
+
+None of this has been tried in the game yet.
+
+## 1.27.1 — WoW: Forever
+
+- **The settings sidebar now looks like the game's own list.** In
+  1.27.0 the page names on the left were red buttons. Now they are
+  plain gold words on the dark background, like the game's Options
+  window. The page you are on sits on a bright gold bar with dark
+  words, so it is easy to read.
+- **The settings window is taller.** More settings fit on the screen
+  at once, so you scroll less.
+- **Sliders are fixed.** The bar is now a clear dark track with a
+  gold-brown edge. The gold knob is full size and sits on the track.
+  The number sits at the right end of the bar, like the game's own
+  sliders.
+- **The scroll bar on the right is wider.** Its gold thumb is taller
+  and easier to grab.
+- **The background color box has a gold-brown border** instead of the
+  white one.
+- **Nothing about how settings work has changed.** Same pages, same
+  controls, same search. Your saved settings are untouched.
+
+## 1.27.0 — WoW: Forever
+
+- **The settings window now looks like the game's own Options window.**
+  The panels are dark blue-black with gold-brown borders. The title sits
+  in gold at the top center. Page names run down the left side in gold,
+  and the page you are on sits on a gold highlight. Section headings are
+  large and white. Row labels are gold, checkboxes show the game's real
+  gold check, and buttons, dropdowns and sliders keep the game's own
+  look. A red-brown Close button sits at the bottom right, next to the
+  keyboard navigation button. Panels opened from Settings (display
+  options, blessings, assignments, spell ranks, theme preview and the
+  rest) use the same look.
+- **The main BuffRadar window did not change.** It keeps the theme look
+  you picked. Only the settings window and its panels were restyled.
+- **Nothing about how settings work has changed.** Same pages, same
+  controls, same search, same keyboard navigation. Your saved settings
+  are untouched.
+
+## 1.26.0 — WoW: Forever
+
+- **When the game hides buff info, BuffRadar now tells you.** In PvP matches
+  and boss fights, the game sometimes stops addons from seeing buffs. Before,
+  the list just froze with no explanation. Now the first time it happens, you
+  get one chat message saying BuffRadar has paused, and the title shows
+  "(data hidden)". While the info is hidden, the window can show a simple
+  one-line list of your own buffs that you turned on, so you don't mistake the
+  old frozen list for live info. Turn it on or off with `/br checklist on|off`,
+  or in Settings → Window. It's on by default.
+- **Cast milestones (optional).** Turn this on and you get a private chat
+  message each time you pass a set number of casts made through BuffRadar —
+  for example, every 100 casts. Set it with `/br milestone <number>`, or turn
+  it off with `/br milestone off`. It's off by default. The all-time stats
+  screen (`/br stats all`) now starts with your total casts and how many
+  different spells you've cast.
+- **Reset all settings.** A new option restores every window, alert, and
+  behavior setting back to how BuffRadar ships. Find it in Settings → Data →
+  "Reset settings", or type `/br resetsettings confirm`. It asks you to
+  confirm first — the settings button needs two clicks, and the typed command
+  needs the word `confirm` — so it can't happen by accident. Your saved
+  profiles, ignore list, cast counts and history, plans, class assignments,
+  saved themes, and the minimap button's spot are all kept. It won't run
+  during combat.
+- **More of the help text is translated.** Five command help lines are now in
+  all five languages, not just English.
+- **The main window no longer closes when you press Escape.** Only the
+  smaller panels — settings, setup wizard, and similar — close that way.
+- **Ready checks now cover more.** When you join a ready check or walk into
+  a dungeon or raid, BuffRadar warns you if you're missing food, a flask, or
+  an elixir (when those checks are on), or if your weapon has no oil or stone
+  on it (when weapon watch is on).
+- **Low-charge warnings.** Inner Fire, Lightning Shield, and Earth Shield
+  now warn you when they're down to two charges, then one — even if the
+  charges ran out during a fight. The warning resets once you refresh the
+  shield.
+- **Paladin and Hunter checks added.** Paladins get a seal check, and
+  Hunters get a pet and pet-happiness check, as part of the personal ready
+  checks before a pull.
+- **Behind the scenes.** The offline tests were extended to cover all of the
+  above, so future changes can't quietly break them. Buffs like Well Rested
+  no longer hide real class buffs from the list, and a past bug where rank
+  limits could rewrite saved settings is now covered by a test too.
 
 ## 1.25.1 — WoW: Forever
 
@@ -79,51 +176,6 @@ Three fixes from player reports:
 
 All three behaviours are covered by the offline fake-client gate and are
 **Unverified** in game until a field pass on Forever.
-
-## 1.26.0 — WoW: Forever
-
-- **Forever's hidden buff data now explains itself.** When the game hides
-  buff data from addons (PvP matches and boss fights), the first unreadable
-  scan prints a one-time chat note saying BuffRadar paused and the title
-  shows (data hidden), instead of leaving a silently frozen list. While the
-  game hides data, the window can show a one-line checklist of your own
-  enabled buffs so the stale list cannot be mistaken for live data;
-  `/br checklist on|off` (Settings → Window) controls it, on by default.
-- **Optional cast milestones** (`/br milestone <n>` or `on|off`, off by
-  default): a self-only chat line every n casts made through BuffRadar.
-  The all-time stats summary (`/br stats all`) now leads with the all-time
-  total and the number of spells cast.
-- Offline client trials now pin the restricted-data behavior described
-  above (one-time note, checklist line and its setting, milestone cadence
-  and command), guarantee that camp-style auras such as Well Rested never
-  suppress class-buff coverage, and add a rank-cap churn regression so
-  rank-limit refactors cannot silently rewrite saved settings again. All
-  new settings and notes are covered by all five language packs, verified
-  by the localization check.
-- **Reset all settings** (`/br resetsettings confirm`, Settings → Data →
-  "Reset settings"): restores every window, alert and behavior preference to
-  its shipped default with an explicit confirmation step (the settings button
-  must be clicked twice, the slash command needs the `confirm` argument).
-  Named profiles, permanent ignores, cast counts, cast history, plans, class
-  assignments, saved themes, the Quick Setup flag and the minimap button's
-  position are kept. Blocked during combat, like the other window commands.
-- **Five slash-command help and usage lines are now localized** (the
-  `/br throttle` and `/br status` usage lines and three command-list lines);
-  all five language packs cover them, and `tools/localecheck.py` now knows the
-  `resetsettings` command.
-- The main buff list window now has an offline regression asserting it never
-  closes on Escape: it is a HUD, and only the settings, wizard and other
-  sub-panels register as Esc-closable.
-- Add out-of-combat ready-check and dungeon/raid-entry alerts for missing food,
-  flask and elixir when consumable checks are enabled, plus uncoated weapons
-  when weapon watch is enabled.
-- Warn when Inner Fire, Lightning Shield or Earth Shield charges reach two or
-  one, including charges lost during combat; re-arm after recovery. Restricted
-  aura queries stay out of combat.
-- Add Paladin seal and Hunter pet/happiness checks to Personal readiness and
-  safe pre-pull events.
-- Extend offline client tests for event gating, low-charge transitions and
-  class-specific checks. Live testing on 1.60.1.71139 is still required.
 
 ## 1.24.1 — WoW: Forever
 

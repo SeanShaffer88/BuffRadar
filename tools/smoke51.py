@@ -188,7 +188,7 @@ step("login fallback sanitizes without migrating and later loads replace the liv
   client.BuffRadarDB = replacement
   onEvent(startup, "ADDON_LOADED", "BuffRadar")
   assert(replacement.dbVersion == 9 and not replacement.wizardSeen, "migration edited the input table")
-  assert(X.GetDB() == client.BuffRadarDB and X.GetDB().dbVersion == 29 and X.GetDB().wizardSeen,
+  assert(X.GetDB() == client.BuffRadarDB and X.GetDB().dbVersion == 30 and X.GetDB().wizardSeen,
     "normal load did not migrate and publish detached settings")
   assert(not X.Ignore.Has("BeforeLogin", "BeforeLogin"), "ignore index retained a replaced save")
   X.ApplyGeometry()
@@ -209,7 +209,7 @@ local fire = function(ev, ...)
 end
 step("ADDON_LOADED", function()
   fire("ADDON_LOADED", "BuffRadar")
-  assert(NS.X.GetDB() == env.BuffRadarDB and env.BuffRadarDB.dbVersion == 29
+  assert(NS.X.GetDB() == env.BuffRadarDB and env.BuffRadarDB.dbVersion == 30
     and env.BuffRadarDB.blessingComplement, "live settings or the complement default were not published")
   local pullFrame = NS.X.pullFrame
   if not NS.X.ApiCheck then return end -- not in the Retail TOC
@@ -459,7 +459,7 @@ end)
 step("settings window uses a flat sidebar with six stable page routes", function()
   local cfg = env.BuffRadarConfig
   assert(cfg.template ~= "ButtonFrameTemplate" and not cfg.nativeTabs, "settings retained native bottom-tab chrome")
-  assert(cfg.size[1] == 776 and cfg.size[2] == 610, "flat shell must add sidebar space without compressing pages")
+  assert(cfg.size[1] == 776 and cfg.size[2] == 700, "flat shell must add sidebar space without compressing pages")
   local keys = { "look", "alerts", "buffs", "behavior", "data", "readiness" }
   for i = 1, #keys do
     local tab = assert(env["BuffRadarConfigTab" .. i], "BuffRadarConfigTab" .. i .. " missing")
@@ -1910,7 +1910,7 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
     rebuffPer = { SKYFURY = 45, BAD = "x" }, stats = { Skyfury = 3 },
     rankCap = { ARCANE_INTELLECT = 2, ZERO = 0, BIG = 21, HALF = 1.5, TEXT = "2", lower = 1, [3] = 2 },
     profiles = { RaidNight = "BR1;scale=1.5", Bad = 42 },
-    roleFilter = "SIDEWAYS", idleFade = 500,
+    roleFilter = "SIDEWAYS", idleFade = 500, maxShown = 99, gridAlign = "diagonal",
     customSpells = { 12345, "x", 0, 99999999, 12345 },
     autoProfile = { dungeon = "RaidNight", bad = 42, [3] = "x" },
     point = { "LEFT", "LEFT", 10, 20 },
@@ -1920,7 +1920,7 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   assert(d.castMethod == "target", "pre-v3 castMethod not reset: " .. tostring(d.castMethod))
   assert(d.clickReg == "both", "pre-v3 clickReg not reset: " .. tostring(d.clickReg))
   assert(d.includeSelf == true, "pre-v4 includeSelf not forced on")
-  assert(d.dbVersion == 29, "dbVersion not migrated to 29: " .. tostring(d.dbVersion))
+  assert(d.dbVersion == 30, "dbVersion not migrated to 30: " .. tostring(d.dbVersion))
   assert(d.assignmentEnabled == false and next(d.buffAssignments) == nil, "migration activated assignments")
   assert(next(d.blessingPreferences) == nil, "existing character got a blessing override")
   assert(d.wizardSeen == false, "ancient save should still count as a new user for the wizard")
@@ -1939,6 +1939,9 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
     assert(d.rankCap.ARCANE_INTELLECT == 2 and n == 1, "rank caps not cleaned to whole ranks 1-20 on buff keys")
   end
   d.rankCap = {}
+  assert(d.maxShown == 15 and d.gridAlign == "left", "show-at-most or grid alignment not repaired: "
+    .. tostring(d.maxShown) .. " " .. tostring(d.gridAlign))
+  d.maxShown = 0
   assert(d.profiles.RaidNight == "BR1;scale=1.5" and d.profiles.Bad == nil, "profiles not cleaned")
   assert(d.roleFilter == "ALL", "bad role filter not repaired: " .. tostring(d.roleFilter))
   assert(#d.customSpells == 1 and d.customSpells[1] == 12345, "custom spells not cleaned")
@@ -1950,7 +1953,7 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   env.BuffRadarDB = "junk"
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(type(d) == "table" and d.dbVersion == 29 and d.scale == 1,
+  assert(type(d) == "table" and d.dbVersion == 30 and d.scale == 1,
     "corrupt save not replaced with defaults")
   d.scale = 1
   -- a 1.7.0-era save (dbVersion 9): an existing user — the wizard
@@ -1958,27 +1961,27 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   env.BuffRadarDB = { dbVersion = 9 }
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 29 and d.wizardSeen == true,
+  assert(d.dbVersion == 30 and d.wizardSeen == true,
     "existing user not marked wizard-seen: " .. tostring(d.wizardSeen))
   d.dbVersion, d.assignmentEnabled, d.thornsAnyClassOutdoors = 18, true, nil
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 29 and d.thornsAnyClassOutdoors == false and d.assignmentEnabled,
+  assert(d.dbVersion == 30 and d.thornsAnyClassOutdoors == false and d.assignmentEnabled,
     "v18 settings did not gain an opt-in Thorns default while preserving assignments")
   d.dbVersion, d.autoThemePriority, d.theme = 19, nil, "ui.auto"
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 29 and d.theme == "ui.auto" and d.autoThemePriority == "",
+  assert(d.dbVersion == 30 and d.theme == "ui.auto" and d.autoThemePriority == "",
     "v19 migration changed Auto opt-in or failed to default the priority order")
   d.dbVersion, d.blessingComplement, d.plateRestore = 24, false, nil
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 29 and d.blessingComplement == true and not next(d.plateRestore) and d.assignmentEnabled,
+  assert(d.dbVersion == 30 and d.blessingComplement == true and not next(d.plateRestore) and d.assignmentEnabled,
     "v24 migration did not enable nearby blessing complement or lost existing settings")
   d.blessingComplement = false
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 29 and not d.blessingComplement, "a current-version opt-out did not persist")
+  assert(d.dbVersion == 30 and not d.blessingComplement, "a current-version opt-out did not persist")
   d.blessingComplement = true
   d.plateRestore = { nameplateShowFriends = false, nameplateShowAll = true,
     [NS.X.friendlyPlateNamesCVar] = "0", nameplateShowEnemies = false }
@@ -6720,6 +6723,121 @@ step("minimal chrome, portrait grid, stronger-rank coverage, per-class rules (1.
   refresh()
 end)
 
+-- Player request (after 1.25.0): in minimal mode hide the resize corners and
+-- close button, let the grid size itself, cap how many players show, and
+-- align grid icons left, centre or right.
+step("minimal grid: hidden controls, self-sizing, show-at-most cap and alignment", function()
+  local X, O, db = NS.X, env.__over, env.BuffRadarDB
+  local slash, frame = env.SlashCmdList.BUFFRADAR, env.BuffRadarFrame
+  local units = {}
+  for i = 1, 7 do units["raid" .. i] = { name = string.format("Raider%02d", i), class = "WARRIOR" } end
+  local old = { locked = db.locked, width = db.width, rowGap = db.rowGap, point = db.point, growUp = db.growUp,
+    maxShown = db.maxShown, gridAlign = db.gridAlign, layoutMode = db.layoutMode, minimalChrome = db.minimalChrome,
+    hidden = db.hidden, groupOnly = db.groupOnly, pauseInCities = db.pauseInCities, autoHide = db.autoHide,
+    charPoint = db.charPoint }
+  local ok, err = pcall(function()
+    O.UnitExists = function(u) return u == "player" or units[u] ~= nil end
+    O.UnitIsPlayer = O.UnitExists
+    O.UnitGUID = function(u)
+      if units[u] then return "Player-1-M" .. u:sub(5) end
+      if u == "player" then return "Player-1-0001" end
+    end
+    O.UnitName = function(u) if units[u] then return units[u].name end if u == "player" then return "Me" end end
+    O.UnitClass = function(u)
+      if units[u] then return "WARRIOR", "WARRIOR" end
+      if u == "player" then local c = env.__forever and "PRIEST" or "SHAMAN" return c, c end
+    end
+    O.Aura = function(u) if u == "player" then return { expirationTime = env.GetTime() + 3600 } end end
+    env.IsInRaid = function() return true end
+    env.IsInGroup = function() return true end
+    env.GetNumGroupMembers = function() return 8 end
+    env.IsSpellInRange = function() return 1 end
+    db.hidden, db.groupOnly, db.pauseInCities, db.autoHide = false, false, false, false
+    db.locked, db.width, db.rowGap, db.growUp, db.charPoint = false, 210, 0, false, false
+    db.point = { "TOPLEFT", "BOTTOMLEFT", 40, 600 }
+    assert(db.maxShown == 0 and db.gridAlign == "left", "new settings do not default to 'all' and 'left'")
+    local function shownCount()
+      local n = 0
+      for i = 1, 15 do if env["BuffRadarRow" .. i].shown then n = n + 1 end end
+      return n
+    end
+
+    -- 1. Minimal mode hides the resize corners, width handle and hover close button.
+    local controls, close = assert(frame.resizeControls, "resize controls not reachable"), assert(frame.closeButton)
+    slash("minimal off")
+    refresh()
+    for _, c in ipairs(controls) do assert(c.shown, "an unlocked window lost a resize control") end
+    env.__mouseOver = true
+    X.UpdateFade()
+    assert(close.shown, "the close button did not appear on hover")
+    slash("minimal on")
+    refresh()
+    X.UpdateFade()
+    for _, c in ipairs(controls) do assert(not c.shown, "minimal mode left a resize control showing") end
+    assert(not close.shown, "minimal mode showed the close button on hover")
+    env.__mouseOver = false
+    X.UpdateFade()
+
+    -- 2. Show at most: caps rows in the list.
+    slash("layout list")
+    slash("max 3")
+    assert(db.maxShown == 3, "/br max 3 was not stored")
+    refresh()
+    assert(shownCount() == 3, "list showed " .. shownCount() .. " rows with a cap of 3")
+    for _, bad in ipairs({ "max 16", "max -1", "max x", "max 2.5" }) do
+      slash(bad)
+      assert(db.maxShown == 3, "bad input changed the cap: " .. bad)
+    end
+    slash("max 0")
+    refresh()
+    assert(shownCount() == 7, "an uncapped list did not show all 7 players")
+
+    -- 3. Minimal grid sizes itself to the icons (5 fit per row at width 210).
+    slash("layout grid")
+    refresh()
+    assert(frame.width == 12 + 5 * 38, "7 icons did not fill a 5-wide grid: " .. tostring(frame.width))
+    slash("max 3")
+    refresh()
+    assert(shownCount() == 3 and frame.width == 12 + 3 * 38, "3 icons did not shrink the grid: " .. tostring(frame.width))
+
+    -- 4. Alignment: the window grows from the chosen edge of the full-width spot.
+    local saved = db.point[3]
+    local function x() return frame.points[1][4] end
+    assert(x() == 40, "left-aligned grid moved: " .. tostring(x()))
+    slash("align right")
+    assert(db.gridAlign == "right", "/br align right was not stored")
+    refresh()
+    assert(x() == 40 + (210 - 126), "right-aligned grid did not keep its right edge: " .. tostring(x()))
+    slash("align center")
+    refresh()
+    assert(x() == 40 + (210 - 126) / 2, "centred grid is off centre: " .. tostring(x()))
+    assert(db.point[3] == saved, "alignment rewrote the saved window position")
+    slash("align middle")
+    assert(db.gridAlign == "center", "a bad alignment was accepted")
+    -- A partial last row lines up too: 7 icons, 5 per row, 2 on the second row.
+    slash("max 0")
+    refresh()
+    local row6 = env.BuffRadarRow6
+    assert(row6.points[1][4] == 6 + (190 - 76) / 2, "centred last row is off: " .. tostring(row6.points[1][4]))
+    slash("align right")
+    refresh()
+    assert(row6.points[1][4] == 6 + (190 - 76), "right-aligned last row is off: " .. tostring(row6.points[1][4]))
+    assert(env.BuffRadarRow1.points[1][4] == 6, "a full row shifted")
+
+    local patch = assert(X.ParseProfile(assert(X.ProfileSnapshot())), "profile did not parse")
+    assert(patch.gridAlign == "right" and patch.maxShown == 0, "profiles did not carry the new settings")
+  end)
+  for k, v in pairs(old) do db[k] = v end
+  env.__mouseOver = false
+  for k in pairs(O) do O[k] = nil end
+  env.IsInRaid = function() return false end
+  env.IsInGroup = function() return false end
+  env.GetNumGroupMembers = nil
+  env.IsSpellInRange = nil
+  X.ApplyRowLayout()
+  refresh()
+  assert(ok, err)
+end)
 step("reset all settings restores defaults and keeps profiles, ignores and counts", function()
   local X, db = NS.X, env.BuffRadarDB
   local slash = env.SlashCmdList.BUFFRADAR
@@ -9017,7 +9135,7 @@ step("/br selftest prints a paste-able block (1.4.0)", function()
   local n = #chat
   env.SlashCmdList.BUFFRADAR("selftest")
   assert(chatSince(n,NS.X.L["BuffRadar self-test -- paste this whole block into a bug report:"]), "no self-test header")
-  assert(chatSince(n, "dbVersion 29"), "self-test missing dbVersion")
+  assert(chatSince(n, "dbVersion 30"), "self-test missing dbVersion")
   assert(chatTemplate(n,"  sync %s · requests %s · role filter %s · profiles %d · idle fade %s"), "self-test missing the 1.5.0 state line")
   assert(chatTemplate(n,"  pill %s · queue tag %s · consumables %s · custom spells %d · buddy split %s · uptime %s"), "self-test missing the 1.6.0 state line")
   assert(chatTemplate(n,"  readypost %s · pinned %s · weapon watch %s · entry reminder %s · throttle %s · covering %d · history %d"), "self-test missing the 1.7.0 state line")
@@ -9766,10 +9884,10 @@ do
 
   step("v23 migration keeps Simple and Performance Mode defaults explicit", function()
     local migrated = FeatureClient({ dbVersion = 23, simpleMode = true, performanceMode = true })
-    assert(migrated.db.dbVersion == 29 and migrated.db.simpleMode and migrated.db.performanceMode,
+    assert(migrated.db.dbVersion == 30 and migrated.db.simpleMode and migrated.db.performanceMode,
       "v23 mode preferences were not preserved")
     local defaults = FeatureClient({ dbVersion = 23 })
-    assert(defaults.db.dbVersion == 29 and defaults.db.simpleMode == false
+    assert(defaults.db.dbVersion == 30 and defaults.db.simpleMode == false
       and defaults.db.performanceMode == false, "v23 did not receive safe mode defaults")
   end)
 
@@ -9780,7 +9898,7 @@ do
         { spellID = 700, unit = "focus", encounterID = 99 }, { spellID = 701, unit = "target", encounterID = 0 },
         { spellID = math.huge, unit = "player", encounterID = 0 } } })
     local db, X = f.db, f.X
-    assert(db.dbVersion == 29 and db.forecastSeconds == 300 and not db.smartPriority
+    assert(db.dbVersion == 30 and db.forecastSeconds == 300 and not db.smartPriority
       and db.readinessAura == 0 and db.statusMinimap, "new scalar defaults or validation were wrong")
     assert(db.instancePriority[12] == "FORTITUDE" and not db.instancePriority[0] and not db.instancePriority[11]
       and #db.debuffRules == 1 and db.debuffRules[1].encounterID == 21, "invalid or duplicate rule survived sanitation")

@@ -1665,7 +1665,7 @@ NS.Locales.ruRU = {
   ["During PvP matches and boss fights the game hides buff data from addons. With this on, the window shows one clearly labeled line listing your enabled buffs, instead of a stale list you might trust. Same as /br checklist."] = "В PvP-матчах и боях с боссами игра скрывает данные об аурах от модификаций. С этой опцией окно показывает явно помеченную строку со списком ваших включённых эффектов, вместо устаревшего списка, которому можно ложно поверить. Как /br checklist.",
   ["Milestone note"] = "Отметка о достижении",
   ["Every n casts made through BuffRadar, print a small note in chat that only you see. /br milestone <n> chooses the count. Off by default."] = "Каждые n наложений через BuffRadar в чат выводится небольшая заметка, видная только вам. /br milestone <n> задаёт число. По умолчанию отключено.",
-  -- 1.27.0
+  -- urgent sort and plan tools
   ["Still missing %s after this change: %d"] = "После этого изменения всё еще без %s: %d",
   ["Generate Plan"] = "Создать план",
   ["Readable plan copy (select all, copy)"] = "Копия плана обычным текстом (выделить всё, скопировать)",
@@ -1679,4 +1679,19 @@ NS.Locales.ruRU = {
   ["  /br plan export|import|text  - share the group buff plan as one string or readable lines"] = "  /br plan export|import|text  - поделиться планом бафов группы одной строкой или читаемыми строками",
   ["Current plan: %d assignments, %d blessings. /br plan export shares it as one string, /br plan text as readable lines."] = "Текущий план: %d назначений, %d благословений. /br plan export — одной строкой, /br plan text — читаемыми строками.",
   ["Plan coverage: %d gains, %d losses"] = "Покрытие плана: %d добавится, %d уберётся",
+  ["Showing as many players as fit."] = "Показывать столько игроков, сколько помещается.",
+  ["Showing at most %d players."] = "Показывать не больше %d игроков.",
+  ["Usage: /br max <0-15> (0 shows as many as fit; now %d)."] = "Использование: /br max <0-15> (0 — сколько помещается; сейчас %d).",
+  ["Grid icons line up on the left."] = "Значки сетки выровнены по левому краю.",
+  ["Grid icons line up on the right."] = "Значки сетки выровнены по правому краю.",
+  ["Grid icons line up in the centre."] = "Значки сетки выровнены по центру.",
+  ["Usage: /br align left|center|right"] = "Использование: /br align left|center|right",
+  ["Show at most"] = "Показывать не больше",
+  ["all that fit"] = "сколько помещается",
+  ["Grid icons: left"] = "Значки сетки: слева",
+  ["Grid icons: centre"] = "Значки сетки: по центру",
+  ["Grid icons: right"] = "Значки сетки: справа",
+  ["Grid alignment"] = "Выравнивание сетки",
+  ["Show no more than this many players, in the list or the portrait grid, so the window never floods the screen. 0 shows as many as fit. Same as /br max <0-15>."] = "Показывает не больше этого числа игроков в списке или сетке портретов, чтобы окно не заполняло экран. 0 — сколько помещается. То же, что /br max <0-15>.",
+  ["Line the portrait grid up on the left, in the centre or on the right. With minimal chrome the grid grows from that side as more players need a buff. Same as /br align left|center|right."] = "Выравнивает сетку портретов по левому краю, по центру или по правому краю. В минимальной рамке сетка растёт от этой стороны, когда усиление нужно большему числу игроков. То же, что /br align left|center|right.",
 }

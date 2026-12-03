@@ -7,7 +7,7 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
-## 1.27.0: Urgent Sort, Plan Coverage, Readable Plan Export, Buffed-You
+## Unreleased: Urgent Sort, Plan Tools and Minimal Grid Polish
 
 - **Urgent sort** (`/br sort urgent`): the listed player whose buff runs
   out soonest is cast next; untimed needs sort after timed ones. You still
@@ -30,6 +30,51 @@ TOC remains a test fixture; 1.7.0 was the last Retail release.
 - **First-cast onboarding:** a one-line "New to BuffRadar? Click for Quick
   Setup." prompt above the list opens the First Cast Guide and retires
   itself after your first successful cast.
+- Minimal chrome also hides the resize corners, width handle and close
+  button.
+- In minimal chrome the portrait grid wraps its icons and grows as players
+  are added, up to the window width setting.
+- **Grid alignment** (`/br align left|center|right`): the grid's icons, and
+  a minimal grid's window, grow from the chosen side. The saved window spot
+  stays the same.
+- **Show at most** (`/br max <0-15>`, 0 = as many as fit) caps how many
+  players the list or grid shows; the rest stay reachable by scrolling.
+
+**Verification:** automated checks; live behavior remains **Unverified**.
+
+## 1.27.1: Settings Visual Fixes
+
+- **Plain sidebar list:** the page and section names on the left are
+  no longer red buttons. They are gold words on the dark background,
+  and the current one sits on a bright gold bar with dark words —
+  the way the game's own Options list reads.
+- **Taller window:** the settings window is taller (700, up from
+  610), so more settings fit at once and pages scroll less. The
+  on-screen fit scaling still shrinks it on small screens.
+- **Fixed sliders:** a clear dark track with a gold-brown edge, a
+  full-size gold knob on the track, and the value at the right end
+  of the bar. The right-hand scroll bar is wider, with a taller gold
+  thumb. The background color box has a gold-brown border.
+- **No behavior change:** same pages, controls, search and keyboard
+  navigation; `dbVersion` stays 29. The fixed look is **Unverified**
+  in game until SEAN's next screenshot pass.
+
+## 1.27.0: Settings Window Matches the Game's Options Window
+
+- **Native settings look:** the settings window and the panels opened
+  from it now use the game's own style — dark blue-black panels,
+  gold-brown borders, a centered gold title, gold page and row labels,
+  large white section headings, native checkboxes with the real gold
+  check, native buttons, dropdowns and sliders, a gold highlight on the
+  selected page and section, and a Close button at the bottom right.
+- **Scoped to settings only:** the main window keeps the user's chosen
+  theme. The skin is applied by `UIStyle` only to widgets inside the
+  settings root; the theme preview's sample swatch still shows the
+  previewed theme color.
+- **No behavior change:** pages, controls, settings search and keyboard
+  navigation work exactly as before, and no saved setting changed
+  (`dbVersion` stays 29). The new look is **Unverified** in game until
+  it has been seen in the native client.
 
 ## 1.26.0: Restricted-Data Clarity, Milestones, All-Time Totals, Reset
 

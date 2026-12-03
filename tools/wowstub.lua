@@ -134,6 +134,16 @@ function WOWSTUB(chat, withTimer, noTemplates, forever, german)
       self.highlight.file, self.highlight.blend = file, blend
     end
     function methods.GetHighlightTexture(self) return self.highlight end
+    function methods.SetNormalTexture(self, file) self.normalTexture = file end
+    function methods.GetNormalTexture(self) return self.normalTexture end
+    function methods.SetThumbTexture(self, file)
+      local t = newObject("Texture")
+      t.file = file
+      self.thumbTexture = t
+    end
+    function methods.GetThumbTexture(self) return self.thumbTexture end
+    function methods.SetOrientation(self, value) self.orientation = value end
+    function methods.GetOrientation(self) return self.orientation or "HORIZONTAL" end
     function methods.EnableMouse(self, v) self.mouseEnabled = v end
     function methods.EnableMouseWheel(self, v) self.wheelEnabled = v end
     function methods.IsMouseWheelEnabled(self) return not not self.wheelEnabled end
