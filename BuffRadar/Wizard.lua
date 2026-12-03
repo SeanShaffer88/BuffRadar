@@ -303,6 +303,12 @@ local function Why(name)
   local want = (name or ""):lower()
   if want == "" then return end
   local selected, best, ambiguous
+  if want == "me" or want == "self" then
+    local full, short = Ignore.UnitNames("player")
+    local ok, raw = pcall(UnitGUID, "player")
+    selected = { unit = "player", full = full, short = short, label = L["Self"],
+      group = true, guid = ok and SafeString(raw) or nil }
+  end
   local function try(u, grp)
     if X.ReadUnitBool(UnitExists, u) ~= true or X.ReadUnitBool(UnitIsPlayer, u) ~= true
       or X.ReadUnitBool(UnitCanAssist, "player", u) == false and u ~= "player" then return end
@@ -319,12 +325,14 @@ local function Why(name)
       ambiguous = true
     end
   end
-  local list = InRaid() and RAID or PARTY
-  try("player", true)
-  for i = 1, #list do try(list[i], true) end
-  try("target", false)
-  try("mouseover", false)
-  for i = 1, #PLATES do try(PLATES[i], false) end
+  if not selected then
+    local list = InRaid() and RAID or PARTY
+    try("player", true)
+    for i = 1, #list do try(list[i], true) end
+    try("target", false)
+    try("mouseover", false)
+    for i = 1, #PLATES do try(PLATES[i], false) end
+  end
   if ambiguous then
     Print(L["Why: more than one player matches. Use their full name, including realm."])
     return
@@ -345,7 +353,7 @@ end
 local function ExplainPlayer(selected, emit, showUnknown, context)
   if not context then ExplainContext(emit) end
   local unit, full, short, isGroup, guid = selected.unit, selected.full, selected.short, selected.group, selected.guid
-  local disp = short or full
+  local disp = short or full or selected.label or L["Player details unavailable"]
   local function printRule(detail)
     if CLASSIC_FEATURES then
       local rule = detail.rule or L["Rule unavailable"]

@@ -57,6 +57,20 @@ return function(step,fresh,_,_,forever)
     text=Explain(f)
     assert(text:find(string.format(f.X.L['%s needs %s, but those spells are on cooldown.'],'Me','Inner Fire'),1,true),'cooldown self-only explanation was masked')
   end)
+  step('Why self: alias still diagnoses player when name APIs are unreadable',function()
+    local f=New({includeSelf=false});PresentSelfOnly(f)
+    f.O.UnitFullName=function(unit)if unit=='player'then return nil end end
+    f.O.UnitName=function(unit)if unit=='player'then return nil end end
+    local before=#f.messages
+    f.slash('why me')
+    local output=table.concat(f.messages,'\n',before+1)
+    assert(output:find(f.X.L[hint],1,true),'self alias did not reach self-buff diagnosis')
+    assert(not output:find('no readable player matches',1,true),'self alias still required readable player name')
+    assert(output:find(f.X.L['Self'],1,true),'self alias did not label the player it checked')
+    if forever then assert(output:find(f.X.L[none],1,true),'self alias did not explain the current self-only state')end
+    f.slash('why self')
+    assert(not f.messages[#f.messages]:find('no readable player matches',1,true),'self alias variant required a name')
+  end)
   step('Why self: ignore session and invalid recipient retain rejection precedence',function()
     local f=New({includeSelf=false});PresentSelfOnly(f)
     f.X.Ignore.Add('Me-Realm');local text=Explain(f)

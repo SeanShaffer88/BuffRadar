@@ -132,7 +132,8 @@ inventory/money updates invalidate confirmation. Live client behavior remains
    Enter navigate results, and Escape closes search. Use `/br config narrate`
    for the game's configured speech support.
 4. **Buff and prepare.** Review the next-cast preview, then activate a cast.
-   `/br why <name>` explains eligibility or assignments. `/br coverage` and
+   `/br why <name>` explains eligibility or assignments; `/br why me` checks
+   your own row without requiring a readable character name. `/br coverage` and
    `/br prep` distinguish confirmed, missing and unknown observations.
    Unreadable aura data is unknown. Assignment rules use the class's World
    cell when a recipient's group role is unavailable, then normal inheritance.
@@ -361,7 +362,8 @@ checks.
   the blocker list.
 - **Preview Current Group** in Class & Role Assignments shows the effective
   rule and buff information for each group member. Open it with
-  `/br buffassign preview` or check one player with `/br why <name>`.
+  `/br buffassign preview` or check one player with `/br why <name>`. Use
+  `/br why me` to diagnose your own row if your name is unreadable.
   The open preview updates when the roster or roles change. Use
   **Refresh Preview** to check current buffs and reagents.
   When a group member's role is unavailable, select their row to set or
