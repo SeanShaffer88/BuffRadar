@@ -556,3 +556,17 @@ change reuses the backdrop, the cleared template, and the thumb
 texture the code already set. Consequence: the sidebar reads like
 the native Options list; the fixed look is Unverified in game until
 SEAN's next screenshot pass.
+
+## 2026-12-03 — 1.28.0: roadmap PR merged, minimal grid polish, local headroom
+
+SEAN asked Claude to decide the open release questions. Decisions:
+#91 (minimal grid polish for a player request) merged after CI. #90's
+features (urgent sort, plan coverage, Generate Plan, plan text, row Why,
+buffed-you tag, onboarding) were not in main despite its "1.27.0" title,
+so it was kept: main was merged into it (string tables unioned, notes
+moved under Unreleased), it was retitled, marked ready and merged after
+CI. The unpushed local branch `feat/rank-cap-settings` (flat-styling
+experiments) was pushed to GitHub as a backup and left out of the
+release. #92 block-scoped two Window.lua helper clusters, taking the main
+chunk from the 200-local ceiling to 187. Settings schema 30. Everything
+new is Unverified in game until SEAN's field pass.

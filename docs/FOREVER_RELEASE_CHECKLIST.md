@@ -2,7 +2,26 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
-## Minimal grid polish
+## 1.28.0 Urgent sort, plan tools and minimal grid polish
+
+Candidate and offline verification are recorded in
+[1.28.0 validation](FOREVER_1.28.0_VALIDATION.md). Candidate:
+`BuffRadar-1.28.0-Forever.zip`, SHA-256 `5f079fe97f9679b3116459f7a9596004e6a6d902544e15e54feaaf537e8f74a2`.
+Everything below is **Unverified** in the native client.
+
+- `/br sort urgent`: with several players listed, the one whose buff runs
+  out soonest is at the top; players with no readable timer come after.
+- Class & Role Assignments: change a rule and open Review Changes. The
+  preview ends with how many members gain and lose coverage.
+- Raid Coverage: **Generate Plan** joins coordination, asks for reports and
+  opens the review. Nothing is cast or published until you confirm.
+- `/br plan text` shows the plan as plain `Buff: holder` lines to copy.
+- Alt-right-click a row: a tooltip explains why that player is listed.
+- Have someone buff you, then check their row shows *buffed you recently*.
+- On a character that has never cast through BuffRadar, the window shows
+  "New to BuffRadar? Click for Quick Setup." until your first cast.
+
+### Minimal grid polish
 
 - Turn on minimal chrome (`/br minimal on`) with the window unlocked. Point
   at the window and check no resize corner, width handle or close button
