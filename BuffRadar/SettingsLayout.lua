@@ -41,7 +41,7 @@ local information = {
   ["Cast next buff works with a keyboard or controller and does not fire in combat."]={"alerts","keys"},
   ["Your own buff order: /br prio"]={"buffs","self"},
   ["Whole seconds, 0 to 3600. Press Enter to save, Esc to cancel."]={"buffs","rebuff"},
-  ["role = tanks & leaders · distance = nearest · need = most missing"]={"behavior","casting"},
+  ["role = tanks & leaders · distance = nearest · need = most missing · urgent = soonest to expire"]={"behavior","casting"},
   ["Save window, alert and buff preferences to load here or with /br profile."]={"data","profiles"},
   ["Presets set window and behavior only (buff toggles are kept):"]={"data","presets"},
 }

@@ -239,7 +239,7 @@ function G.Report()
     put("settings." .. key, Bool(value))
   end
   put("settings.castMethod", Enum(Field(db, "castMethod"), { target=true, rank=true, id=true, macro=true }))
-  put("settings.sortMode", Enum(Field(db, "sortMode"), { name=true, need=true, role=true, distance=true }))
+  put("settings.sortMode", Enum(Field(db, "sortMode"), { name=true, need=true, role=true, distance=true, urgent=true }))
   put("settings.roleFilter", Enum(Field(db, "roleFilter"), { ALL=true, TANK=true, HEALER=true, DAMAGER=true }))
   for _, key in ipairs({ "pauseInBG", "pauseInCities", "pauseInTowns", "pauseTaxi", "avoidPvP", "blessingComplement" }) do
     put("settings." .. key, Bool(Field(db, key)))

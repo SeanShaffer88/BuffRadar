@@ -64,7 +64,7 @@ do
     handled = {}, asked = {}, applyFilter = true, failedTargets = {},
     prevHolder = {}, queueAt = 0, consTally = {}, assign = {}, blessPlan = {},
     peers = {}, cover = {}, myCover = false, expiryTally = {}, upTotal = 0, upFull = 0,
-    search = "", offNow = {}, drinkSet = {},
+    search = "", offNow = {}, drinkSet = {}, buffedMe = {},
     hid = 0,  -- last unreadable aura data
   }
   for key, value in pairs(shared) do X[key] = value end
@@ -597,9 +597,9 @@ do
     Print(L["The game is hiding buff data from addons (it does this in PvP matches and boss fights). BuffRadar pauses and the title shows (data hidden) until data is readable again."])
   end
 
-  function X.ReadBuff(unit, i, withOwner, withID)
-    -- done, name, expirationTime, complete (when done), optional owner/ID/stacks
-    local name, expiry, owner, id, stacks
+  function X.ReadBuff(unit, i, withOwner, withID, withSource)
+    -- done, name, expirationTime, complete (when done), optional owner/ID/stacks/source token
+    local name, expiry, owner, id, stacks, source
     local lookup = C_UnitAuras and (C_UnitAuras.GetBuffDataByIndex or C_UnitAuras.GetAuraDataByIndex)
     if lookup then
       local aura, definitive = X.QueryAura(lookup, unit, i, "HELPFUL")
@@ -618,15 +618,20 @@ do
         local read, spell = pcall(GetField, aura, "spellId")
         if read then id = spell end
       end
+      if withSource then
+        local srcOK, src = pcall(GetField, aura, "sourceUnit")
+        if srcOK and Readable(src) and type(src) == "string" and src ~= "" then source = src end
+      end
     elseif UnitBuff then
       -- UnitBuff's rank-less return list: expirationTime, then source.
-      local ok, count, value, _, stacksValue, _, _, expiration, source, _, _, spell = pcall(ReadLegacyBuff, unit, i)
+      local ok, count, value, _, stacksValue, _, _, expiration, src, _, _, spell = pcall(ReadLegacyBuff, unit, i)
       if not ok or count == 0 then return true, nil, nil, false end
       if type(value) == "nil" then return true, nil, nil, true end
       name, expiry, id = value, expiration, spell
       if Readable(stacksValue) and type(stacksValue) == "number" and stacksValue >= 0
         and stacksValue < math_huge and stacksValue == math_floor(stacksValue) then stacks = stacksValue end
-      if withOwner then owner = SourceOwner(source) end
+      if withOwner then owner = SourceOwner(src) end
+      if withSource and Readable(src) and type(src) == "string" and src ~= "" then source = src end
     else
       return true, nil, nil, false
     end
@@ -636,7 +641,7 @@ do
     end
     if withID and not (Readable(id) and X.Settings.PositiveID(id)) then id = nil end
     if not Readable(expiry) or type(expiry) ~= "number" or not (expiry >= 0 and expiry < math_huge) then expiry = nil end
-    return false, name, expiry, nil, owner, id, stacks
+    return false, name, expiry, nil, owner, id, stacks, source
   end
 
   local function SecondsLeft(expiry, now)
@@ -1201,6 +1206,50 @@ function X.RankCapSettingsModel()
     if blessing then Add("BLESS_" .. key, blessing.name) end
   end
   return model
+end
+
+-- Buff-key to display-name map (1.27.0) for readable plan copies.
+function X.BuffKeyNames()
+  local names = {}
+  for _, buff in ipairs(myBuffs) do names[buff.key] = buff.name end
+  if CLASSIC_FEATURES then
+    for _, key in ipairs(X.BLESSING_KEYS) do
+      local blessing = blessKnown[key]
+      if blessing then names["BLESS_" .. key] = blessing.name end
+    end
+  end
+  return names
+end
+
+-- Buffed-you tag (1.27.0): note which of your tracked buffs someone else
+-- cast on you, so their row can carry a "buffed you recently" mark.
+-- Strictly advisory: nothing is queued, cast or sent automatically.
+local buffedFamily = {}
+function X.TrackBuffedMe()
+  wipe(buffedFamily)
+  for _, buff in ipairs(myBuffs) do buffedFamily[buff.name] = true end
+  if not X.InGroup() or (db and db.liteMode) or InCombatLockdown() then return end
+  local now = GetTime()
+  for i = 1, 40 do
+    local done, name, _, _, owner, _, _, source = X.ReadBuff("player", i, true, false, true)
+    if done then break end
+    if name and buffedFamily[name] and owner == "other" then
+      local who
+      if source and source ~= "player" and source ~= "pet" then
+        local ok, raw = pcall(UnitName, source)
+        if ok then who = SafeString(raw) end
+      end
+      if who and who ~= "" then
+        local record = X.buffedMe[who]
+        if not record or now - record.t > 5 then
+          X.buffedMe[who] = { t = now, names = { [name] = true } }
+        else
+          record.t = now
+          record.names[name] = true
+        end
+      end
+    end
+  end
 end
 
 -- The restricted-data checklist (1.26.0): the enabled buffs the window's
@@ -2145,6 +2194,11 @@ local function EntryOrder(a, b)
     return (a.prio1 or 999) < (b.prio1 or 999)
   end
   if db.sortMode == "need" and #a.missing ~= #b.missing then return #a.missing > #b.missing end
+  -- Urgent order (1.27.0): the entry whose listed buff runs out soonest
+  -- is cast next; needs with no readable timer sort after timed ones.
+  if db.sortMode == "urgent" and (a.remain1 or math_huge) ~= (b.remain1 or math_huge) then
+    return (a.remain1 or math_huge) < (b.remain1 or math_huge)
+  end
   if db.sortMode == "distance" and (a.rangeBucket or 2) ~= (b.rangeBucket or 2) then
     return (a.rangeBucket or 2) < (b.rangeBucket or 2)
   end
@@ -2387,6 +2441,8 @@ local function Consider(unit, isGroup)
   nEntries = slot
   local rz = X.rezAt[guid]
   e.rezzed = (rz and GetTime() - rz < 60) or nil
+  local br = (full and X.buffedMe[full]) or (nm and X.buffedMe[nm]) or nil
+  e.buffedYou = (br and GetTime() - br.t <= 120) or nil
   e.groupCast = false
   e.role, e.groupRole = RoleOf(unit, isSelf)
   e.pet = nil
@@ -2458,7 +2514,7 @@ function X.ConsiderPet(petUnit, ownerUnit)
   e.approximateRange = approximate
   e.marker = X.ReadRaidMarker(petUnit)
   e.remain1, e.expiringSpell, e.groupRole = nil, nil, nil
-  e.expired, e.rezzed = nil, nil
+  e.expired, e.rezzed, e.buffedYou = nil, nil, nil
   e.groupCast = false
   e.role = 3
 end
@@ -2595,6 +2651,13 @@ local function CollectEntries()
   X.fallPending = nil
   nEntries = 0
   X.platesSeen, X.playersSeen = 0, 0
+  -- Buffed-you records age out after two minutes.
+  if next(X.buffedMe) then
+    for who, record in pairs(X.buffedMe) do
+      if nowT - record.t > 120 then X.buffedMe[who] = nil end
+    end
+  end
+  if X.TrackBuffedMe then X.TrackBuffedMe() end
   local list = InRaid() and RAID or PARTY
   X.TrackDeaths(list)
   for i = 1, #list do Consider(list[i], true) end
@@ -4550,6 +4613,10 @@ local function ApplyCast(cast, terminal, targetError)
     X.queueAt = GetTime()
     Trace("attributed", terminal, cast.sentGUID)
     successSerial = successSerial + 1
+    if db and not db.wizardSeen then
+      db.wizardSeen = true
+      if QueueRefresh then QueueRefresh() end
+    end
     if successObserver and cast.supportEpoch == successEpoch then pcall(successObserver, successSerial, cast.source, cast.sentID) end
   elseif targetError and IsFailedCast(terminal) then
     local expires = GetTime() + 30

@@ -413,7 +413,8 @@ checks.
   and respond to incoming plans. Roster or leadership changes clear stale plans.
   To use slash commands, opt in with `/br coordinate on`. Leaders and
   assistants can `request` reports, add buff keys with `need`, then
-  `review` and `publish` a plan.
+  `review` and `publish` a plan. The **Generate Plan** button in Raid
+  Coverage does the join, request and review handoff in one click.
   Recipients review it with `inbox` and choose `accept` or `decline`.
   The coordinator's `status` shows acknowledgements separately from coverage.
 - **Window themes** include built-in palettes, custom colors, and opt-in
@@ -612,7 +613,7 @@ outside a capital, or turn off the default city pause with `/br cities`.
 | `/br count` · `/br resetcount` | Show or reset the cast counter |
 | `/br rebuff <seconds>` · `/br rebuff KEY <seconds>` | Re-offer a buff when less than this much time is left (default 30; per-buff override by key; also on Settings > Buffs) |
 | `/br groupcast [on\|off\|<n>]` | Offer group buff versions when n+ group members need the same buff |
-| `/br sort name\|role\|distance\|need` | List order: name, tanks & leaders first, nearest first, or most missing first |
+| `/br sort name\|role\|distance\|need\|urgent` | List order: name, tanks & leaders first, nearest first, most missing first, or soonest to expire first |
 | `/br ignore <name>` · `/br unignore <name>` · `/br ignorelist` | Manage the ignore list (or right-click a row; remove names on the Ignore & Stats tab). Capitals don't matter; `Name-Realm` means that one player, a plain `Name` means that name on every realm |
 | `/br alertsound droplet\|system\|none` | Choose the new-name alert sound |
 | `/br announce` | Post the group's missing buffs to party/raid chat |
@@ -638,6 +639,7 @@ outside a capital, or turn off the default city pause with `/br cities`.
 | `/br mana <0-100>` | Pause listing below this mana % (0 = off) |
 | `/br export` · `/br import` | Copy settings between characters; review before applying locally |
 | `/br profile import` · `/br plan import` | Review a named profile or plan before saving or applying it |
+| `/br plan export` · `/br plan text` | Share the group buff plan as one string, or as readable `Buff: holder` lines for players without BuffRadar |
 | `/br positions on\|off\|reset` | Remember or recenter Settings and Ready Check panel positions |
 | `/br compact` · `/br text <0.8-1.5>` · `/br charpoint` | Half-height rows · list text size · per-character window position |
 | `/br selftest` | Print a paste-able block for bug reports |

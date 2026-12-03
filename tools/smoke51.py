@@ -5062,6 +5062,11 @@ step("plan strings carry the group plan to another user (1.8.0)", function()
   local text = env.BuffRadarExportFrame.editBox.text
   assert(type(text) == "string" and text:sub(1, 7) == "BRPLAN1",
     "plan string not produced: " .. tostring(text))
+  env.SlashCmdList.BUFFRADAR("plan text")
+  local plain = env.BuffRadarExportFrame.editBox.text
+  local expected = NS.X.BuffKeyNames()[key] .. ": Aaron"
+  assert(type(plain) == "string" and plain:find(expected, 1, true),
+    "readable plan copy missing the assignment: " .. tostring(plain))
   env.SlashCmdList.BUFFRADAR("assign clear")
   env.SlashCmdList.BUFFRADAR("autoprofile dungeon clear")
   assert(db.autoProfile.dungeon == nil, "auto profile not cleared before import")
@@ -5633,6 +5638,9 @@ step("blocker shortcuts stage, review, recheck and refresh the exact edit", func
       and review.rows[1].detail:GetText() == "Gains: Kings"
       and review.rows[2].detail:GetText() == "Loses: Wisdom",
       "review omitted the named impact")
+    assert(review.notice:GetText():find(
+      NS.X.L["Plan coverage: %d gains, %d losses"]:format(6, 1), 1, true),
+      "review did not summarize plan coverage: [" .. review.notice:GetText() .. "]")
     activate(review.next)
     assert(review.rows[2].heading:GetText() == "Eliza" and not review.next:IsShown(),
       "end of the review was unreachable")
@@ -6463,7 +6471,9 @@ end)
 
 step("Quick Setup stages activity and role, supports Back and cancel, and applies only on Finish", function()
   local db = env.BuffRadarDB
-  assert(db.wizardSeen == false, "wizard should start unseen on a fresh save")
+  -- 1.27.0: the first successful cast marks the guide seen, so the onboarding
+  -- hint disappears once a user has actually cast.
+  assert(db.wizardSeen == true, "a successful cast should mark Quick Setup seen")
   local old = {}
   for _, key in ipairs({ "sortMode", "groupOnly", "groupCast", "pauseInCities", "forecastSeconds",
       "smartPriority", "scanThrottle", "visualAlerts", "statusMinimap" }) do old[key] = db[key] end
@@ -9653,6 +9663,7 @@ step("robustness fuzz: untrusted input, corrupt saves, failing game APIs", funct
   env.BuffRadarDB = deep(pristine, 0)
   fire("ADDON_LOADED", "BuffRadar")
   X.search = ""
+  fire("PLAYER_ALIVE")  -- chaos auras could report the player dead; stand back up
   if env.BuffRadarConfig and env.BuffRadarConfig.Hide then env.BuffRadarConfig:Hide() end
   refresh()
   -- Depth floor: the field-level mutations must reach the accepting paths,
@@ -10227,6 +10238,75 @@ step("window creation is idempotent and keeps bindings on the same frames", func
   assert(not mainFrame:GetScript("OnKeyDown"), "the main window handles key input and could react to Escape")
   assert(not mainFrame:GetScript("OnEscapePressed"), "the main window has an Escape handler")
 end)
+step("urgent sort lists the soonest-expiring buff first (1.27.0)", function()
+  if not env.__forever then return end
+  local cleanup = partyOfTwo("U")
+  local X, db = NS.X, env.BuffRadarDB
+  local oldSort, oldAssign, oldPinned = db.sortMode, X.assign, db.pinned
+  X.assign, db.pinned = {}, ""  -- no plan holder or pin may outrank the sort under test
+  local now = env.GetTime()
+  env.__over.Aura = function(u, name)
+    if name == "Power Word: Fortitude" then
+      if u == "party1" then return { expirationTime = now + 25 } end
+      if u == "party2" then return { expirationTime = now + 10 } end
+    end
+  end
+  local function rowOf(unit)
+    for i = 1, 15 do
+      local r = env["BuffRadarRow" .. i]
+      if r and r.entry and r.entry.unit == unit and r.shown then return i end
+    end
+  end
+  db.sortMode = "name"
+  refresh()
+  assert(rowOf("party1") and rowOf("party2") and rowOf("party1") < rowOf("party2"),
+    "name sort should list Aaron before Zed")
+  db.sortMode = "urgent"
+  refresh()
+  assert(rowOf("party2") and rowOf("party1") and rowOf("party2") < rowOf("party1"),
+    "urgent sort should list Zed's 10s buff before Aaron's 25s buff")
+  env.__over.Aura = nil
+  db.sortMode, X.assign, db.pinned = oldSort, oldAssign, oldPinned
+  cleanup()
+end)
+
+step("buffed-you tag marks whoever recently buffed you (1.27.0)", function()
+  if not env.__forever then return end
+  local cleanup = partyOfTwo("B")
+  local X = NS.X
+  local now = env.GetTime()
+  env.__over.AuraList = function(u)
+    if u == "player" then
+      return { { name = "Power Word: Fortitude", spellId = 1243, expirationTime = now + 600, sourceUnit = "party1" } }
+    end
+    return {}
+  end
+  refresh()
+  local record = X.buffedMe["Aaron"]
+  assert(record and record.names and record.names["Power Word: Fortitude"],
+    "buffed-you did not record Aaron's Fortitude cast")
+  local row = shownRows().party1
+  assert(row and row.row.entry and row.row.entry.buffedYou, "the caster's row was not tagged")
+  env.__over.AuraList = nil
+  record.t = now - 200
+  refresh()
+  assert(X.buffedMe["Aaron"] == nil, "buffed-you record did not age out")
+  cleanup()
+end)
+
+step("Generate Plan hands off to the coordination workflow (1.27.0)", function()
+  if not env.__forever then return end
+  local cleanup = partyOfTwo("G")
+  local db = env.BuffRadarDB
+  db.sync = false
+  local n = #chat
+  NS.X.GenerateCoordinationPlan()
+  timerTick()
+  assert(chatSince(n, NS.X.L["Caster Coordination needs cast sync and a group outside combat."]),
+    "Generate Plan did not explain why it is unavailable")
+  cleanup()
+end)
+
 step("right-click a row (ignore path)", function()
   local row = env.BuffRadarRow1
   row.entry = { name = "Testshaman", fullName = "Testshaman-TestRealm", missing = { "Skyfury" }, unit = "player" }

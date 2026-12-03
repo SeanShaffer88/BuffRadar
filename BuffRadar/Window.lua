@@ -672,6 +672,16 @@ local function Row_OnEnter(self)
   if db.tooltipLevel == "minimal" then GameTooltip:Show() return end
   GameTooltip:AddLine(L["Right-click to ignore this player."], 0.6, 0.6, 0.6)
   GameTooltip:AddLine(L["Shift-right-click to ignore for this session only."], 0.6, 0.6, 0.6)
+  GameTooltip:AddLine(L["Alt-right-click to see why they're listed."], 0.6, 0.6, 0.6)
+  if e.buffedYou and X.buffedMe then
+    local record = X.buffedMe[e.fullName] or X.buffedMe[e.sortName]
+    if record and record.names and next(record.names) then
+      local list = {}
+      for spell in pairs(record.names) do list[#list + 1] = spell end
+      table_sort(list)
+      GameTooltip:AddLine(string_format(L["Buffed you recently: %s"], table.concat(list, ", ")), 0.4, 0.9, 0.4, true)
+    end
+  end
   if #e.missing > 1 then
     local rest = {}
     for i = 2, #e.missing do rest[#rest + 1] = e.missing[i] end
@@ -784,6 +794,19 @@ local function IgnoreRowPlayer(self, button, down)
   if down ~= (db.clickReg == "down") then return end
   local e = self.entry
   if not e or not db or e.spell then return end
+  -- Why on the row (1.27.0): Alt+right-click shows the /br why explanation
+  -- for this player as a tooltip instead of ignoring them.
+  if _G.IsAltKeyDown and _G.IsAltKeyDown() and X.ExplainRow then
+    local lines = X.ExplainRow(e)
+    if lines then
+      GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
+      GameTooltip:ClearLines()
+      GameTooltip:AddLine(e.sortName or e.fullName or "", 1, 1, 1)
+      for _, line in ipairs(lines) do GameTooltip:AddLine(line, 0.9, 0.9, 0.9, true) end
+      GameTooltip:Show()
+    end
+    return
+  end
   local short = e.pet and SafeString(e.name) or e.sortName
   if short == "" then short = nil end
   local who = e.fullName or short   -- Name-Realm: ignores this one player only
@@ -1194,6 +1217,7 @@ local function ApplyAppearance()
   for i = 1, #rows do TintRowHover(rows[i]) end
   X.UIStyle.Register(title, "section", { font = "title", palette = true })
   for _, label in ipairs({ countText, emptyText, overflowText, footerText, focusText, frame.restrictText, coverText,
+      frame.onboardText and frame.onboardText.text,
       selectedStatus and selectedStatus.text, frame.nextStatus and frame.nextStatus.text }) do
     X.UIStyle.Register(label, "section", { font = "help", palette = true })
   end
@@ -1522,6 +1546,7 @@ end
 local ROW_TAGS = {
   { "expired", "a buff just expired", "!" },
   { "rezzed", "recently rezzed", "+" },
+  { "buffedYou", "buffed you recently", "b" },
   { "queued", "up next", ">" },
   { "handled", "being buffed", "~" },
   { "mine", "your assignment", "#" },
@@ -1741,6 +1766,8 @@ function X.ShowWindowStatus(text, keepPill)
   if focusText then SetShownIfChanged(focusText, false) end
   local rt = frame and frame.restrictText
   if rt then SetShownIfChanged(rt, false) end
+  local ob = frame and frame.onboardText
+  if ob then SetShownIfChanged(ob, false) end
   SetShownIfChanged(coverText, false)
   SetTextIfChanged(countText, "")
   SetShownIfChanged(overflowText, false)
@@ -1921,8 +1948,8 @@ function X.RefreshSelectedStatus()
   return text ~= nil
 end
 
-local function PaintQueueLayout(hint, coverShown, focusLine, restrictShown)
-  queueLayout = {hint, coverShown, focusLine, restrictShown}
+local function PaintQueueLayout(hint, coverShown, focusLine, restrictShown, onboardShown)
+  queueLayout = {hint, coverShown, focusLine, restrictShown, onboardShown}
   local selectedShown = X.RefreshSelectedStatus()
   local nextShown = frame.nextStatus and frame.nextStatus.fullText ~= nil
   if Minimal() then
@@ -1935,9 +1962,11 @@ local function PaintQueueLayout(hint, coverShown, focusLine, restrictShown)
     if focusText then SetShownIfChanged(focusText, false) end
     local rt = frame and frame.restrictText
     if rt then SetShownIfChanged(rt, false) end
+    local ob = frame and frame.onboardText
+    if ob then SetShownIfChanged(ob, false) end
   end
   local extras = (coverShown and 13 or 0) + (focusLine and 13 or 0) + (selectedShown and 16 or 0)
-    + (restrictShown and 13 or 0)
+    + (restrictShown and 13 or 0) + (onboardShown and 13 or 0)
   local height = X.ReadUnitNumber(UIParent.GetHeight, UIParent)
   local minimum = topHeight + (Grid() and GRID_CELL or rowHeight) + FooterHeight() + 8 + extras + 16 + ((viewportCount or 0) > 1 and 14 or 0)
   if height and height / (db.scale or 1) - 12 < minimum then nextShown = false end
@@ -1978,6 +2007,14 @@ local function PaintQueueLayout(hint, coverShown, focusLine, restrictShown)
     rt:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, y)
     rt:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, y)
   end
+  local ob = frame and frame.onboardText
+  if ob then
+    ob:ClearAllPoints()
+    local y = FooterHeight() + 3 + (nextShown and 16 or 0) + (coverShown and 13 or 0)
+      + (focusLine and 13 or 0) + (selectedShown and 16 or 0) + (restrictShown and 13 or 0)
+    ob:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, y)
+    ob:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, y)
+  end
   local shown, rowsTall = PaintRowViewport(false, extras)
   local h = topHeight + (shown > 0 and RowsHeight(rowsTall) or 18) + 8
   if hint then h = h + 13 end
@@ -1989,7 +2026,7 @@ end
 function X.RevealSelection(entry)
   if not viewport then return false end
   if db.viewMode == "buffs" then
-    if queueLayout then PaintQueueLayout(queueLayout[1], queueLayout[2], queueLayout[3], queueLayout[4]) end
+    if queueLayout then PaintQueueLayout(queueLayout[1], queueLayout[2], queueLayout[3], queueLayout[4], queueLayout[5]) end
     return true
   end
   if not frame:IsShown() then return false end
@@ -2202,7 +2239,17 @@ function X.RenderQueue(entries, n, sessionShow, wasAfterCombat)
     SetShownIfChanged(rt, restrictLine and true or false)
   end
 
-  PaintQueueLayout(hint, coverShown, focusLine, restrictLine)
+  -- Onboarding hint (1.27.0): visible until the first successful cast or
+  -- wizard run sets db.wizardSeen.
+  local onboardShown = false
+  local ob = frame and frame.onboardText
+  if ob then
+    onboardShown = not Minimal() and not db.wizardSeen
+    if onboardShown then SetTextIfChanged(ob.text, L["New to BuffRadar? Click for Quick Setup."]) end
+    SetShownIfChanged(ob, onboardShown and true or false)
+  end
+
+  PaintQueueLayout(hint, coverShown, focusLine, restrictLine, onboardShown)
   if X.UpdateNearbyTargetAfterScan then X.UpdateNearbyTargetAfterScan() end
   UpdateCounter()
 
@@ -2474,6 +2521,26 @@ local function BuildStatusLabels()
   if restrictText.SetWordWrap then restrictText:SetWordWrap(false) end
   restrictText:Hide()
   frame.restrictText = restrictText
+
+  -- Onboarding hint (1.27.0): a one-line prompt until the first successful
+  -- cast (or wizard run) opens the First Cast Guide on click.
+  local onboard = CreateFrame("Button", nil, frame)
+  onboard:SetHeight(13)
+  onboard.text = onboard:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  onboard.text:SetAllPoints(onboard)
+  onboard.text:SetJustifyH("LEFT")
+  if onboard.text.SetWordWrap then onboard.text:SetWordWrap(false) end
+  onboard:SetScript("OnClick", function()
+    if X.OpenWizard then X.OpenWizard() end
+  end)
+  onboard:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L["Open the First Cast Guide"])
+    GameTooltip:Show()
+  end)
+  onboard:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  onboard:Hide()
+  frame.onboardText = onboard
 end
 
 local function BuildFooter()

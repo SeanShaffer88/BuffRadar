@@ -350,6 +350,21 @@ function X.Why(name)
   if not ok then Print(L["Diagnostic information is unavailable. Please try again."]) end
 end
 
+-- In-window row explanation (1.27.0): the same lines /br why prints,
+-- collected for a window row so Alt-right-click can show them as a tooltip.
+function X.ExplainRow(entry)
+  if not db or not entry or not entry.unit or (X.DiagnosticsPaused and X.DiagnosticsPaused()) then return nil end
+  local lines = {}
+  local ok = pcall(X.WithDiagnosticReads, function()
+    X.ExplainPlayer({ unit = entry.unit, full = entry.fullName, short = entry.sortName,
+      group = not entry.pet, guid = entry.guid },
+      function(text) lines[#lines + 1] = text end)
+    return true
+  end)
+  if not ok or #lines == 0 then return nil end
+  return lines
+end
+
 local function ExplainPlayer(selected, emit, showUnknown, context)
   if not context then ExplainContext(emit) end
   local unit, full, short, isGroup, guid = selected.unit, selected.full, selected.short, selected.group, selected.guid

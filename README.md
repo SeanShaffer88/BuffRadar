@@ -15,7 +15,7 @@ Use it for a few buffs while leveling, organize several casters in a raid, or tu
 - Track your own buffs, party and raid members, friendly targets, mouseover players and players found through friendly nameplates.
 - Put yourself first by default, or change your self-buff preferences.
 - Choose a player with the mouse, keyboard or controller. Keep a selected recipient for Cast Next Buff, or pin someone to the top of the list.
-- Sort by name, distance, missing-buff count, or role and leadership where that information is available. Recently resurrected players can move ahead in the queue.
+- Sort by name, distance, missing-buff count, soonest-to-expire buff, or role and leadership where that information is available. Recently resurrected players can move ahead in the queue.
 - Scroll long lists, search for a player by name, or switch to a view that groups missing buffs by spell.
 - Recognize supported group-buff versions and offer eligible group casts when enough group members need the same buff. Adjust the minimum number yourself.
 - Set the order of your buffs and when to offer them again, with a shared rebuff time or separate times for individual spells.
