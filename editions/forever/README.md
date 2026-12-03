@@ -9,6 +9,18 @@ buffs — with their portrait, class-colored name and icons of what they still n
 Click a name to buff them. Press one key (or one macro) to buff the next person.
 Your character comes first by default.
 
+## New In 1.26.0
+
+When the game hides buff data from addons (PvP matches and boss fights),
+the first unreadable scan now explains itself in chat, and the window can
+show a one-line checklist of your own enabled buffs while data is hidden
+(`/br checklist`, on by default) so the stale list cannot be mistaken for
+live data. Optional cast milestones (`/br milestone <n>`, off by default)
+add a chat note every n casts, and `/br stats all` now leads with your
+all-time total. A `/br resetsettings confirm` command and Settings → Data
+button restore every preference to its shipped default, keeping profiles,
+ignores and cast counts.
+
 ## New In 1.25.1
 
 `/br why` now accepts `me` or `self`: `/br why me` and `/br why self`

@@ -48,7 +48,7 @@ Three fixes from player reports:
 All three behaviours are covered by the offline fake-client gate and are
 **Unverified** in game until a field pass on Forever.
 
-## Unreleased — WoW: Forever
+## 1.26.0 — WoW: Forever
 
 - **Forever's hidden buff data now explains itself.** When the game hides
   buff data from addons (PvP matches and boss fights), the first unreadable
