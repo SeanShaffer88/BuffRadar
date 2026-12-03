@@ -1,10 +1,17 @@
 # Testing and verification
 
-**Version:** BuffRadar 1.25.1 · WoW: Forever · Interface 16001 · Release Preparation
+**Version:** BuffRadar 1.26.0 · WoW: Forever · Interface 16001 · Release Preparation
 
-Current evidence is recorded in [1.25.1 validation](docs/FOREVER_1.25.1_VALIDATION.md).
-This patch lets `/br why` accept `me` or `self` to diagnose your own row
-without a readable character name, and restores the full self-diagnostic
+Current evidence is recorded in [1.26.0 validation](docs/FOREVER_1.26.0_VALIDATION.md).
+The 1.26.0 tree adds the restricted-data UX (one-time hidden-data note,
+data-hidden checklist), optional cast milestones, all-time totals in
+`/br stats all`, and the confirmed reset-all-settings command. The new
+behavior has not received an in-game check; native behavior remains
+**Unverified**. The prior scoped settings-navigation evidence below applies
+to that UI only.
+
+The 1.25.1 tree let `/br why` accept `me` or `self` to diagnose your own row
+without a readable character name, and restored the full self-diagnostic
 translations in all five language packs. Player selection, aura reading, cast
 decisions, rank choices and SavedVariables schema 29 are unchanged. The new
 diagnostics have not received an in-game check; their native behavior remains
@@ -55,7 +62,8 @@ The gate runs static Lua, limits, localization, locale-flow and pattern checks; 
 Historical evidence: the v1.21.1 release-prep tree passed the local gate on Windows 11 (Python 3.14, lupa), including 3,285 smoke steps with zero errors across the seven configurations listed above. The Forever ZIP built from an LF export of the release commit passed package verification (40 files, 30 TOC entries, five bindings) with SHA-256 `de178018c4cabc1cfc1e1e9ff76b62ddfa42d25d64084478fe21ceb5846abdfe`. Pull-request CI for the fix ([SeanShaffer88/BuffRadar#77](https://github.com/SeanShaffer88/BuffRadar/pull/77)) passed both the gate and the Windows/POSIX package-digest comparison. Automated checks exercise controlled test clients; they do not independently verify live-client behavior.
 
 Real luacheck 1.2.0 (`tools/check.ps1` on Windows, the CI `luacheck` job on
-POSIX) reported 0 warnings and 0 errors in 32 files on the 1.25.1 tree. The 9
+POSIX) reported 0 warnings and 0 errors in 32 files on the 1.26.0 and 1.25.1
+trees. The 9
 warnings recorded for 1.21.0 were removed in 1.21.1, including the accidental
 global `scanTicksRemaining` that skipped the post-combat cooldown-sweep reset.
 
