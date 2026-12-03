@@ -9,6 +9,20 @@ buffs — with their portrait, class-colored name and icons of what they still n
 Click a name to buff them. Press one key (or one macro) to buff the next person.
 Your character comes first by default.
 
+## New In 1.28.0
+
+- **Urgent sort** (`/br sort urgent`): whoever's buff runs out soonest
+  comes first.
+- **Plan tools:** the plan review shows who gains and loses coverage,
+  **Generate Plan** in Raid Coverage starts the plan in one click, and
+  `/br plan text` gives readable lines for chat or Discord.
+- **Alt-right-click a row** to see why that player is listed, and a
+  *buffed you recently* mark on players who just buffed you.
+- **Minimal grid polish:** minimal chrome hides the resize corners and
+  close button, the portrait grid sizes itself, `/br align
+  left|center|right` picks the side it grows from, and `/br max <0-15>`
+  caps how many players show.
+
 ## New In 1.27.1
 
 Small fixes to the new settings look, from a first in-game pass:

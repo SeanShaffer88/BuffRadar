@@ -2,7 +2,7 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
-## Unreleased
+## 1.28.0 — WoW: Forever
 
 - **Urgent sort** (`/br sort urgent`, or the List order setting on the
   Behavior tab): the listed player whose buff runs out soonest comes first,

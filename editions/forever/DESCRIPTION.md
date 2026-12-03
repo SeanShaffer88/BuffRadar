@@ -54,6 +54,16 @@ need them.
   status and error messages, kept in step with the English strings by an
   automated completeness check.
 
+## What's New In 1.28.0
+
+Sort the list by whose buff runs out soonest, see how a buff plan
+changes coverage before you share it, turn the plan into one click
+with Generate Plan, and paste it as plain lines with `/br plan text`.
+Rows show who buffed you recently, and Alt-right-click explains why a
+player is listed. Minimal chrome now hides every control, the portrait
+grid sizes itself and grows from the side you choose, and you can cap
+how many players show at once.
+
 ## What's New In 1.27.1
 
 The settings look got a fix pass: the left-hand list is plain gold

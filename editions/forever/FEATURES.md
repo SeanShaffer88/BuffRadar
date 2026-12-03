@@ -7,7 +7,7 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
-## Unreleased: Urgent Sort, Plan Tools and Minimal Grid Polish
+## 1.28.0: Urgent Sort, Plan Tools and Minimal Grid Polish
 
 - **Urgent sort** (`/br sort urgent`): the listed player whose buff runs
   out soonest is cast next; untimed needs sort after timed ones. You still
