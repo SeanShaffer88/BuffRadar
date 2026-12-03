@@ -54,6 +54,15 @@ need them.
   status and error messages, kept in step with the English strings by an
   automated completeness check.
 
+## What's New In 1.26.0
+
+Forever hides buff data from addons during PvP matches and boss fights.
+BuffRadar now says so: the first hidden scan prints a one-time chat note,
+and an optional on-window checklist (`/br checklist`) names your own
+enabled buffs so the paused list is never mistaken for live data. New
+optional cast milestones (`/br milestone <n>`), an all-time total in
+`/br stats all`, and a confirmed `/br resetsettings` round out the update.
+
 ## What's New In 1.25.1
 
 Diagnosing yourself got easier: `/br why me` (or `/br why self`) explains

@@ -2,6 +2,33 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## 1.26.0 Restricted-Data Clarity, Milestones, All-Time Totals, Reset
+
+Candidate and offline verification are recorded in
+[1.26.0 validation](FOREVER_1.26.0_VALIDATION.md). Candidate:
+`BuffRadar-1.26.0-Forever.zip`, SHA-256
+`7afd9653445a40818f4cb187faabd985f3306633a035087a93252ceb9bf031b3`.
+The new behavior is **Unverified** in the native client.
+
+- Trigger a hidden-data scan (enter a battleground or boss fight with
+  buff data hidden). Confirm the one-time chat note appears exactly once,
+  the title shows (data hidden), and reloading does not repeat the note
+  in the same session.
+- With `/br checklist on` (default), confirm the checklist line names
+  your enabled buffs while data is hidden and disappears when data is
+  readable again. Confirm `/br checklist off` hides it and the setting
+  survives a reload.
+- `/br milestone 3`: cast three buffs and confirm one self-only note.
+  Confirm `/br milestone off` disables it and the note is not visible to
+  other players.
+- `/br stats all`: confirm the first line reports the all-time total and
+  spell count, matching `/br counts`.
+- `/br resetsettings`: confirm it demands `confirm`; run
+  `/br resetsettings confirm` and verify preferences return to shipped
+  defaults while profiles, ignores, cast counts and history survive.
+  Repeat from the Settings → Data two-click button.
+- Record client build, language, exact ZIP digest and observed results.
+
 ## 1.25.1 Self Diagnostics Without A Readable Name
 
 Candidate and offline verification are recorded in

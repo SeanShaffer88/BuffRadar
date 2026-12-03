@@ -7,6 +7,28 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
+## 1.26.0: Restricted-Data Clarity, Milestones, All-Time Totals, Reset
+
+- **Hidden-data note:** the first scan taken while Forever hides aura
+  values (PvP matches, boss fights) prints a one-time chat note explaining
+  the pause and the (data hidden) title, instead of leaving a silently
+  frozen list.
+- **Data-hidden checklist** (`/br checklist on|off`, on by default,
+  Settings → Window): while data is hidden, one clearly labeled line on
+  the main window names your own enabled buffs, so the stale list cannot
+  be mistaken for live data.
+- **Cast milestones** (`/br milestone <n>|on|off`, off by default): a
+  self-only chat note every n casts made through BuffRadar.
+- **All-time totals:** `/br stats all` leads with the all-time cast count
+  and the number of spells cast.
+- **Reset all settings** (`/br resetsettings confirm`, Settings → Data):
+  two-click confirmed restore of every preference to its shipped default,
+  preserving profiles, ignores, cast counts, history, plans and class
+  rules.
+- **Localized help lines:** the remaining hard-coded help/usage strings
+  are translated in all five language packs, kept complete by the
+  automated localization check.
+
 ## 1.25.1: Self Diagnostics Without A Readable Name
 
 - **`/br why me` / `/br why self`:** `/br why` accepts `me` or `self` to
