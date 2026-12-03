@@ -1545,6 +1545,9 @@ local function InvalidateRows()
   if nextBtn then nextBtn.bGuid, nextBtn.isClear = nil, false end
 end
 
+-- row rendering: block-scoped helpers (main-chunk local budget).
+local RenderRow
+do
 -- The name shown on a row (1.10.0): optionally with the realm, and
 -- optionally shortened.
 local function DispName(e)
@@ -1716,7 +1719,7 @@ local function RenderRowIcons(row, m)
   end
 end
 
-local function RenderRow(row, e, cached)
+function RenderRow(row, e, cached)
   row.entry, row.guid = e, e.guid
   RenderRowName(row, e)
   RenderRowTag(row, e)
@@ -1737,6 +1740,7 @@ local function RenderRow(row, e, cached)
   end
   if not row:IsShown() then row:Show() end
 end
+end -- row rendering
 
 -- Row color marks (1.10.0): named colors for the row edge strip.
 X.ROW_PALETTE = {
@@ -2073,6 +2077,9 @@ function X.RevealSelection(entry)
   return ok
 end
 
+-- coverage line: block-scoped helpers (main-chunk local budget).
+local RenderCoverage
+do
 local function AppendBuffCoverage(parts)
   for _, b in ipairs(myBuffs) do
     local t = not b.self and X.tally[b.key] or nil
@@ -2153,7 +2160,7 @@ local function ExpiringGroupBuffs()
   end
 end
 
-local function RenderCoverage(entries, n)
+function RenderCoverage(entries, n)
   if X.tallyUnits <= 1 and (X.tallyUnits == 0 or X.tallyUnknownUnits == 0) then
     SetShownIfChanged(coverText, false)
     return false
@@ -2220,6 +2227,7 @@ local function RenderCoverage(entries, n)
   SetShownIfChanged(coverText, #parts > 0)
   return #parts > 0
 end
+end -- coverage line
 
 function X.RenderQueue(entries, n, sessionShow, wasAfterCombat)
   -- group-by-buff view folds the render list; everything above this
