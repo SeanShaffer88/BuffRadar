@@ -28,7 +28,8 @@
     "  /br rowgap <0-8> | iconsize <0|10-24>": "Literal command syntax; machine command names and options must remain unchanged.",
     "  /br checklist on|off  - show a checklist of your buffs while the game hides buff data": "Literal command syntax; machine command names and options must remain unchanged.",
     "  /br milestone on|off|<n>  - a chat note every n casts (off by default)": "Literal command syntax; machine command names and options must remain unchanged.",
-    "  %s (%s): %s": "Pure formatting pattern"
+    "  %s (%s): %s": "Pure formatting pattern",
+    "Buff: %s": "Established German game term"
   },
   "esES": {
     "%d ms": "Numeric SI unit pattern",

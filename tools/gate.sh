@@ -20,6 +20,7 @@ echo "== locale regression fixtures"; "$PY" -I tools/test_localecheck.py
 echo "== visible localization callsites"; "$PY" -I tools/localization_callsites.py
 echo "== visible localization fixtures"; "$PY" -I tools/test_localization_callsites.py
 echo "== locale-first flows"; "$PY" -I tools/locale_flows51.py
+echo "== settings coverage"; "$PY" -I tools/settingscoverage.py
 echo "== patterncheck"; "$PY" -I tools/patterncheck.py BuffRadar/*.lua BuffRadar/Locales/*.lua
 echo "== smoke";        "$PY" -I tools/smoke51.py tools/wowstub.lua BuffRadar/BuffRadar.lua
 echo "== coordination"; "$PY" -I tools/coordination51.py tools/wowstub.lua BuffRadar/BuffRadar.lua

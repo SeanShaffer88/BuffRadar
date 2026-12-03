@@ -473,6 +473,14 @@ step("settings window uses a flat sidebar with six stable page routes", function
   end
 end)
 step("fire every settings control", function()
+  -- 1.29.1 settings controls change list behavior (role filter, PvP, cast
+  -- method...). Fire them like every other control, then put the values back.
+  local db = env.BuffRadarDB
+  local keep = {}
+  for _, k in ipairs({ "roleFilter", "castMethod", "clickReg", "avoidPvP", "autoHide", "locked", "rangeWatch",
+      "assumeRange", "tagSymbols", "reduceMotion", "gripSnap", "scalePerSpec" }) do keep[k] = db[k] end
+  local keepContext = {}
+  for k, v in pairs(db.buffContext) do keepContext[k] = v end
   for _, f in ipairs(env.__frames) do
     -- The main window's strip/chip buttons are not settings controls; firing
     -- them would toggle buffs and set the role filter as a side effect.
@@ -495,6 +503,10 @@ step("fire every settings control", function()
     end
     if f.GenerateMenu and f.menuGen then f:GenerateMenu() end
   end
+  for k, v in pairs(keep) do db[k] = v end
+  db.buffContext = keepContext
+  NS.X.ApplyClickThrough()
+  NS.X.RefreshChips()
 end)
 step("refresh tick after settings", timerTick)
 step("AddOns options page registered", function()
@@ -5273,6 +5285,67 @@ step("show on window: one settings section holds every window part", function()
   db.showCount = before
 end)
 
+step("every option has a settings control (1.29.1)", function()
+  local cfg, X, db = env.BuffRadarConfig, NS.X, env.BuffRadarDB
+  local layout = cfg.settingsLayout
+  local checks = { lockCheck = { "locked", "layout" }, snapCheck = { "gripSnap", "layout" },
+    specScaleCheck = { "scalePerSpec", "layout" }, tagSymbolsCheck = { "tagSymbols", "layout" },
+    motionCheck = { "reduceMotion", "layout" }, autoHideCheck = { "autoHide", "visibility" },
+    pvpCheck = { "avoidPvP", "casting" }, rangeWatchCheck = { "rangeWatch", "scan" },
+    assumeRangeCheck = { "assumeRange", "scan" } }
+  local saved = {}
+  for _, v in pairs(checks) do saved[v[1]] = db[v[1]] end
+  saved.roleFilter, saved.castMethod, saved.clickReg = db.roleFilter, db.castMethod, db.clickReg
+  local ok, err = pcall(function()
+    for name, v in pairs(checks) do
+      local check = assert(cfg[name], "missing settings check " .. name)
+      assert(layout.rows[check] and layout.rows[check].section == v[2], name .. " is not in the " .. v[2] .. " section")
+      local before = db[v[1]] and true or false
+      check:SetChecked(not before)
+      check.scripts.OnClick(check)
+      assert((db[v[1]] and true or false) == not before, name .. " did not change " .. v[1])
+      check:SetChecked(before)
+      check.scripts.OnClick(check)
+      assert((db[v[1]] and true or false) == before, name .. " did not change " .. v[1] .. " back")
+    end
+    for name, section in pairs({ textSlider = "layout", manaSlider = "casting", roleFilterBtn = "visibility",
+        castMethodBtn = "casting", clickRegBtn = "casting", contextBuffBtn = "self", contextModeBtn = "self" }) do
+      assert(cfg[name] and layout.rows[cfg[name]] and layout.rows[cfg[name]].section == section,
+        name .. " is missing or not in the " .. section .. " section")
+    end
+    local function cycle(button, key, first, second, laps)
+      local start = db[key]
+      button.scripts.OnClick(button, "LeftButton")
+      assert(start ~= first or db[key] == second, button:GetName() or key .. " did not move on")
+      for _ = 2, laps do button.scripts.OnClick(button, "LeftButton") end
+      assert(db[key] == start, key .. " did not come back round to " .. tostring(start))
+    end
+    cycle(cfg.roleFilterBtn, "roleFilter", "ALL", "TANK", 4)
+    cycle(cfg.castMethodBtn, "castMethod", "target", "macro", NS.X.classic and 4 or 2)
+    cycle(cfg.clickRegBtn, "clickReg", "both", "down", 3)
+    local key = cfg.contextKey or (NS.X.Core.Buffs[1] and NS.X.Core.Buffs[1].key)
+    if key then
+      cfg.contextKey = key
+      local before = db.buffContext[key]
+      cfg.contextModeBtn.scripts.OnClick(cfg.contextModeBtn, "LeftButton")
+      assert(db.buffContext[key] == (before == nil and "instance" or before == "instance" and "raid" or nil),
+        "the where-to-offer button did not move on")
+      cfg.contextModeBtn.scripts.OnClick(cfg.contextModeBtn, "LeftButton")
+      cfg.contextModeBtn.scripts.OnClick(cfg.contextModeBtn, "LeftButton")
+      assert(db.buffContext[key] == before, "the where-to-offer button did not come back round")
+    end
+  end)
+  for k, v in pairs(saved) do db[k] = v end
+  -- Put back what the toggles changed, not just the saved values.
+  X.ApplyAppearance()
+  X.ApplyClickThrough()
+  X.RefreshChips()
+  if X.InvalidateTags then X.InvalidateTags() end
+  X.InvalidateRows()
+  refresh()
+  assert(ok, err)
+end)
+
 step("settings controls and long labels stay within their columns", function()
   local cfg = env.BuffRadarConfig
   local layout=cfg.settingsLayout
@@ -7111,6 +7184,37 @@ step("styled themes: title, tabs, rows, names, font and frame edge follow the th
   for k, v in pairs(old) do db[k] = v end
   X.ApplyAppearance()
   X.RefreshChips()
+  assert(ok, err)
+end)
+
+step("cast counter: numbers only on the right of the bottom bar, details on hover", function()
+  local X, db, frame = NS.X, env.BuffRadarDB, env.BuffRadarFrame
+  local old = { showCounter = db.showCounter, minimalChrome = db.minimalChrome, castsTotal = db.castsTotal }
+  local oldSession = X.sessionCasts
+  local ok, err = pcall(function()
+    db.showCounter, db.minimalChrome, db.castsTotal, X.sessionCasts = true, false, 56, 3
+    X.UpdateCounter()
+    local text = assert(frame.counterText, "the cast counter is not reachable")
+    local shown = text:GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    assert(shown == "3 / 56", "the counter should show only the numbers: " .. shown)
+    assert(not shown:find(X.L["Casts by spell (all-time)"], 1, true), "the counter still says Casts")
+    assert(text.justifyH == "RIGHT", "the counter is not on the right")
+    local hover = assert(frame.counterHover, "the counter has no hover area")
+    local lines, oldAdd = {}, env.GameTooltip.AddLine
+    env.GameTooltip.AddLine = function(_, line) lines[#lines + 1] = tostring(line) end
+    hover.scripts.OnEnter(hover)
+    env.GameTooltip.AddLine = oldAdd
+    local said = table.concat(lines, " | ")
+    assert(said:find(string.format(X.L["Casts through BuffRadar: %d this session, %d all-time."], 3, 56), 1, true),
+      "the counter tooltip does not explain the numbers: " .. said)
+    hover.scripts.OnLeave(hover)
+    db.showCounter = false
+    X.UpdateCounter()
+    assert(not text.shown and not hover.shown, "a hidden counter left its text or hover area")
+  end)
+  for k, v in pairs(old) do db[k] = v end
+  X.sessionCasts = oldSession
+  X.UpdateCounter()
   assert(ok, err)
 end)
 

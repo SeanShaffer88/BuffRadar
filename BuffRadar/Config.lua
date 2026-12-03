@@ -4369,6 +4369,141 @@ local function BuildConfig()
   sortHint:SetJustifyH("LEFT")
   sortHint:SetText(L["role = tanks & leaders · distance = nearest · need = most missing · urgent = soonest to expire"])
 
+
+  -- Every option on a settings page (1.29.1): these used to be /br-only.
+  do
+    local lookPage, behPage, buffPage = cfg.panels.look, beh, cfg.panels.buffs
+    local function PrefCheck(page, name, key, label, tip, after)
+      local check = MakeCheck(page, L[label],
+        function() return db[key] and true or false end,
+        function(v)
+          if X.SetPreference(key, v) and after then after(v) end
+          Refresh()
+        end)
+      check:SetPoint("TOPLEFT", 10, -900)
+      Tip(check, L[label], L[tip])
+      cfg[name] = check
+      return check
+    end
+    -- A button needs a starting label to join the settings layout and search.
+    local function Cycle(page, name, width, values, key, labelOf, apply, title)
+      local button = MakeButton(page, L[title], width, function()
+        if InCombatLockdown() then Print(L["Can't change this during combat."]); return end
+        local list = type(values) == "function" and values() or values
+        local next = list[1]
+        for i, v in ipairs(list) do if db[key] == v then next = list[i % #list + 1] end end
+        if X.SetPreference(key, next) and apply then apply(next) end
+        RefreshConfig()
+        Refresh()
+      end)
+      button:SetPoint("TOPLEFT", 300, -900)
+      button.labelOf, button.prefKey = labelOf, key
+      cfg[name] = button
+      return button
+    end
+
+    PrefCheck(lookPage, "lockCheck", "locked", "Lock the window (no moving or resizing)",
+      "Stops the window being dragged or resized. Same as /br lock.",
+      function() ApplyAppearance(); X.ApplyClickThrough() end)
+    PrefCheck(lookPage, "snapCheck", "gripSnap", "Shift-snap the scale grips",
+      "Hold Shift while dragging a corner to snap the scale to 75, 100, 125 or 150%. Same as /br snap.")
+    PrefCheck(lookPage, "specScaleCheck", "scalePerSpec", "Remember the window scale for each specialization",
+      "Each specialization keeps its own window scale. Same as /br specscale.",
+      function(on) if on and X.spec then db.specScales[X.spec] = db.scale end end)
+    PrefCheck(lookPage, "tagSymbolsCheck", "tagSymbols", "Symbols instead of words for row tags",
+      "Row tags show short symbols instead of words. Same as /br tagsymbols.",
+      function() if X.InvalidateTags then X.InvalidateTags() end end)
+    PrefCheck(lookPage, "motionCheck", "reduceMotion", "Reduce motion",
+      "No idle fade and no border flash. Same as /br motion.")
+    PrefCheck(lookPage, "autoHideCheck", "autoHide", "Hide the window when nobody needs a buff",
+      "The window disappears while the list is empty and comes back when someone needs a buff. Same as /br autohide.")
+    PrefCheck(behPage, "pvpCheck", "avoidPvP", "Skip PvP-flagged players",
+      "Never list players flagged for PvP, so buffing them can't flag you. Same as /br pvp.")
+    PrefCheck(behPage, "rangeWatchCheck", "rangeWatch", "Range watch",
+      "Says in chat when a listed player who was out of range comes into range and still needs a buff. Same as /br rangewatch.")
+    PrefCheck(behPage, "assumeRangeCheck", "assumeRange", "List players the game can't place",
+      "Also lists players whose range the game won't report; their range is shown as estimated. Same as /br assumerange.",
+      function() if QueueRefresh then QueueRefresh() end end)
+
+    local textLabel = lookPage:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    textLabel:SetPoint("TOPLEFT", 14, -940)
+    textLabel:SetText(L["Text size"])
+    local textValue = lookPage:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    textValue:SetPoint("LEFT", textLabel, "RIGHT", 8, 0)
+    cfg.textValue = textValue
+    cfg.textSlider = MakeSlider(lookPage, 16, -962, 200, 80, 150, 5, function(v)
+      v = math.floor(v / 5 + 0.5) * 5
+      textValue:SetText(v .. "%")
+      if v / 100 ~= (db.textScale or 1) and X.SetPreference("textScale", v / 100) then X.ApplyRowLayout(); Refresh() end
+    end, L["Text size"], function() return cfg.textValue:GetText() end)
+    Tip(cfg.textSlider, L["Text size"], L["The size of the names and tags in the list, 80 to 150%. Same as /br text <0.8-1.5>."])
+
+    local manaLabel = behPage:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    manaLabel:SetPoint("TOPLEFT", 14, -940)
+    manaLabel:SetText(L["Pause buffing below this much mana"])
+    local manaValue = behPage:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    manaValue:SetPoint("LEFT", manaLabel, "RIGHT", 8, 0)
+    cfg.manaValue = manaValue
+    cfg.manaSlider = MakeSlider(behPage, 16, -962, 200, 0, 100, 5, function(v)
+      v = math.floor(v / 5 + 0.5) * 5
+      manaValue:SetText(v == 0 and L["off"] or (v .. "%"))
+      if v ~= (db.lowMana or 0) and X.SetPreference("lowMana", v) then Refresh() end
+    end, L["Pause buffing below this much mana"], function() return cfg.manaValue:GetText() end)
+    Tip(cfg.manaSlider, L["Pause buffing below this much mana"],
+      L["Below this much mana the list pauses so you keep mana for healing or fighting. 0 is off. Same as /br mana <0-100>."])
+
+    local roleNames = { ALL = "All", TANK = "Tank", HEALER = "Heal", DAMAGER = "DPS" }
+    Cycle(lookPage, "roleFilterBtn", 170, { "ALL", "TANK", "HEALER", "DAMAGER" }, "roleFilter",
+      function(v) return string.format(L["Role filter: %s"], L[roleNames[v] or "All"]) end,
+      function() X.RefreshChips() end, "Role filter")
+    Tip(cfg.roleFilterBtn, L["Role filter"], L["In a group, list only one role. Same as the All / Tank / Heal / DPS tabs and /br filter."])
+    local castNames = { target = "Target, cast, restore target", macro = "Cast by name", id = "Chosen rank by spell ID",
+      rank = "Chosen rank by name" }
+    Cycle(behPage, "castMethodBtn", 230, function()
+      return X.classic and { "target", "macro", "id", "rank" } or { "target", "macro" }
+    end, "castMethod", function(v) return string.format(L["Cast method: %s"], L[castNames[v] or castNames.target]) end,
+      nil, "Cast method")
+    Tip(cfg.castMethodBtn, L["Cast method"], L["How a click casts: target the player and restore your target, cast by name, or cast your chosen rank. Same as /br mode."])
+    local clickNames = { both = "Press or release", down = "Press", up = "Release" }
+    Cycle(behPage, "clickRegBtn", 230, { "both", "down", "up" }, "clickReg",
+      function(v) return string.format(L["Clicks cast on: %s"], L[clickNames[v] or clickNames.both]) end,
+      function() X.ApplyRowClickRegistration() end, "Clicks cast on")
+    Tip(cfg.clickRegBtn, L["Clicks cast on"], L["Whether a row casts when the mouse button goes down, comes up, or either. Same as /br clickreg."])
+
+    -- Where each buff is offered (per-buff context): pick a buff, then where.
+    cfg.contextKey = nil
+    local function ContextKeys()
+      local list = {}
+      for _, b in ipairs(myBuffs) do list[#list + 1] = { key = b.key, name = b.name } end
+      if X.classic and next(core.Blessing or {}) then list[#list + 1] = { key = "BLESSINGS", name = L["Blessings"] } end
+      return list
+    end
+    cfg.contextBuffBtn = MakeButton(buffPage, L["Where to offer a buff"], 200, function()
+      local list = ContextKeys()
+      if #list == 0 then return end
+      local pick = list[1]
+      for i, b in ipairs(list) do if b.key == cfg.contextKey then pick = list[i % #list + 1] end end
+      cfg.contextKey = pick.key
+      RefreshConfig()
+    end)
+    cfg.contextBuffBtn:SetPoint("TOPLEFT", 10, -900)
+    Tip(cfg.contextBuffBtn, L["Where to offer a buff"], L["Pick a buff here, then choose where it is offered with the button beside it. Same as /br context."])
+    cfg.contextModeBtn = MakeButton(buffPage, L["Everywhere, only in dungeons and raids, or only in raids."], 200, function()
+      local key = cfg.contextKey
+      if not key or InCombatLockdown() then return end
+      local now = db.buffContext[key]
+      local nextMode = now == nil and "instance" or now == "instance" and "raid" or nil
+      local copy = {}
+      for k, v in pairs(db.buffContext) do copy[k] = v end
+      copy[key] = nextMode
+      X.SetPreference("buffContext", copy)
+      RefreshConfig()
+      Refresh()
+    end)
+    cfg.contextModeBtn:SetPoint("TOPLEFT", 220, -900)
+    Tip(cfg.contextModeBtn, L["Where to offer a buff"], L["Everywhere, only in dungeons and raids, or only in raids."])
+  end
+
   section(beh, L["Coordination"], 302, -174 + castY)
 
   cfg.syncCheck = MakeCheck(beh, L["Sync casts with other BuffRadar users"],
@@ -5106,6 +5241,26 @@ RefreshConfig = function()
   cfg.gcSlider:SetValue(db.groupCastMin or 3)
   cfg.gcValue:SetText(tostring(db.groupCastMin or 3))
   cfg.sortBtn:SetText(string.format(L["Sort: %s"], tostring(db.sortMode)))
+  for _, name in ipairs({ "lockCheck", "snapCheck", "specScaleCheck", "tagSymbolsCheck", "motionCheck", "autoHideCheck",
+      "pvpCheck", "rangeWatchCheck", "assumeRangeCheck" }) do
+    if cfg[name] then cfg[name]:Update() end
+  end
+  for _, name in ipairs({ "roleFilterBtn", "castMethodBtn", "clickRegBtn" }) do
+    local b = cfg[name]
+    if b then b:SetText(b.labelOf(db[b.prefKey])) end
+  end
+  if cfg.textSlider then cfg.textSlider:SetValue(math.floor((db.textScale or 1) * 100 + 0.5)) end
+  if cfg.manaSlider then cfg.manaSlider:SetValue(db.lowMana or 0) end
+  if cfg.contextBuffBtn then
+    if not cfg.contextKey and myBuffs[1] then cfg.contextKey = myBuffs[1].key end
+    local key, name = cfg.contextKey, cfg.contextKey
+    for _, b in ipairs(myBuffs) do if b.key == key then name = b.name end end
+    if key == "BLESSINGS" then name = L["Blessings"] end
+    cfg.contextBuffBtn:SetText(string.format(L["Buff: %s"], name or L["none"]))
+    local mode = key and db.buffContext[key]
+    cfg.contextModeBtn:SetText(string.format(L["Offer: %s"], L[mode == "raid" and "only in raids"
+      or mode == "instance" and "only in dungeons and raids" or "everywhere"]))
+  end
   if cfg.syncCheck then cfg.syncCheck:Update() end
   if cfg.requestsCheck then cfg.requestsCheck:Update() end
   if cfg.digestCheck then cfg.digestCheck:Update() end
