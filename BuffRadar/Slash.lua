@@ -286,7 +286,7 @@ local function HandleSlash(msg)
     if not ok then Print(string.format(L["|cffff4040error building window:|r %s"], tostring(err))) end
   end
 
-  local needsOOC = { [""]=true, show=true, hide=true, simple=true, reset=true, resetpos=true, scale=true, width=true, specscale=true, macro=true, buffassign=true }
+  local needsOOC = { [""]=true, show=true, hide=true, simple=true, reset=true, resetpos=true, resetsettings=true, scale=true, width=true, specscale=true, macro=true, buffassign=true }
   if needsOOC[cmd] and InCombatLockdown() then
     Print(L["Can't do that during combat."])
     return
@@ -923,7 +923,7 @@ local function HandleSlash(msg)
     end
   elseif cmd == "throttle" then
     local mode = rest:lower()
-    if mode ~= "" and mode ~= "on" and mode ~= "off" then Print("/br throttle [on|off]"); return end
+    if mode ~= "" and mode ~= "on" and mode ~= "off" then Print(L["/br throttle [on|off]"]); return end
     X.SetPreference("scanThrottle", mode == "on" or (mode == "" and not db.scanThrottle))
     Print(string.format(L["Adaptive scan throttle: %s"], L[db.scanThrottle and "On" or "Off"]))
     if RefreshConfig then RefreshConfig() end
@@ -1456,6 +1456,18 @@ local function HandleSlash(msg)
     else
       Print(L["Can't move the buff window during combat."])
     end
+  elseif cmd == "resetsettings" then
+    if rest:lower() ~= "confirm" then
+      Print(L["This restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept. Run /br resetsettings confirm to reset now."])
+      return
+    end
+    local count = X.Settings.ResetAll()
+    ApplyGeometry()
+    ApplyAppearance()
+    X.ApplyRowLayout()
+    if RefreshConfig then RefreshConfig() end
+    if QueueRefresh then QueueRefresh() end
+    Print(string.format(L["Settings reset: %d preferences restored to defaults."], count))
   elseif cmd == "buffs" then
     ListBuffs()
   elseif cmd == "toggle" then
@@ -1514,8 +1526,8 @@ local function HandleSlash(msg)
     Print(L["  /br cities  - pause scanning in major cities"])
     Print(L["  /br count | resetcount  - show / reset cast counts"])
     Print(L["  /br lock | self (check yourself first, on by default) | pvp | autohide"])
-    Print("  /br rebuff <sec> | scale <n> | reset")
-    Print("  /br buffs | toggle <KEY>")
+    Print(L["  /br rebuff <sec> | scale <n> | reset"])
+    Print(L["  /br buffs | toggle <KEY>"])
     Print(L["  /br clicks  - print what each click tries to cast"])
     Print(string.format(L["  /br mode %s  - how clicks cast (default target)"], (CLASSIC_FEATURES  and  L["target|id|macro|rank"]  or  L["target|macro"])))
     Print(L["  /br clickreg both|down|up  - which half of the click casts"])
@@ -1578,7 +1590,7 @@ local function HandleSlash(msg)
     Print(L["  /br wizard (or /br quicksetup) - choose an activity and role"])
     Print(L["  /br theme save <name>  - save your current colors as a theme"])
     Print(L["Usage: /br theme priority [panel|list|up <id>|down <id>|reset]"])
-    Print("  /br rowgap <0-8> | iconsize <0|10-24>")
+    Print(L["  /br rowgap <0-8> | iconsize <0|10-24>"])
     Print(L["  /br cover <part> on|off  - pick what the coverage line shows"])
     Print(L["  /br rowcolor <rule> <color|off>  - colored marks on rows"])
     Print(L["  /br tooltip minimal|standard|full  - row tooltip detail"])
@@ -1596,6 +1608,7 @@ local function HandleSlash(msg)
     Print(L["  /br apicheck [export] | buffcheck | perf  - diagnostics   /br profile diff <name>  - what a profile would change"])
     Print(L["  /br width <180-400>  - list width"])
     Print(L["  /br resetpos  - reset the window position"])
+    Print(L["  /br resetsettings confirm  - restore default settings (profiles and ignores are kept)"])
   end
   Refresh()
 end

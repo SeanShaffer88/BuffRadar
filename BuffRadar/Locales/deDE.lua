@@ -1664,4 +1664,16 @@ NS.Locales.deDE = {
   ["Self-buff tracking is off for shared buffs. Enable Buff myself first in Buffs > Self & Order, or use /br self. Self-only buffs are still checked."] = "Die Selbst-Buff-Verfolgung für gemeinsame Buffs ist aus. Aktiviere Mich zuerst buffen unter Buffs > Selbst und Reihenfolge oder verwende /br self. Reine Selbst-Buffs werden weiter geprüft.",
   ["No missing enabled self-only buffs were found."] = "Es wurden keine fehlenden aktivierten reinen Selbst-Buffs gefunden.",
 
+  ["/br throttle [on|off]"] = "/br throttle [on|off]",
+  ["/br status [export]"] = "/br status [export]",
+  ["  /br rebuff <sec> | scale <n> | reset"] = "  /br rebuff <sec> | scale <n> | reset",
+  ["  /br buffs | toggle <KEY>"] = "  /br buffs | toggle <KEY>",
+  ["  /br rowgap <0-8> | iconsize <0|10-24>"] = "  /br rowgap <0-8> | iconsize <0|10-24>",
+  ["  /br resetsettings confirm  - restore default settings (profiles and ignores are kept)"] = "  /br resetsettings confirm  - Einstellungen auf Standard zurücksetzen (Profile und Ignorierungen bleiben erhalten)",
+  ["Reset settings"] = "Einstellungen zurücksetzen",
+  ["Confirm reset?"] = "Zurücksetzen bestätigen?",
+  ["Restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept."] = "Setzt alle Fenster-, Alarm- und Verhaltenseinstellungen auf den Standard zurück. Profile, ignorierte Spieler, Zählungen, Zauberhistorie und Pläne bleiben erhalten.",
+  ["This restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept. Run /br resetsettings confirm to reset now."] = "Setzt alle Fenster-, Alarm- und Verhaltenseinstellungen auf den Standard zurück. Profile, ignorierte Spieler, Zählungen, Zauberhistorie und Pläne bleiben erhalten. Führe /br resetsettings confirm aus, um jetzt zurückzusetzen.",
+  ["Settings reset: %d preferences restored to defaults."] = "Einstellungen zurückgesetzt: %d Einstellungen sind wieder auf dem Standard.",
+
 }

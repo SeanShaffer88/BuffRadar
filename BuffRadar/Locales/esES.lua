@@ -1644,4 +1644,16 @@ NS.Locales.esES = {
   ["Self-buff tracking is off for shared buffs. Enable Buff myself first in Buffs > Self & Order, or use /br self. Self-only buffs are still checked."] = "El seguimiento de beneficios compartidos sobre ti está desactivado. Activa Beneficiarme primero en Beneficios > Propio y orden, o usa /br self. Los beneficios exclusivos para ti siguen comprobándose.",
   ["No missing enabled self-only buffs were found."] = "No se encontraron beneficios exclusivos para ti activados que falten.",
 
+  ["/br throttle [on|off]"] = "/br throttle [on|off]",
+  ["/br status [export]"] = "/br status [export]",
+  ["  /br rebuff <sec> | scale <n> | reset"] = "  /br rebuff <sec> | scale <n> | reset",
+  ["  /br buffs | toggle <KEY>"] = "  /br buffs | toggle <KEY>",
+  ["  /br rowgap <0-8> | iconsize <0|10-24>"] = "  /br rowgap <0-8> | iconsize <0|10-24>",
+  ["  /br resetsettings confirm  - restore default settings (profiles and ignores are kept)"] = "  /br resetsettings confirm  - restaurar los ajustes predeterminados (se conservan perfiles e ignorados)",
+  ["Reset settings"] = "Restablecer ajustes",
+  ["Confirm reset?"] = "¿Confirmar el restablecimiento?",
+  ["Restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept."] = "Restaura todos los ajustes de ventana, alertas y comportamiento a su valor predeterminado. Se conservan los perfiles, los jugadores ignorados, los contadores, el historial de lanzamientos y los planes.",
+  ["This restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept. Run /br resetsettings confirm to reset now."] = "Restaura todos los ajustes de ventana, alertas y comportamiento a su valor predeterminado. Se conservan los perfiles, los jugadores ignorados, los contadores, el historial de lanzamientos y los planes. Ejecuta /br resetsettings confirm para restablecer ahora.",
+  ["Settings reset: %d preferences restored to defaults."] = "Ajustes restablecidos: %d preferencias vuelven a su valor predeterminado.",
+
 }

@@ -1649,6 +1649,17 @@ local L = {
   ["Encounter Debuffs"] = "Encounter Debuffs",
   ["Self-buff tracking is off for shared buffs. Enable Buff myself first in Buffs > Self & Order, or use /br self. Self-only buffs are still checked."] = "Self-buff tracking is off for shared buffs. Enable Buff myself first in Buffs > Self & Order, or use /br self. Self-only buffs are still checked.",
   ["No missing enabled self-only buffs were found."] = "No missing enabled self-only buffs were found.",
+  ["/br throttle [on|off]"] = "/br throttle [on|off]",
+  ["/br status [export]"] = "/br status [export]",
+  ["  /br rebuff <sec> | scale <n> | reset"] = "  /br rebuff <sec> | scale <n> | reset",
+  ["  /br buffs | toggle <KEY>"] = "  /br buffs | toggle <KEY>",
+  ["  /br rowgap <0-8> | iconsize <0|10-24>"] = "  /br rowgap <0-8> | iconsize <0|10-24>",
+  ["  /br resetsettings confirm  - restore default settings (profiles and ignores are kept)"] = "  /br resetsettings confirm  - restore default settings (profiles and ignores are kept)",
+  ["Reset settings"] = "Reset settings",
+  ["Confirm reset?"] = "Confirm reset?",
+  ["Restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept."] = "Restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept.",
+  ["This restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept. Run /br resetsettings confirm to reset now."] = "This restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept. Run /br resetsettings confirm to reset now.",
+  ["Settings reset: %d preferences restored to defaults."] = "Settings reset: %d preferences restored to defaults.",
 }
 setmetatable(L, { __index = function(_, k) return k end })
 do

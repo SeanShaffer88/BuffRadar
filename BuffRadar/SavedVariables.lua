@@ -755,9 +755,35 @@ end
 
 X.GetDB = function() return db end
 X.OnDBLoaded = OnDBLoaded
+-- Restores every ordinary preference to its shipped default. Everything that
+-- identifies the user's data rather than a setting -- named profiles, permanent
+-- ignores, cast counts and history, plans, assignments, the wizard flag and the
+-- minimap button's angle -- is not in ordinaryPreferences and is kept as is.
+local function CopyDefault(value)
+  if type(value) ~= "table" then return value end
+  local out = {}
+  for key, item in pairs(value) do out[CopyDefault(key)] = CopyDefault(item) end
+  return out
+end
+
+local function ResetAllSettings()
+  if type(db) ~= "table" then return 0 end
+  local kept, count = {}, 0
+  for key, value in pairs(db) do
+    if not ordinaryPreferences[key] then kept[key] = value end
+  end
+  for key in pairs(ordinaryPreferences) do
+    if db[key] ~= nil then count = count + 1 end
+    db[key] = CopyDefault(DEFAULTS[key])
+  end
+  for key, value in pairs(kept) do db[key] = value end
+  return count
+end
+
 X.Settings = {
   Load = Load,
   PreferenceKeys = PreferenceKeys,
+  ResetAll = ResetAllSettings,
   NormalizePreference = function(key,value)
     if not ordinaryPreferences[key] then return nil end
     return CleanSetting(key,value,DEFAULTS[key])

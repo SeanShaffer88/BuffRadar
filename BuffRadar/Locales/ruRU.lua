@@ -1641,4 +1641,16 @@ NS.Locales.ruRU = {
   ["Self-buff tracking is off for shared buffs. Enable Buff myself first in Buffs > Self & Order, or use /br self. Self-only buffs are still checked."] = "Отслеживание общих эффектов на себе отключено. Включите Сначала бафф на себя в Баффы > На себя и порядок или используйте /br self. Эффекты только для себя по-прежнему проверяются.",
   ["No missing enabled self-only buffs were found."] = "Отсутствующих включённых эффектов только для себя не найдено.",
 
+  ["/br throttle [on|off]"] = "/br throttle [on|off]",
+  ["/br status [export]"] = "/br status [export]",
+  ["  /br rebuff <sec> | scale <n> | reset"] = "  /br rebuff <sec> | scale <n> | reset",
+  ["  /br buffs | toggle <KEY>"] = "  /br buffs | toggle <KEY>",
+  ["  /br rowgap <0-8> | iconsize <0|10-24>"] = "  /br rowgap <0-8> | iconsize <0|10-24>",
+  ["  /br resetsettings confirm  - restore default settings (profiles and ignores are kept)"] = "  /br resetsettings confirm  - вернуть настройки по умолчанию (профили и игнорирования сохраняются)",
+  ["Reset settings"] = "Сбросить настройки",
+  ["Confirm reset?"] = "Подтвердить сброс?",
+  ["Restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept."] = "Возвращает все настройки окна, оповещений и поведения к значениям по умолчанию. Профили, игнорируемые игроки, счётчики, история заклинаний и планы сохраняются.",
+  ["This restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept. Run /br resetsettings confirm to reset now."] = "Возвращает все настройки окна, оповещений и поведения к значениям по умолчанию. Профили, игнорируемые игроки, счётчики, история заклинаний и планы сохраняются. Выполните /br resetsettings confirm, чтобы сбросить сейчас.",
+  ["Settings reset: %d preferences restored to defaults."] = "Настройки сброшены: %d параметров вернулись к значениям по умолчанию.",
+
 }

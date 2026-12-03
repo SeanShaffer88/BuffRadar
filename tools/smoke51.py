@@ -6710,6 +6710,32 @@ step("minimal chrome, portrait grid, stronger-rank coverage, per-class rules (1.
   refresh()
 end)
 
+step("reset all settings restores defaults and keeps profiles, ignores and counts", function()
+  local X, db = NS.X, env.BuffRadarDB
+  local slash = env.SlashCmdList.BUFFRADAR
+  db.layoutMode, db.minimalChrome, db.bgAlpha = "grid", true, 0.5
+  db.scale, db.idleFade = 1.5, 30
+  db.castsTotal, db.wizardSeen = 7, true
+  db.minimapAngle = 137
+  db.profiles = { smokeReset = "BR2v29x" }
+  db.ignored = { ["Someone-TestRealm"] = true }
+  db.history = { { t = 1, spell = "Power Word: Fortitude", who = "Me" } }
+  slash("resetsettings")
+  assert(db.layoutMode == "grid" and db.minimalChrome == true,
+    "resetsettings without confirm changed settings")
+  slash("resetsettings confirm")
+  assert(db.layoutMode == "list" and db.minimalChrome == false,
+    "resetsettings confirm did not restore the layout defaults")
+  assert(db.bgAlpha == X.Settings.Defaults.bgAlpha and db.scale == 1 and db.idleFade == 0,
+    "resetsettings confirm did not restore appearance defaults")
+  assert(db.castsTotal == 7, "resetsettings wiped the all-time cast count")
+  assert(db.history and db.history[1] and db.history[1].spell == "Power Word: Fortitude",
+    "resetsettings wiped the cast history")
+  assert(db.profiles and db.profiles.smokeReset, "resetsettings wiped named profiles")
+  assert(db.ignored and db.ignored["Someone-TestRealm"], "resetsettings wiped permanent ignores")
+  assert(db.wizardSeen == true, "resetsettings cleared the wizard-seen flag")
+  assert(db.minimapAngle == 137, "resetsettings dropped the minimap button position")
+end)
 step("gamepad: select next/previous player steers Cast next buff and the bar macro", function()
   local cleanup = twoTanks()
   local X, O, db, slash = NS.X, env.__over, env.BuffRadarDB, env.SlashCmdList.BUFFRADAR
@@ -10191,6 +10217,15 @@ step("window creation is idempotent and keeps bindings on the same frames", func
   assert(X.GetNextButton() == nextButton, "next-cast accessor returned the wrong frame")
   local _, installed = X.NextBindState()
   assert(installed == nextButton.combatDriver, "next-button driver state differs from diagnostics")
+  -- The main list is a HUD: Escape must never close it. Only the settings,
+  -- wizard and other sub-panels register in UISpecialFrames.
+  local special = env.UISpecialFrames or {}
+  for _, name in ipairs(special) do
+    assert(name ~= "BuffRadarFrame", "the main window is Esc-closable via UISpecialFrames")
+  end
+  local mainFrame = env.BuffRadarFrame
+  assert(not mainFrame:GetScript("OnKeyDown"), "the main window handles key input and could react to Escape")
+  assert(not mainFrame:GetScript("OnEscapePressed"), "the main window has an Escape handler")
 end)
 step("right-click a row (ignore path)", function()
   local row = env.BuffRadarRow1

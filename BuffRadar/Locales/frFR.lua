@@ -1645,4 +1645,16 @@ NS.Locales.frFR = {
   ["Self-buff tracking is off for shared buffs. Enable Buff myself first in Buffs > Self & Order, or use /br self. Self-only buffs are still checked."] = "Le suivi des améliorations partagées sur vous est désactivé. Activez Me buffer en premier dans Buffs > Soi-même et ordre, ou utilisez /br self. Les améliorations réservées à vous restent vérifiées.",
   ["No missing enabled self-only buffs were found."] = "Aucune amélioration personnelle activée ne manque.",
 
+  ["/br throttle [on|off]"] = "/br throttle [on|off]",
+  ["/br status [export]"] = "/br status [export]",
+  ["  /br rebuff <sec> | scale <n> | reset"] = "  /br rebuff <sec> | scale <n> | reset",
+  ["  /br buffs | toggle <KEY>"] = "  /br buffs | toggle <KEY>",
+  ["  /br rowgap <0-8> | iconsize <0|10-24>"] = "  /br rowgap <0-8> | iconsize <0|10-24>",
+  ["  /br resetsettings confirm  - restore default settings (profiles and ignores are kept)"] = "  /br resetsettings confirm  - rétablir les réglages par défaut (profils et ignorés conservés)",
+  ["Reset settings"] = "Réinitialiser les réglages",
+  ["Confirm reset?"] = "Confirmer la réinitialisation ?",
+  ["Restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept."] = "Rétablit tous les réglages de fenêtre, d'alertes et de comportement à leur valeur par défaut. Les profils, joueurs ignorés, compteurs, historique des lancements et plans sont conservés.",
+  ["This restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept. Run /br resetsettings confirm to reset now."] = "Rétablit tous les réglages de fenêtre, d'alertes et de comportement à leur valeur par défaut. Les profils, joueurs ignorés, compteurs, historique des lancements et plans sont conservés. Exécutez /br resetsettings confirm pour réinitialiser maintenant.",
+  ["Settings reset: %d preferences restored to defaults."] = "Réglages réinitialisés : %d préférences sont revenues aux valeurs par défaut.",
+
 }

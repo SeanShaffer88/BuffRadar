@@ -4549,6 +4549,40 @@ local function BuildConfig()
     presetX = presetX + 84
   end
 
+  -- Reset all settings (two clicks): the first arms the button, the second
+  -- confirms. The armed label reverts on its own so a stale click can't fire
+  -- later. /br resetsettings is the command path.
+  local resetSettings = MakeButton(data, L["Reset settings"], 132, function(self)
+    local b = self
+    if not b then return end
+    if not b.armed then
+      b.armed = true
+      b:SetText(L["Confirm reset?"])
+      if C_Timer and C_Timer.After then
+        C_Timer.After(12, function()
+          if b.armed then
+            b.armed = nil
+            b:SetText(L["Reset settings"])
+          end
+        end)
+      end
+      return
+    end
+    b.armed = nil
+    b:SetText(L["Reset settings"])
+    K.Stop()
+    local count = X.Settings.ResetAll()
+    ApplyGeometry()
+    ApplyAppearance()
+    X.ApplyRowLayout()
+    RefreshConfig()
+    Refresh()
+    Print(string.format(L["Settings reset: %d preferences restored to defaults."], count))
+  end)
+  resetSettings:SetPoint("TOPLEFT", presetX, -470)
+  Tip(resetSettings, L["Reset settings"],
+    L["Restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept."])
+
   ------------------------------------------------------------------
   -- Hover help (the Buffs tab sets its own above)
   ------------------------------------------------------------------

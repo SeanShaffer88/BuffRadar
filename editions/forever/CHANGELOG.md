@@ -50,6 +50,20 @@ All three behaviours are covered by the offline fake-client gate and are
 
 ## Unreleased — WoW: Forever
 
+- **Reset all settings** (`/br resetsettings confirm`, Settings → Data →
+  "Reset settings"): restores every window, alert and behavior preference to
+  its shipped default with an explicit confirmation step (the settings button
+  must be clicked twice, the slash command needs the `confirm` argument).
+  Named profiles, permanent ignores, cast counts, cast history, plans, class
+  assignments, saved themes, the Quick Setup flag and the minimap button's
+  position are kept. Blocked during combat, like the other window commands.
+- **Five slash-command help and usage lines are now localized** (the
+  `/br throttle` and `/br status` usage lines and three command-list lines);
+  all five language packs cover them, and `tools/localecheck.py` now knows the
+  `resetsettings` command.
+- The main buff list window now has an offline regression asserting it never
+  closes on Escape: it is a HUD, and only the settings, wizard and other
+  sub-panels register as Esc-closable.
 - Add out-of-combat ready-check and dungeon/raid-entry alerts for missing food,
   flask and elixir when consumable checks are enabled, plus uncoated weapons
   when weapon watch is enabled.

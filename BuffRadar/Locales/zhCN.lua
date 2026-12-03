@@ -1641,4 +1641,16 @@ NS.Locales.zhCN = {
   ["Self-buff tracking is off for shared buffs. Enable Buff myself first in Buffs > Self & Order, or use /br self. Self-only buffs are still checked."] = "已关闭对自身共享增益的监控。在增益 > 自身与顺序中启用优先为自己增益，或使用 /br self。仅对自身生效的增益仍会检查。",
   ["No missing enabled self-only buffs were found."] = "没有发现缺少的已启用自身专用增益。",
 
+  ["/br throttle [on|off]"] = "/br throttle [on|off]",
+  ["/br status [export]"] = "/br status [export]",
+  ["  /br rebuff <sec> | scale <n> | reset"] = "  /br rebuff <sec> | scale <n> | reset",
+  ["  /br buffs | toggle <KEY>"] = "  /br buffs | toggle <KEY>",
+  ["  /br rowgap <0-8> | iconsize <0|10-24>"] = "  /br rowgap <0-8> | iconsize <0|10-24>",
+  ["  /br resetsettings confirm  - restore default settings (profiles and ignores are kept)"] = "  /br resetsettings confirm  - 恢复默认设置（保留配置方案和屏蔽名单）",
+  ["Reset settings"] = "重置设置",
+  ["Confirm reset?"] = "确认重置？",
+  ["Restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept."] = "将所有窗口、提醒和行为设置恢复为默认值。配置方案、屏蔽的玩家、施放计数、施放历史和计划均会保留。",
+  ["This restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept. Run /br resetsettings confirm to reset now."] = "将所有窗口、提醒和行为设置恢复为默认值。配置方案、屏蔽的玩家、施放计数、施放历史和计划均会保留。执行 /br resetsettings confirm 立即重置。",
+  ["Settings reset: %d preferences restored to defaults."] = "设置已重置：%d 项偏好设置已恢复为默认值。",
+
 }
