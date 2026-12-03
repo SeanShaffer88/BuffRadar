@@ -52,6 +52,10 @@ five language packs.
   border — and the window hides completely while nobody needs a buff.
 - **Portrait grid** (`/br layout grid`): listed players become clickable
   portrait buttons in a wrapping grid; `/br layout list` brings rows back.
+  In minimal chrome the grid is only as wide as its icons; choose the side
+  it grows from with `/br align left|center|right`, and cap how many players
+  show with `/br max <0-15>` (0 = as many as fit). Minimal chrome also hides
+  the resize corners and close button.
 - **Stronger ranks count as covered:** a player carrying a rank of your
   buff stronger than anything you can cast is no longer listed.
 - **Class rules are per class now:** assignments and blessing preferences

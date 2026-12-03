@@ -7,6 +7,20 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
+## Unreleased: Minimal Grid Polish
+
+- Minimal chrome also hides the resize corners, width handle and close
+  button.
+- In minimal chrome the portrait grid wraps its icons and grows as players
+  are added, up to the window width setting.
+- **Grid alignment** (`/br align left|center|right`): the grid's icons, and
+  a minimal grid's window, grow from the chosen side. The saved window spot
+  stays the same.
+- **Show at most** (`/br max <0-15>`, 0 = as many as fit) caps how many
+  players the list or grid shows; the rest stay reachable by scrolling.
+
+**Verification:** automated checks; live behavior remains **Unverified**.
+
 ## 1.27.1: Settings Visual Fixes
 
 - **Plain sidebar list:** the page and section names on the left are
