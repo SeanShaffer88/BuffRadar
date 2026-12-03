@@ -95,4 +95,19 @@ return function(step,fresh,TestClient,LoadClient,forever)
     local future=fresh({dbVersion=999,rankCap={FORTITUDE=4}},false)
     future.slash('rank FORTITUDE 1');assert(future.X.GetDB().rankCap.FORTITUDE==4,'future-schema cap changed')
   end)
+  step('rank core: saved cap and enabled tick survive learning a higher rank and still untick',function()
+    if not forever then return end
+    local f=fresh({enabled={FORTITUDE=true}},true,function(c)
+      c.GetSpellBookItemName=function(i)if i==1 then return 'Power Word: Fortitude','Rank 1' end end
+      c.GetSpellBookItemInfo=function(i)if i==1 then return 'SPELL',1243 end end
+      c.GetSpellTabInfo=function()return 'Holy',nil,0,1 end
+    end)
+    f.slash('rank FORTITUDE 1');assert(f.db.rankCap.FORTITUDE==1,'cap refused while only rank 1 was learned')
+    local f2=fresh({enabled={FORTITUDE=true},rankCap={FORTITUDE=1}},true)
+    local row
+    for _,b in ipairs(f2.X.RankCapSettingsModel().buffs)do if b.key=='FORTITUDE'then row=b end end
+    assert(row and row.savedCap==1 and row.highestKnown==2,'saved cap or rank evidence lost after learning rank 2')
+    f2.slash('rank FORTITUDE max');assert(f2.db.rankCap.FORTITUDE==nil,'capped spell could not be cleared after rank churn')
+    assert(f2.X.SetPreference('enabled.FORTITUDE',false)and f2.db.enabled.FORTITUDE==false,'enabled tick could not be cleared after rank churn')
+  end)
 end

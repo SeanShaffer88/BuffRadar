@@ -4045,23 +4045,40 @@ local function BuildConfig()
   end)
   resetCount:SetPoint("TOPLEFT", 34, -190)
 
-  section(alerts, L["Keybinds"], 10, -230)
+  cfg.milestoneCheck = MakeCheck(alerts, L["Milestone note"],
+    function() return (db.milestone or 0) > 0 end,
+    function(v)
+      if v then
+        if (db.milestone or 0) <= 0 then db.milestone = 50 end
+      else
+        db.milestone = 0
+      end
+      Refresh()
+    end)
+  cfg.milestoneCheck:SetPoint("TOPLEFT", 34, -218)
+
+  cfg.restrictChecklistCheck = MakeCheck(alerts, L["Checklist while data is hidden"],
+    function() return db.restrictChecklist end,
+    function(v) db.restrictChecklist = v; Refresh() end)
+  cfg.restrictChecklistCheck:SetPoint("TOPLEFT", 34, -244)
+
+  section(alerts, L["Keybinds"], 10, -278)
   local keyText = alerts:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  keyText:SetPoint("TOPLEFT", 14, -254)
+  keyText:SetPoint("TOPLEFT", 14, -302)
   local keyText2 = alerts:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  keyText2:SetPoint("TOPLEFT", 14, -270)
+  keyText2:SetPoint("TOPLEFT", 14, -318)
   cfg.keyText, cfg.keyText2 = keyText, keyText2
 
   local setKey = MakeButton(alerts, L["Set keybind"], 120, function()
     K.Stop()
     OpenKeybinds()
   end)
-  setKey:SetPoint("TOPLEFT", 14, -288)
+  setKey:SetPoint("TOPLEFT", 14, -336)
   local makeMacro = MakeButton(alerts, L["Create macro"], 120, function() MakeMacro() end)
   makeMacro:SetPoint("LEFT", setKey, "RIGHT", 10, 0)
 
   local hint = alerts:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  hint:SetPoint("TOPLEFT", 14, -316)
+  hint:SetPoint("TOPLEFT", 14, -364)
   hint:SetWidth(420)
   hint:SetJustifyH("LEFT")
   hint:SetText(L["Cast next buff works with a keyboard or controller and does not fire in combat."])
@@ -4618,6 +4635,10 @@ local function BuildConfig()
   Tip(cfg.watchCheck, L["Buff drop alert"], L["When a single-target buff of yours (like Earth Shield) disappears from the player who had it -- expired, dispelled or used up -- you get a message, the alert sound and a border flash, so you know to recast it. Moving it to another player doesn't trigger this. Same as /br watch."])
   Tip(cfg.counterCheck, L["Cast counter"], L["Shows casts made through BuffRadar this session and all-time at the bottom of the window."])
   Tip(resetCount, L["Reset counts"], L["Sets this session's and the all-time cast counts to zero. Per-spell stats (Ignore & Stats tab) are kept."])
+  Tip(cfg.milestoneCheck, L["Milestone note"],
+    L["Every n casts made through BuffRadar, print a small note in chat that only you see. /br milestone <n> chooses the count. Off by default."])
+  Tip(cfg.restrictChecklistCheck, L["Checklist while data is hidden"],
+    L["During PvP matches and boss fights the game hides buff data from addons. With this on, the window shows one clearly labeled line listing your enabled buffs, instead of a stale list you might trust. Same as /br checklist."])
   Tip(setKey, L["Set keybind"], L["Open the BuffRadar section of the game's key bindings."])
   Tip(makeMacro, L["Create macro"], L["Puts a BuffRadar macro on your cursor. Drop it on an action bar; pressing it casts the next buff."])
   -- Behavior
@@ -4977,6 +4998,8 @@ RefreshConfig = function()
   cfg.muteInstCheck:Update()
   if cfg.watchCheck then cfg.watchCheck:Update() end
   cfg.counterCheck:Update()
+  if cfg.milestoneCheck then cfg.milestoneCheck:Update() end
+  if cfg.restrictChecklistCheck then cfg.restrictChecklistCheck:Update() end
   cfg.keyText:SetText(L["Cast next buff"] .. ": " .. KeybindText(NEXT_BINDING) .. "    " .. L["Cast next group buff"] .. ": " .. KeybindText("CLICK BuffRadarGroupButton:LeftButton"))
   cfg.keyText2:SetText(L["Show / hide window"] .. ": " .. KeybindText("BUFFRADAR_TOGGLE") .. "    " .. L["Mute / unmute sound"] .. ": " .. KeybindText("BUFFRADAR_MUTE"))
   cfg.groupCheck:Update()

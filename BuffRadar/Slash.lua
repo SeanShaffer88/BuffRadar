@@ -1399,11 +1399,37 @@ local function HandleSlash(msg)
     if #srows == 0 then
       Print(L["No casts recorded yet."])
     else
+      local spells = 0
+      for _ in pairs(db.stats) do spells = spells + 1 end
+      Print(string.format(L["All-time total: %d casts across %d spells."], db.castsTotal or 0, spells))
       Print(L["Casts by spell (all-time):"])
       for i = 1, math.min(10, #srows) do
         Print(string.format("  %s: %d", srows[i].k, srows[i].n))
       end
     end
+  elseif cmd == "milestone" then
+    local v = rest:lower()
+    if v == "on" then
+      if (db.milestone or 0) <= 0 then db.milestone = 50 end
+    elseif v == "off" then
+      db.milestone = 0
+    elseif v ~= "" then
+      local n = tonumber(v)
+      if n and n >= 1 and n <= 10000 and n == math.floor(n) then db.milestone = math.floor(n) end
+    else
+      db.milestone = (db.milestone or 0) > 0 and 0 or 50
+    end
+    if (db.milestone or 0) > 0 then
+      Print(string.format(L["Milestone note every %d casts through BuffRadar."], db.milestone))
+    else
+      Print(L["Milestone note off."])
+    end
+  elseif cmd == "checklist" then
+    local v = rest:lower()
+    if v == "on" then db.restrictChecklist = true elseif v == "off" then db.restrictChecklist = false
+    else db.restrictChecklist = not db.restrictChecklist end
+    Print(string.format(L["Data-hidden checklist %s."], OnOff(db.restrictChecklist)))
+    Refresh()
   elseif cmd == "specscale" then
     local v = rest:lower()
     if v == "on" then db.scalePerSpec = true elseif v == "off" then db.scalePerSpec = false
@@ -1535,6 +1561,8 @@ local function HandleSlash(msg)
     if CLASSIC_FEATURES then Print(L["  /br nearby  - diagnose nearby players and your current target"]) end
     if CLASSIC_FEATURES then
       Print(L["  /br groupcast [on|off|<n>]  - offer group buffs when n+ players need one"])
+      Print(L["  /br checklist on|off  - show a checklist of your buffs while the game hides buff data"])
+      Print(L["  /br milestone on|off|<n>  - a chat note every n casts (off by default)"])
     end
     Print(L["  /br sort name|role|distance  - list order (role = tanks & leaders first)"])
     Print(L["  /br mana <0-100>  - pause buffing below this mana % (0 = off)"])

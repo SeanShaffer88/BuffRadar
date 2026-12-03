@@ -92,7 +92,7 @@ Choose a built-in palette, save your own colors, or enable **Auto Theme** to cho
 
 Adjust the window's size, scale, width, background opacity, border, title, text, portraits, row spacing and icon sizes. Choose name and realm formatting, tooltip detail, duration bars, row-color markers and raid-target icons.
 
-Use compact rows, an optional two-column layout, or upward growth. Hide selected parts of the coverage line, fade the window while the mouse is away, collapse it to a small all-buffed indicator, or hide it when appropriate. Lock its position, enable click-through while locked, and save character-specific positions. Remember Settings and Ready Check window positions, or reset a window that has moved offscreen. The main-window close button appears on mouseover.
+Use compact rows, an optional two-column layout, or upward growth. Hide selected parts of the coverage line, fade the window while the mouse is away, collapse it to a small all-buffed indicator, or hide it when appropriate. While nobody needs a buff the window hides itself instead of lingering as an empty box. Lock its position, enable click-through while locked, and save character-specific positions. Remember Settings and Ready Check window positions, or reset a window that has moved offscreen. The main-window close button appears on mouseover.
 
 Simple Mode gives basic buffing its own Cast Next button and hides advanced controls while retaining your saved choices. Lite Mode and Performance Mode let you reduce optional work without discarding your preferences.
 
@@ -106,7 +106,7 @@ Save named profiles, use Solo, Dungeon or Raid presets, and choose profiles for 
 
 Keep permanent or session-only ignores. Review session and all-time cast counts, totals by spell, recent cast history, coverage uptime and records of players seen missing buffs. Copy statistics or a group-status summary for your own records or sharing.
 
-English, German, French, Spanish, Russian and Simplified Chinese interface text is included.
+English, German, French, Spanish, Russian and Simplified Chinese interface text is included, and an automated check confirms every language pack covers the full English string set.
 
 ## Getting Started
 

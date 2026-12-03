@@ -1653,4 +1653,17 @@ NS.Locales.zhCN = {
   ["This restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept. Run /br resetsettings confirm to reset now."] = "将所有窗口、提醒和行为设置恢复为默认值。配置方案、屏蔽的玩家、施放计数、施放历史和计划均会保留。执行 /br resetsettings confirm 立即重置。",
   ["Settings reset: %d preferences restored to defaults."] = "设置已重置：%d 项偏好设置已恢复为默认值。",
 
+  ["The game is hiding buff data from addons (it does this in PvP matches and boss fights). BuffRadar pauses and the title shows (data hidden) until data is readable again."] = "游戏正在对插件隐藏增益数据（PvP比赛和首领战期间会这样）。BuffRadar暂停，标题显示 (data hidden)，直到数据重新可读。",
+  ["Data hidden — checklist of your buffs: %s"] = "数据隐藏 — 你的增益清单：%s",
+  ["All-time total: %d casts across %d spells."] = "总计：通过%d个法术施放了%d次。",
+  ["BuffRadar milestone: %d buffs cast!"] = "BuffRadar里程碑：已施放%d个增益！",
+  ["Milestone note every %d casts through BuffRadar."] = "每通过BuffRadar施放%d次显示一次里程碑提示。",
+  ["Milestone note off."] = "里程碑提示已关闭。",
+  ["Data-hidden checklist %s."] = "数据隐藏清单%s。",
+  ["  /br checklist on|off  - show a checklist of your buffs while the game hides buff data"] = "  /br checklist on|off  - 在游戏隐藏增益数据时显示你的增益清单",
+  ["  /br milestone on|off|<n>  - a chat note every n casts (off by default)"] = "  /br milestone on|off|<n>  - 每施放n次在聊天中显示一次提示（默认关闭）",
+  ["Checklist while data is hidden"] = "数据隐藏时显示清单",
+  ["During PvP matches and boss fights the game hides buff data from addons. With this on, the window shows one clearly labeled line listing your enabled buffs, instead of a stale list you might trust. Same as /br checklist."] = "在PvP比赛和首领战期间，游戏会对插件隐藏增益数据。开启后，窗口会显示一行明确标注的清单，列出你已启用的增益，而不是可能让人误信的过期列表。同 /br checklist。",
+  ["Milestone note"] = "里程碑提示",
+  ["Every n casts made through BuffRadar, print a small note in chat that only you see. /br milestone <n> chooses the count. Off by default."] = "每通过BuffRadar施放n次，就在聊天中打印一条只有你自己可见的小提示。/br milestone <n> 设置次数。默认关闭。",
 }

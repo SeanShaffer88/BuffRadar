@@ -586,6 +586,17 @@ do
   local function BuffTuple(...) return select("#", ...), ... end
   local function ReadLegacyBuff(unit, i) return BuffTuple(UnitBuff(unit, i)) end
 
+  -- Forever hides aura values from addons during PvP matches and boss
+  -- fights. The first unreadable name explains itself once per session, so
+  -- the paused window never looks like a bug; the title shows (data hidden).
+  local hiddenNoteShown
+  function X.NoteHiddenData()
+    X.hid = GetTime()
+    if hiddenNoteShown then return end
+    hiddenNoteShown = true
+    Print(L["The game is hiding buff data from addons (it does this in PvP matches and boss fights). BuffRadar pauses and the title shows (data hidden) until data is readable again."])
+  end
+
   function X.ReadBuff(unit, i, withOwner, withID)
     -- done, name, expirationTime, complete (when done), optional owner/ID/stacks
     local name, expiry, owner, id, stacks
@@ -620,7 +631,7 @@ do
       return true, nil, nil, false
     end
     if not Readable(name) or type(name) ~= "string" or name == "" then
-      X.hid = GetTime()
+      X.NoteHiddenData()
       name = nil
     end
     if withID and not (Readable(id) and X.Settings.PositiveID(id)) then id = nil end
@@ -1190,6 +1201,20 @@ function X.RankCapSettingsModel()
     if blessing then Add("BLESS_" .. key, blessing.name) end
   end
   return model
+end
+
+-- The restricted-data checklist (1.26.0): the enabled buffs the window's
+-- checklist line names while the game hides aura data.
+function X.ChecklistBuffs()
+  local names = {}
+  for _, buff in ipairs(myBuffs) do names[#names + 1] = buff.name end
+  if CLASSIC_FEATURES then
+    for _, key in ipairs(X.BLESSING_KEYS) do
+      local blessing = blessKnown[key]
+      if blessing then names[#names + 1] = blessing.name end
+    end
+  end
+  return names
 end
 
 local function BlessingKey(blessing)
@@ -4494,6 +4519,15 @@ function X.ObserveCastSuccess(observer)
 end
 function X.CastSuccessSerial() return successSerial end
 
+-- The milestone note (1.26.0): an optional, self-only chat line every n
+-- casts made through BuffRadar. Off by default; /br milestone <n> chooses n.
+function X.MaybeMilestone()
+  local every = db and db.milestone or 0
+  local total = db and db.castsTotal or 0
+  if every <= 0 or total <= 0 or total % every ~= 0 then return end
+  Print(string_format(L["BuffRadar milestone: %d buffs cast!"], total))
+end
+
 local function ApplyCast(cast, terminal, targetError)
   if terminal == "UNIT_SPELLCAST_SUCCEEDED" then
     local name = cast.spell
@@ -4501,6 +4535,7 @@ local function ApplyCast(cast, terminal, targetError)
     X.lastTargetCastProblem = nil
     X.sessionCasts = X.sessionCasts + 1
     db.castsTotal = (db.castsTotal or 0) + 1
+    X.MaybeMilestone()
     db.stats = db.stats or {}
     if X.Settings.PlainString(name, 128) then
       if X.Settings.CanAdd(db.stats, "stats", name) then db.stats[name] = (db.stats[name] or 0) + 1 end

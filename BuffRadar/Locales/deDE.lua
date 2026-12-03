@@ -1676,4 +1676,17 @@ NS.Locales.deDE = {
   ["This restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept. Run /br resetsettings confirm to reset now."] = "Setzt alle Fenster-, Alarm- und Verhaltenseinstellungen auf den Standard zurück. Profile, ignorierte Spieler, Zählungen, Zauberhistorie und Pläne bleiben erhalten. Führe /br resetsettings confirm aus, um jetzt zurückzusetzen.",
   ["Settings reset: %d preferences restored to defaults."] = "Einstellungen zurückgesetzt: %d Einstellungen sind wieder auf dem Standard.",
 
+  ["The game is hiding buff data from addons (it does this in PvP matches and boss fights). BuffRadar pauses and the title shows (data hidden) until data is readable again."] = "Das Spiel verbirgt Buffdaten vor Addons (es tut dies in PvP-Gefechten und Bosskämpfen). BuffRadar pausiert und der Titel zeigt (data hidden), bis die Daten wieder lesbar sind.",
+  ["Data hidden — checklist of your buffs: %s"] = "Daten verborgen — Checkliste deiner Buffs: %s",
+  ["All-time total: %d casts across %d spells."] = "Insgesamt: %d Zauberwirkungen mit %d Zaubern.",
+  ["BuffRadar milestone: %d buffs cast!"] = "BuffRadar-Meilenstein: %d Buffs gewirkt!",
+  ["Milestone note every %d casts through BuffRadar."] = "Meilensteinhinweis alle %d Zauberwirkungen durch BuffRadar.",
+  ["Milestone note off."] = "Meilensteinhinweis aus.",
+  ["Data-hidden checklist %s."] = "Checkliste bei verborgenen Daten %s.",
+  ["  /br checklist on|off  - show a checklist of your buffs while the game hides buff data"] = "  /br checklist on|off  - Checkliste deiner Buffs anzeigen, während das Spiel Buffdaten verbirgt",
+  ["  /br milestone on|off|<n>  - a chat note every n casts (off by default)"] = "  /br milestone on|off|<n>  - ein Chat-Hinweis alle n Zauberwirkungen (standardmäßig aus)",
+  ["Checklist while data is hidden"] = "Checkliste bei verborgenen Daten",
+  ["During PvP matches and boss fights the game hides buff data from addons. With this on, the window shows one clearly labeled line listing your enabled buffs, instead of a stale list you might trust. Same as /br checklist."] = "In PvP-Gefechten und Bosskämpfen verbirgt das Spiel Buffdaten vor Addons. Ist dies aktiv, zeigt das Fenster eine deutlich beschriftete Zeile mit deinen aktivierten Buffs, statt einer veralteten Liste, der man vertrauen könnte. Wie /br checklist.",
+  ["Milestone note"] = "Meilensteinhinweis",
+  ["Every n casts made through BuffRadar, print a small note in chat that only you see. /br milestone <n> chooses the count. Off by default."] = "Alle n durch BuffRadar gewirkten Zauber erscheint ein kleiner Hinweis im Chat, den nur du siehst. /br milestone <n> wählt die Anzahl. Standardmäßig aus.",
 }

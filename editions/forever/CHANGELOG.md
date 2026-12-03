@@ -50,6 +50,24 @@ All three behaviours are covered by the offline fake-client gate and are
 
 ## Unreleased — WoW: Forever
 
+- **Forever's hidden buff data now explains itself.** When the game hides
+  buff data from addons (PvP matches and boss fights), the first unreadable
+  scan prints a one-time chat note saying BuffRadar paused and the title
+  shows (data hidden), instead of leaving a silently frozen list. While the
+  game hides data, the window can show a one-line checklist of your own
+  enabled buffs so the stale list cannot be mistaken for live data;
+  `/br checklist on|off` (Settings → Window) controls it, on by default.
+- **Optional cast milestones** (`/br milestone <n>` or `on|off`, off by
+  default): a self-only chat line every n casts made through BuffRadar.
+  The all-time stats summary (`/br stats all`) now leads with the all-time
+  total and the number of spells cast.
+- Offline client trials now pin the restricted-data behavior described
+  above (one-time note, checklist line and its setting, milestone cadence
+  and command), guarantee that camp-style auras such as Well Rested never
+  suppress class-buff coverage, and add a rank-cap churn regression so
+  rank-limit refactors cannot silently rewrite saved settings again. All
+  new settings and notes are covered by all five language packs, verified
+  by the localization check.
 - **Reset all settings** (`/br resetsettings confirm`, Settings → Data →
   "Reset settings"): restores every window, alert and behavior preference to
   its shipped default with an explicit confirmation step (the settings button

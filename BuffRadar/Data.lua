@@ -1660,6 +1660,19 @@ local L = {
   ["Restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept."] = "Restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept.",
   ["This restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept. Run /br resetsettings confirm to reset now."] = "This restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept. Run /br resetsettings confirm to reset now.",
   ["Settings reset: %d preferences restored to defaults."] = "Settings reset: %d preferences restored to defaults.",
+  ["The game is hiding buff data from addons (it does this in PvP matches and boss fights). BuffRadar pauses and the title shows (data hidden) until data is readable again."] = "The game is hiding buff data from addons (it does this in PvP matches and boss fights). BuffRadar pauses and the title shows (data hidden) until data is readable again.",
+  ["Data hidden — checklist of your buffs: %s"] = "Data hidden — checklist of your buffs: %s",
+  ["All-time total: %d casts across %d spells."] = "All-time total: %d casts across %d spells.",
+  ["BuffRadar milestone: %d buffs cast!"] = "BuffRadar milestone: %d buffs cast!",
+  ["Milestone note every %d casts through BuffRadar."] = "Milestone note every %d casts through BuffRadar.",
+  ["Milestone note off."] = "Milestone note off.",
+  ["Data-hidden checklist %s."] = "Data-hidden checklist %s.",
+  ["  /br checklist on|off  - show a checklist of your buffs while the game hides buff data"] = "  /br checklist on|off  - show a checklist of your buffs while the game hides buff data",
+  ["  /br milestone on|off|<n>  - a chat note every n casts (off by default)"] = "  /br milestone on|off|<n>  - a chat note every n casts (off by default)",
+  ["Checklist while data is hidden"] = "Checklist while data is hidden",
+  ["During PvP matches and boss fights the game hides buff data from addons. With this on, the window shows one clearly labeled line listing your enabled buffs, instead of a stale list you might trust. Same as /br checklist."] = "During PvP matches and boss fights the game hides buff data from addons. With this on, the window shows one clearly labeled line listing your enabled buffs, instead of a stale list you might trust. Same as /br checklist.",
+  ["Milestone note"] = "Milestone note",
+  ["Every n casts made through BuffRadar, print a small note in chat that only you see. /br milestone <n> chooses the count. Off by default."] = "Every n casts made through BuffRadar, print a small note in chat that only you see. /br milestone <n> chooses the count. Off by default.",
 }
 setmetatable(L, { __index = function(_, k) return k end })
 do

@@ -25,7 +25,9 @@
     "/br status [export]": "Literal command syntax; machine command names and options must remain unchanged.",
     "  /br rebuff <sec> | scale <n> | reset": "Literal command syntax; machine command names and options must remain unchanged.",
     "  /br buffs | toggle <KEY>": "Literal command syntax; machine command names and options must remain unchanged.",
-    "  /br rowgap <0-8> | iconsize <0|10-24>": "Literal command syntax; machine command names and options must remain unchanged."
+    "  /br rowgap <0-8> | iconsize <0|10-24>": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br checklist on|off  - show a checklist of your buffs while the game hides buff data": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br milestone on|off|<n>  - a chat note every n casts (off by default)": "Literal command syntax; machine command names and options must remain unchanged."
   },
   "esES": {
     "%d ms": "Numeric SI unit pattern",
@@ -52,7 +54,9 @@
     "/br status [export]": "Literal command syntax; machine command names and options must remain unchanged.",
     "  /br rebuff <sec> | scale <n> | reset": "Literal command syntax; machine command names and options must remain unchanged.",
     "  /br buffs | toggle <KEY>": "Literal command syntax; machine command names and options must remain unchanged.",
-    "  /br rowgap <0-8> | iconsize <0|10-24>": "Literal command syntax; machine command names and options must remain unchanged."
+    "  /br rowgap <0-8> | iconsize <0|10-24>": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br checklist on|off  - show a checklist of your buffs while the game hides buff data": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br milestone on|off|<n>  - a chat note every n casts (off by default)": "Literal command syntax; machine command names and options must remain unchanged."
   },
   "frFR": {
     "%d ms": "Numeric SI unit pattern",
@@ -85,7 +89,9 @@
     "/br status [export]": "Literal command syntax; machine command names and options must remain unchanged.",
     "  /br rebuff <sec> | scale <n> | reset": "Literal command syntax; machine command names and options must remain unchanged.",
     "  /br buffs | toggle <KEY>": "Literal command syntax; machine command names and options must remain unchanged.",
-    "  /br rowgap <0-8> | iconsize <0|10-24>": "Literal command syntax; machine command names and options must remain unchanged."
+    "  /br rowgap <0-8> | iconsize <0|10-24>": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br checklist on|off  - show a checklist of your buffs while the game hides buff data": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br milestone on|off|<n>  - a chat note every n casts (off by default)": "Literal command syntax; machine command names and options must remain unchanged."
   },
   "ruRU": {
     "%s: %s": "Pure formatting pattern",
@@ -99,7 +105,9 @@
     "/br status [export]": "Literal command syntax; machine command names and options must remain unchanged.",
     "  /br rebuff <sec> | scale <n> | reset": "Literal command syntax; machine command names and options must remain unchanged.",
     "  /br buffs | toggle <KEY>": "Literal command syntax; machine command names and options must remain unchanged.",
-    "  /br rowgap <0-8> | iconsize <0|10-24>": "Literal command syntax; machine command names and options must remain unchanged."
+    "  /br rowgap <0-8> | iconsize <0|10-24>": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br checklist on|off  - show a checklist of your buffs while the game hides buff data": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br milestone on|off|<n>  - a chat note every n casts (off by default)": "Literal command syntax; machine command names and options must remain unchanged."
   },
   "zhCN": {
     "target|macro": "Literal command syntax; machine command names and options must remain unchanged.",
@@ -111,6 +119,8 @@
     "/br status [export]": "Literal command syntax; machine command names and options must remain unchanged.",
     "  /br rebuff <sec> | scale <n> | reset": "Literal command syntax; machine command names and options must remain unchanged.",
     "  /br buffs | toggle <KEY>": "Literal command syntax; machine command names and options must remain unchanged.",
-    "  /br rowgap <0-8> | iconsize <0|10-24>": "Literal command syntax; machine command names and options must remain unchanged."
+    "  /br rowgap <0-8> | iconsize <0|10-24>": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br checklist on|off  - show a checklist of your buffs while the game hides buff data": "Literal command syntax; machine command names and options must remain unchanged.",
+    "  /br milestone on|off|<n>  - a chat note every n casts (off by default)": "Literal command syntax; machine command names and options must remain unchanged."
   }
 }

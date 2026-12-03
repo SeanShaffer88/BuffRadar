@@ -1193,7 +1193,7 @@ local function ApplyAppearance()
   if nearbyButton then nearbyButton:SetShown(not db.minimalChrome and not (db.clickThrough and db.locked)) end
   for i = 1, #rows do TintRowHover(rows[i]) end
   X.UIStyle.Register(title, "section", { font = "title", palette = true })
-  for _, label in ipairs({ countText, emptyText, overflowText, footerText, focusText, coverText,
+  for _, label in ipairs({ countText, emptyText, overflowText, footerText, focusText, frame.restrictText, coverText,
       selectedStatus and selectedStatus.text, frame.nextStatus and frame.nextStatus.text }) do
     X.UIStyle.Register(label, "section", { font = "help", palette = true })
   end
@@ -1739,6 +1739,8 @@ function X.ShowWindowStatus(text, keepPill)
     return
   end
   if focusText then SetShownIfChanged(focusText, false) end
+  local rt = frame and frame.restrictText
+  if rt then SetShownIfChanged(rt, false) end
   SetShownIfChanged(coverText, false)
   SetTextIfChanged(countText, "")
   SetShownIfChanged(overflowText, false)
@@ -1919,8 +1921,8 @@ function X.RefreshSelectedStatus()
   return text ~= nil
 end
 
-local function PaintQueueLayout(hint, coverShown, focusLine)
-  queueLayout = {hint, coverShown, focusLine}
+local function PaintQueueLayout(hint, coverShown, focusLine, restrictShown)
+  queueLayout = {hint, coverShown, focusLine, restrictShown}
   local selectedShown = X.RefreshSelectedStatus()
   local nextShown = frame.nextStatus and frame.nextStatus.fullText ~= nil
   if Minimal() then
@@ -1931,8 +1933,11 @@ local function PaintQueueLayout(hint, coverShown, focusLine)
     if frame.nextStatus then SetShownIfChanged(frame.nextStatus, false) end
     if coverText then SetShownIfChanged(coverText, false) end
     if focusText then SetShownIfChanged(focusText, false) end
+    local rt = frame and frame.restrictText
+    if rt then SetShownIfChanged(rt, false) end
   end
   local extras = (coverShown and 13 or 0) + (focusLine and 13 or 0) + (selectedShown and 16 or 0)
+    + (restrictShown and 13 or 0)
   local height = X.ReadUnitNumber(UIParent.GetHeight, UIParent)
   local minimum = topHeight + (Grid() and GRID_CELL or rowHeight) + FooterHeight() + 8 + extras + 16 + ((viewportCount or 0) > 1 and 14 or 0)
   if height and height / (db.scale or 1) - 12 < minimum then nextShown = false end
@@ -1965,6 +1970,14 @@ local function PaintQueueLayout(hint, coverShown, focusLine)
     focusText:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, y)
     focusText:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, y)
   end
+  local rt = frame and frame.restrictText
+  if rt then
+    rt:ClearAllPoints()
+    local y = FooterHeight() + 3 + (nextShown and 16 or 0) + (coverShown and 13 or 0)
+      + (focusLine and 13 or 0) + (selectedShown and 16 or 0)
+    rt:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, y)
+    rt:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, y)
+  end
   local shown, rowsTall = PaintRowViewport(false, extras)
   local h = topHeight + (shown > 0 and RowsHeight(rowsTall) or 18) + 8
   if hint then h = h + 13 end
@@ -1976,7 +1989,7 @@ end
 function X.RevealSelection(entry)
   if not viewport then return false end
   if db.viewMode == "buffs" then
-    if queueLayout then PaintQueueLayout(queueLayout[1], queueLayout[2], queueLayout[3]) end
+    if queueLayout then PaintQueueLayout(queueLayout[1], queueLayout[2], queueLayout[3], queueLayout[4]) end
     return true
   end
   if not frame:IsShown() then return false end
@@ -2171,7 +2184,25 @@ function X.RenderQueue(entries, n, sessionShow, wasAfterCombat)
     SetShownIfChanged(focusText, focusLine and true or false)
   end
 
-  PaintQueueLayout(hint, coverShown, focusLine)
+  -- Restricted-data checklist (1.26.0): the title mark alone says the list
+  -- is stale; this line says what to do about it while the setting is on.
+  local restrictLine = false
+  local rt = frame and frame.restrictText
+  if rt then
+    restrictLine = not Minimal() and not db.liteMode and db.restrictChecklist
+      and X.hid > 0 and (GetTime() - X.hid) < 10
+    if restrictLine and X.ChecklistBuffs then
+      local names = X.ChecklistBuffs()
+      restrictLine = names and #names > 0 or false
+      if restrictLine then
+        SetTextIfChanged(rt,
+          string_format(L["Data hidden — checklist of your buffs: %s"], table.concat(names, ", ")))
+      end
+    end
+    SetShownIfChanged(rt, restrictLine and true or false)
+  end
+
+  PaintQueueLayout(hint, coverShown, focusLine, restrictLine)
   if X.UpdateNearbyTargetAfterScan then X.UpdateNearbyTargetAfterScan() end
   UpdateCounter()
 
@@ -2432,6 +2463,17 @@ local function BuildStatusLabels()
   focusText:SetJustifyH("LEFT")
   if focusText.SetWordWrap then focusText:SetWordWrap(false) end
   focusText:Hide()
+
+  -- Restricted-data checklist (1.26.0): while the game hides aura values,
+  -- one clearly labeled line naming the player's own enabled buffs, so the
+  -- frozen list can't be mistaken for live data.
+  local restrictText = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  restrictText:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 9, FooterHeight() + 31)
+  restrictText:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, FooterHeight() + 31)
+  restrictText:SetJustifyH("LEFT")
+  if restrictText.SetWordWrap then restrictText:SetWordWrap(false) end
+  restrictText:Hide()
+  frame.restrictText = restrictText
 end
 
 local function BuildFooter()

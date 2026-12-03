@@ -1656,4 +1656,17 @@ NS.Locales.esES = {
   ["This restores every window, alert and behavior setting to its default. Profiles, ignored players, cast counts, cast history and plans are kept. Run /br resetsettings confirm to reset now."] = "Restaura todos los ajustes de ventana, alertas y comportamiento a su valor predeterminado. Se conservan los perfiles, los jugadores ignorados, los contadores, el historial de lanzamientos y los planes. Ejecuta /br resetsettings confirm para restablecer ahora.",
   ["Settings reset: %d preferences restored to defaults."] = "Ajustes restablecidos: %d preferencias vuelven a su valor predeterminado.",
 
+  ["The game is hiding buff data from addons (it does this in PvP matches and boss fights). BuffRadar pauses and the title shows (data hidden) until data is readable again."] = "El juego oculta los datos de las auras a los addons (lo hace en partidos de PvP y combates contra jefes). BuffRadar se pausa y el título muestra (data hidden) hasta que los datos vuelvan a ser legibles.",
+  ["Data hidden — checklist of your buffs: %s"] = "Datos ocultos — lista de tus beneficios: %s",
+  ["All-time total: %d casts across %d spells."] = "Total histórico: %d lanzamientos con %d hechizos.",
+  ["BuffRadar milestone: %d buffs cast!"] = "¡Hito de BuffRadar: %d beneficios lanzados!",
+  ["Milestone note every %d casts through BuffRadar."] = "Nota de hito cada %d lanzamientos con BuffRadar.",
+  ["Milestone note off."] = "Nota de hito desactivada.",
+  ["Data-hidden checklist %s."] = "Lista con datos ocultos %s.",
+  ["  /br checklist on|off  - show a checklist of your buffs while the game hides buff data"] = "  /br checklist on|off  - mostrar una lista de tus beneficios mientras el juego oculta los datos de las auras",
+  ["  /br milestone on|off|<n>  - a chat note every n casts (off by default)"] = "  /br milestone on|off|<n>  - una nota en el chat cada n lanzamientos (desactivada por defecto)",
+  ["Checklist while data is hidden"] = "Lista mientras los datos están ocultos",
+  ["During PvP matches and boss fights the game hides buff data from addons. With this on, the window shows one clearly labeled line listing your enabled buffs, instead of a stale list you might trust. Same as /br checklist."] = "En partidos de PvP y combates contra jefes, el juego oculta los datos de las auras a los addons. Con esto activado, la ventana muestra una línea claramente etiquetada con tus beneficios activados, en lugar de una lista obsoleta en la que podrías confiar. Igual que /br checklist.",
+  ["Milestone note"] = "Nota de hito",
+  ["Every n casts made through BuffRadar, print a small note in chat that only you see. /br milestone <n> chooses the count. Off by default."] = "Cada n lanzamientos hechos con BuffRadar, imprime una nota pequeña en el chat que solo tú ves. /br milestone <n> elige la cantidad. Desactivada por defecto.",
 }

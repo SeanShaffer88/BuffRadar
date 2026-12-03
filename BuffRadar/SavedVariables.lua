@@ -58,6 +58,8 @@ local DEFAULTS = {
   playSound = true,    -- water droplet when a new name shows up
   showCounter = true,  -- cast counter at the bottom of the window
   castsTotal = 0,      -- all-time casts made through BuffRadar
+  milestone = 0,       -- self-only chat note every n casts (0 = off) (1.26.0)
+  restrictChecklist = false, -- labeled checklist line while aura data is hidden (1.26.0)
   groupOnly = false,   -- only show the window while in a party or raid
   pauseInCities = true, -- stop scanning in major cities
   pauseInTowns = false, -- opt-in exact supported settlement pause
@@ -176,7 +178,7 @@ local DEFAULTS = {
 
 -- One canonical allowlist shared by session recovery and pre-upgrade recovery.
 local ordinaryPreferences = {}
-for key in ("locked includeSelf avoidPvP autoHide rebuff scale width cfgScale castMethod clickReg bgAlpha showTitle showBorder minimalChrome layoutMode playSound showCounter groupOnly pauseInCities pauseInTowns groupCast groupCastMin sortMode alertSound clickThrough muteInInstance showMinimap lowMana roleFilter showStrip idleFade pill queueTag consumables weaponWatch enterFlash scanThrottle growUp theme autoThemePriority findBox durationBars raidMarkers focusWatch pets auraWatch worldWatch drinkWatch twoCol rowGap iconSize tooltipLevel viewMode classColors showRealm nameTrim scalePerSpec gripSnap tagSymbols reduceMotion rangeWatch assumeRange fastAura modClick pullFlash fallSound compact textScale charPoint pauseInBG pauseTaxi watchDrop forecastSeconds smartPriority statusMinimap visualAlerts gamepadAlert liteMode simpleMode performanceMode debuffWatch readinessAura rememberPanelPositions matrixView selfStatusStrip restockEnabled restockSpendCap restockUnitCap bgColor enabled rebuffPer rankCap buffPrio alertSounds rowColors buffContext specScales restockTargets"):gmatch("%S+") do ordinaryPreferences[key]=true end
+for key in ("locked includeSelf avoidPvP autoHide rebuff scale width cfgScale castMethod clickReg bgAlpha showTitle showBorder minimalChrome layoutMode playSound showCounter groupOnly pauseInCities pauseInTowns groupCast groupCastMin sortMode alertSound clickThrough muteInInstance showMinimap lowMana roleFilter showStrip idleFade pill queueTag consumables weaponWatch enterFlash scanThrottle growUp theme autoThemePriority findBox durationBars raidMarkers focusWatch pets auraWatch worldWatch drinkWatch twoCol rowGap iconSize tooltipLevel viewMode classColors showRealm nameTrim scalePerSpec gripSnap tagSymbols reduceMotion rangeWatch assumeRange fastAura modClick pullFlash fallSound compact textScale charPoint pauseInBG pauseTaxi watchDrop forecastSeconds smartPriority statusMinimap visualAlerts gamepadAlert liteMode simpleMode performanceMode debuffWatch readinessAura rememberPanelPositions matrixView selfStatusStrip restockEnabled restockSpendCap restockUnitCap restrictChecklist milestone bgColor enabled rebuffPer rankCap buffPrio alertSounds rowColors buffContext specScales restockTargets"):gmatch("%S+") do ordinaryPreferences[key]=true end
 local function PreferenceKeys()
   local keys={};for key in pairs(ordinaryPreferences) do keys[key]=true end;return keys
 end
@@ -196,6 +198,7 @@ local ENUMS = {
 }
 local RANGES = { bgAlpha = { 0, 1 }, scale = { 0.5, 2 }, cfgScale = { 0.5, 2 },
                  width = { MIN_WIDTH, MAX_WIDTH }, rebuff = { 0, 3600 }, castsTotal = { 0, 1e9 },
+                 milestone = { 0, 10000 },
                  groupCastMin = { 2, 40 }, minimapAngle = { 0, 360 },
                  lowMana = { 0, 100 }, textScale = { 0.8, 1.5 }, idleFade = { 0, 90 },
                  rowGap = { 0, 8 }, iconSize = { 0, 24 }, nameTrim = { 0, 24 },
@@ -578,7 +581,7 @@ local function CleanSetting(key, value, default)
     if not IsNumber(value) then value = default end
     local range = RANGES[key]
     if range then value = Clamp(value, range[1], range[2]) end
-    if key == "castsTotal" or key == "forecastSeconds" or key == "readinessAura" or key == "restockSpendCap" or key == "restockUnitCap" then value = math.floor(value) end
+    if key == "castsTotal" or key == "milestone" or key == "forecastSeconds" or key == "readinessAura" or key == "restockSpendCap" or key == "restockUnitCap" then value = math.floor(value) end
   elseif type(value) ~= kind then
     return default
   elseif kind == "string" then
