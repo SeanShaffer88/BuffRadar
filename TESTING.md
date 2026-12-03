@@ -1,8 +1,16 @@
 # Testing and verification
 
-**Version:** BuffRadar 1.27.1 · WoW: Forever · Interface 16001 · Release Preparation
+**Version:** BuffRadar 1.28.0 · WoW: Forever · Interface 16001 · Release
 
-Current evidence is recorded in [1.27.1 validation](docs/FOREVER_1.27.1_VALIDATION.md).
+Current evidence is recorded in [1.28.0 validation](docs/FOREVER_1.28.0_VALIDATION.md).
+Candidate `BuffRadar-1.28.0-Forever.zip`, SHA-256
+`5f079fe97f9679b3116459f7a9596004e6a6d902544e15e54feaaf537e8f74a2`. The offline
+gate passed with 3,887 smoke steps and 0 errors, and real luacheck reported 0/0.
+Urgent sort, the plan tools, the buffed-you mark, onboarding and the minimal
+grid polish have not been run in the game: **Unverified** until SEAN's field
+pass using the 1.28.0 checklist section.
+
+Earlier record (1.27.1):
 The 1.27.1 tree fixes the settings look after SEAN's first in-game
 screenshots of 1.27.0: a plain gold sidebar list instead of red
 buttons, a taller window, fixed sliders, a wider scroll bar and a

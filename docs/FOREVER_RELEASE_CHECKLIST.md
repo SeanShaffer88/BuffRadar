@@ -6,7 +6,7 @@ Run this against the exact candidate ZIP after CI passes. Record the version, cl
 
 Candidate and offline verification are recorded in
 [1.28.0 validation](FOREVER_1.28.0_VALIDATION.md). Candidate:
-`BuffRadar-1.28.0-Forever.zip`, SHA-256 `@HASH@`.
+`BuffRadar-1.28.0-Forever.zip`, SHA-256 `5f079fe97f9679b3116459f7a9596004e6a6d902544e15e54feaaf537e8f74a2`.
 Everything below is **Unverified** in the native client.
 
 - `/br sort urgent`: with several players listed, the one whose buff runs
