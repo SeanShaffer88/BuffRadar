@@ -7,6 +7,15 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
+## 1.25.1: Self Diagnostics Without A Readable Name
+
+- **`/br why me` / `/br why self`:** `/br why` accepts `me` or `self` to
+  diagnose your own row directly, without relying on your character name
+  being readable.
+- **Translations restored:** the full self-diagnostic messages are back
+  in all five language packs (German, French, Spanish, Russian and
+  Simplified Chinese).
+
 ## 1.25.0: Minimal Chrome, Portrait Grid, Stronger Ranks, Per-Class Rules
 
 - **Minimal chrome** (`/br minimal [on|off]`, Settings → Window → Window

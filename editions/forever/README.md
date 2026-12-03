@@ -9,6 +9,13 @@ buffs — with their portrait, class-colored name and icons of what they still n
 Click a name to buff them. Press one key (or one macro) to buff the next person.
 Your character comes first by default.
 
+## New In 1.25.1
+
+`/br why` now accepts `me` or `self`: `/br why me` and `/br why self`
+diagnose your own row directly, without relying on your character name
+being readable. The full self-diagnostic messages are restored in all
+five language packs.
+
 ## New In 1.25.0
 
 - **Minimal chrome** (`/br minimal`): no title, bottom bars, background or
