@@ -27,3 +27,13 @@ prefer to keep private. Follow the [security policy](SECURITY.md) for security r
 
 Run the [Forever checklist](docs/FOREVER_RELEASE_CHECKLIST.md) when the change
 affects combat, bindings, restricted client data, or visible settings layout.
+
+## Translate
+
+The five language packs (`deDE`, `esES`, `frFR`, `ruRU`, `zhCN`) in
+[BuffRadar/Locales](BuffRadar/Locales) are machine-assisted and need native
+review. Pick a file, compare its values against the English strings used by
+the `L[...]` calls in the addon, and open a pull request with corrections.
+The gate's locale check (`tools/localecheck.py`, part of `tools/gate.sh` and
+CI) fails when a language pack is missing a key or its `%d`/`%s` placeholders
+or color codes drift, so a complete, well-formed pack passes automatically.

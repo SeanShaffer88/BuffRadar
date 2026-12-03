@@ -50,8 +50,8 @@ Special rules for this project:
   `SetScript("OnClick")` on a secure button.
 - **CI runs the gate** (`.github/workflows/ci.yml`) on main pushes and PRs.
   The Windows and POSIX wrappers call `tools/package.py`; CI compares their
-  digests. Real luacheck 1.2.0 remains a separate local check (included in
-  `tools/check.ps1` on Windows), not a CI dependency.
+  digests. Real luacheck 1.2.0 runs in CI (the `luacheck` job) and locally via
+  `tools/check.ps1` on Windows.
 - **Publishing:** keep the Retail docs frozen at 1.7.0; only the Forever ZIP
   ships. Verify the release source against the tested tree. `release.yml` runs
   on a `v*` tag matching the Forever TOC, publishes the ZIP and `SHA256SUMS.txt`,

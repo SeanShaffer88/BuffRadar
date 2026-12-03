@@ -16,6 +16,13 @@ and 1.15.33 (input hardening) passed the same day. 1.15.34 (file split,
 row hover highlight) is Unverified, as is 1.15.35 (macro, controller, nearby blessings, nameplate controls,
 and the TOC module refactor).
 
+Shared source, frozen Retail docs: the Lua source and the Retail `.toc`
+version advance with every release (one shared source, [decision
+2026-10-23](DECISIONS.md)); only the Forever ZIP ships, and the Retail
+edition's four-doc set stays frozen at 1.7.0 (SEAN, 2026-10-25). A Retail
+checkout can therefore run code newer than its docs describe, and Retail
+behaviour remains Unverified in a live Retail client.
+
 | Area | Target | State | Evidence (test / corpus) | Gap |
 |---|---|---|---|---|
 | Core list & casting | Missing-buff list for group + nearby players; click / keybind / macro casting; you first | Complete | Trial run: list building, click-cast paths (target/id/macro/rank), macro sync and exact-name failure handling in the applicable TOC-driven setups | In-game click-cast verified on Forever at 1.12.0; revised bar macro and hardware controller are Unverified |
