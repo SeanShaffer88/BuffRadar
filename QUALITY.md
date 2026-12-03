@@ -64,6 +64,13 @@ settings-window reskin is a presentation change inside the existing
 `UIStyle` module, scoped to the settings root so the main window's themed
 look is untouched; it is Unverified in game, so no dimension may honestly
 move yet. The evidence base grew by the native-settings-skin smoke step.
+Re-checked at the close of 1.27.1 (2026-12-03): **scores unchanged** — the
+visual fix pass (plain sidebar list, taller shell, slider and scrollbar
+fixes, swatch border) is again presentation-only inside `UIStyle`,
+`SettingsLayout` and one shell constant; SEAN's 1.27.0 screenshots are
+field evidence for what was wrong, and the fixed look is Unverified in
+game until his next pass, so no dimension moves. The skin smoke step
+grew to cover each fix.
 Scores are 0–5 per dimension (3 = meets the bar with evidence); the weighted
 total uses the §17 weights. A release under this regime requires: total ≥85,
 no dimension below 3, and no Fail. **The current total is 78** — the blockers

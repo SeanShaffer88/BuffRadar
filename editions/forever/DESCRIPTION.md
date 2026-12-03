@@ -54,6 +54,12 @@ need them.
   status and error messages, kept in step with the English strings by an
   automated completeness check.
 
+## What's New In 1.27.1
+
+The settings look got a fix pass: the left-hand list is plain gold
+text like the game's own list, the window is taller, sliders are
+clear with the value at the right end, and the scroll bar is wider.
+
 ## What's New In 1.27.0
 
 The settings window now matches the game's own Options window: dark

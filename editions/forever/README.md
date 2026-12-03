@@ -9,6 +9,14 @@ buffs — with their portrait, class-colored name and icons of what they still n
 Click a name to buff them. Press one key (or one macro) to buff the next person.
 Your character comes first by default.
 
+## New In 1.27.1
+
+Small fixes to the new settings look, from a first in-game pass:
+the left-hand page list is now a plain gold list like the game's
+own (no more red buttons), the window is taller, sliders have a
+clear track with the value at the right end, and the scroll bar is
+wider and easier to grab.
+
 ## New In 1.27.0
 
 The settings window now looks like the game's own Options window:

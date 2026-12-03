@@ -3,7 +3,7 @@ return function(step,fresh,_,_,forever)
   step("flat settings: six sidebar routes preserve content width and interaction identities",function()
     local f=fresh({},true);local X,c=f.X,f.client;X.OpenConfig(true);local cfg=c.BuffRadarConfig
     assert(cfg.template~="ButtonFrameTemplate" and not cfg.nativeTabs,"settings kept native bottom-tab chrome")
-    assert(cfg.size[1]==776 and cfg.size[2]==610,"sidebar compressed or changed original content shell")
+    assert(cfg.size[1]==776 and cfg.size[2]==700,"sidebar compressed or changed original content shell")
     for _,key in ipairs({"look","alerts","buffs","behavior","data","readiness"})do
       local button=cfg.tabBtns[key];assert(button and button.navigation.role=="tab")
       button:Click();assert(cfg.curTab==key and cfg.panels[key]:IsShown())
@@ -17,7 +17,7 @@ return function(step,fresh,_,_,forever)
     assert(cfg.simpleModeBtn:IsShown());X.SetPreference("simpleMode",false)
     assert(cfg.tabBtns.buffs:IsShown() and not f.db.simpleMode)
     c.UIParent.GetSize=function()return 800,600 end;f.db.cfgScale=2;X.RefreshConfig()
-    assert(cfg:GetScale()*776<=800 and cfg:GetScale()*610<=600,"flat settings do not fit small viewport")
+    assert(cfg:GetScale()*776<=800 and cfg:GetScale()*700<=600,"flat settings do not fit small viewport")
   end)
   step("flat settings: nested owned panels share chrome without breaking routes or theme cancel",function()
     local f=fresh({},true);local X,c=f.X,f.client;X.OpenConfig(true);local cfg=c.BuffRadarConfig
@@ -76,10 +76,33 @@ return function(step,fresh,_,_,forever)
     local layout=cfg.settingsLayout;local heading=layout.pages.look.sections[1].heading
     assert(heading.color and heading.color[1]==1 and heading.color[2]==1 and heading.color[3]==1,"section heading is not white")
     local selectedBg=cfg.tabBtns.look.uiStyleState.background
-    assert(selectedBg and selectedBg[1]==0.40 and selectedBg[2]==0.29,"selected page row lost its gold highlight")
+    assert(selectedBg and selectedBg[1]==0.52 and selectedBg[2]==0.38,"selected page row lost its gold highlight")
+    -- 1.27.1: the sidebar is a plain list — no red template fill on nav rows.
+    assert(cfg.tabBtns.look.uiStyleState.navTexturesCleared and cfg.tabBtns.look.normalTexture=="","page tab kept its red template fill")
+    local sectionBtn=layout.pages.look.sections[1].button
+    assert(sectionBtn.uiStyleState.navTexturesCleared and sectionBtn.normalTexture=="","section button kept its red template fill")
+    local idleBg=cfg.tabBtns.alerts.uiStyleState.background
+    assert(idleBg and idleBg[1]<0.1 and idleBg[2]<0.1,"unselected page row is not dark")
+    -- 1.27.1: scroll-driven selection keeps the gold fill on the section row.
+    assert(layout:Jump("look","size"))
+    local sizeBtn=layout.pages.look.sections[2].button
+    assert(sizeBtn.uiStyleState.selected and sizeBtn.uiStyleState.background[1]==0.52,"scrolled-to section lost its gold fill")
+    assert(not sectionBtn.uiStyleState.selected,"previous section kept a stale selection")
     local sliderRow
     for _,row in ipairs(layout.pages.look.rows)do if row.value then sliderRow=row;break end end
     assert(sliderRow and sliderRow.value.color and sliderRow.value.color[2]==0.82,"slider value is not gold")
+    -- 1.27.1: the value sits at the right end of the slider's own line.
+    local valuePoint=sliderRow.value.points[1]
+    assert(valuePoint and valuePoint[4]==508 and valuePoint[5]==-11,"slider value is not anchored at the right end of its line")
+    -- 1.27.1: slider thumbs are sized, and the scrollbar is wider with a tall gold thumb.
+    local thumb=sliderRow.widget:GetThumbTexture()
+    assert(thumb and thumb.size and thumb.size[1]==16 and thumb.size[2]==16,"content slider thumb is not sized")
+    local scrollSlider=layout.pages.look.slider
+    assert(scrollSlider.width==16,"settings scrollbar is not widened")
+    local scrollThumb=scrollSlider:GetThumbTexture()
+    assert(scrollThumb and scrollThumb.size and scrollThumb.size[1]==14 and scrollThumb.size[2]==36,"scrollbar thumb is not a tall bar")
+    -- 1.27.1: the color swatch wears the gold-brown border, not the white one.
+    assert(cfg.swatch.borderColor and cfg.swatch.borderColor[1]==0.55 and cfg.swatch.borderColor[2]==0.42 and cfg.swatch.borderColor[3]==0.18,"swatch border is not gold-brown")
     assert(not c.BuffRadarFrame.uiStyleState.nativePaint,"main window was pulled into the native skin")
     X.OpenThemePreview();assert(cfg.themePreviewPanel.sample.uiStyleState.native==false,"theme sample swatch lost its theme color opt-out")
     assert(cfg.closeBottomBtn,"bottom-right Close button missing")

@@ -232,8 +232,11 @@ function Owner:Reflow()
               row.rebuffLabel:SetShown(row.rebuff:IsShown())
             end
             if row.value then
+              -- Native style: the value sits at the right end of the slider's
+              -- own line (the slider spans 282..500), not underneath it.
               row.value:SetText(Text(row.entry.value));row.value:ClearAllPoints()
-              row.value:SetPoint("TOPLEFT",row.frame,"TOPLEFT",282,-30);body=math.max(body,38)
+              row.value:SetPoint("TOPLEFT",row.frame,"TOPLEFT",508,-11);row.value:SetWidth(36)
+              body=math.max(body,38)
             end
           end
           row.focusHeight=body+16
@@ -284,7 +287,7 @@ end
 function S.Attach(cfg,options)
   if not Safe()then return nil,true end
   local self=setmetatable({cfg=cfg,options=options,pages={},rows={},sectionButtons={},keep={},
-    contentWidth=548,viewportHeight=474},Owner)
+    contentWidth=548,viewportHeight=564},Owner)
   -- Probe the documented intrinsic interface before changing any existing page.
   -- A missing host capability leaves the original settings layout intact.
   local viewports={}
@@ -310,7 +313,7 @@ function S.Attach(cfg,options)
     panel:ClearAllPoints();panel:SetParent(viewport);panel:SetPoint("TOPLEFT",viewport,"TOPLEFT",0,0)
     viewport:SetScrollChild(panel)
     local slider=CreateFrame("Slider",nil,cfg)
-    slider:SetOrientation("VERTICAL");slider:SetWidth(12)
+    slider:SetOrientation("VERTICAL");slider:SetWidth(16)
     slider:SetPoint("TOPLEFT",viewport,"TOPRIGHT",6,0);slider:SetPoint("BOTTOMLEFT",viewport,"BOTTOMRIGHT",6,0)
     slider:SetThumbTexture("Interface\\Buttons\\WHITE8X8");slider:SetValueStep(24)
     X.UIStyle.Register(slider,"slider")

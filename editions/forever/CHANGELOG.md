@@ -2,6 +2,26 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.27.1 — WoW: Forever
+
+- **The settings sidebar now looks like the game's own list.** In
+  1.27.0 the page names on the left were red buttons. Now they are
+  plain gold words on the dark background, like the game's Options
+  window. The page you are on sits on a bright gold bar with dark
+  words, so it is easy to read.
+- **The settings window is taller.** More settings fit on the screen
+  at once, so you scroll less.
+- **Sliders are fixed.** The bar is now a clear dark track with a
+  gold-brown edge. The gold knob is full size and sits on the track.
+  The number sits at the right end of the bar, like the game's own
+  sliders.
+- **The scroll bar on the right is wider.** Its gold thumb is taller
+  and easier to grab.
+- **The background color box has a gold-brown border** instead of the
+  white one.
+- **Nothing about how settings work has changed.** Same pages, same
+  controls, same search. Your saved settings are untouched.
+
 ## 1.27.0 — WoW: Forever
 
 - **The settings window now looks like the game's own Options window.**

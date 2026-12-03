@@ -459,7 +459,7 @@ end)
 step("settings window uses a flat sidebar with six stable page routes", function()
   local cfg = env.BuffRadarConfig
   assert(cfg.template ~= "ButtonFrameTemplate" and not cfg.nativeTabs, "settings retained native bottom-tab chrome")
-  assert(cfg.size[1] == 776 and cfg.size[2] == 610, "flat shell must add sidebar space without compressing pages")
+  assert(cfg.size[1] == 776 and cfg.size[2] == 700, "flat shell must add sidebar space without compressing pages")
   local keys = { "look", "alerts", "buffs", "behavior", "data", "readiness" }
   for i = 1, #keys do
     local tab = assert(env["BuffRadarConfigTab" .. i], "BuffRadarConfigTab" .. i .. " missing")

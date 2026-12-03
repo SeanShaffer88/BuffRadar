@@ -532,3 +532,27 @@ swatch opts out (`native=false`) because its color is data, not
 chrome. Consequence: settings look native from 1.27.0; the main
 window is unchanged; the look is Unverified in game until seen in the
 native client.
+
+## 2026-12-03 — Native sidebar is a list, not buttons; settings shell grows (1.27.1)
+
+SEAN's in-game screenshots of 1.27.0 showed the native mode kept the
+`UIPanelButtonTemplate` fill on navigation widgets, so the sidebar
+rendered as a stack of red buttons and the selected section showed
+only a pale border; sliders rendered as a thin line with a tiny
+unsized thumb and the value underneath; the scroll thumb was a tiny
+gold square; the color swatch kept its white border. Decision: in
+native mode, navigation widgets drop their template fill entirely
+(normal/pushed/disabled textures cleared, hover highlight kept) so
+the `UIStyle` backdrop is the row — dark when idle, a brighter gold
+fill with near-black text when selected, including after
+scroll-driven selection changes. Native sliders get a gold-brown
+track edge and a sized thumb (16×16; a tall 14×36 bar on the vertical
+scrollbar, which widens to 16), and layout values move to the right
+end of the slider's line. The settings shell grows 610 → 700 tall
+(the existing fit-scale clamp already shrinks it on small screens)
+and the layout viewport grows by the same 90. The swatch border
+takes the native gold-brown. No texture paths were invented: every
+change reuses the backdrop, the cleared template, and the thumb
+texture the code already set. Consequence: the sidebar reads like
+the native Options list; the fixed look is Unverified in game until
+SEAN's next screenshot pass.

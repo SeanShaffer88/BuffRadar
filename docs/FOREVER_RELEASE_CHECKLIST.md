@@ -2,6 +2,31 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## 1.27.1 Settings Visual Fixes
+
+Candidate and offline verification are recorded in
+[1.27.1 validation](FOREVER_1.27.1_VALIDATION.md). Candidate:
+`BuffRadar-1.27.1-Forever.zip`, SHA-256
+`ce6d5fed270a44befb68710528ea29a9fd9165d902ee1823620c046c6ebe3545`.
+The fixed look is **Unverified** in the native client.
+
+- Open Settings: the left list must be plain gold words on the dark
+  background — no red buttons. The page you are on sits on a bright
+  gold bar with dark words. Click pages and scroll inside a page:
+  the section you reach must take the gold bar too.
+- Confirm the window is taller and more settings fit without
+  scrolling.
+- Check the sliders: a clear dark track with a gold-brown edge, a
+  full-size gold knob on the track, and the number at the right end
+  of the bar.
+- Check the right-hand scroll bar: wider, with a tall gold thumb
+  that is easy to grab.
+- Check the background color box: gold-brown border, and the box
+  shows your current background color.
+- Confirm the main BuffRadar window still shows your chosen theme,
+  and search plus keyboard navigation still work.
+- Record client build, language, exact ZIP digest and observed results.
+
 ## 1.27.0 Native Settings Look
 
 Candidate and offline verification are recorded in

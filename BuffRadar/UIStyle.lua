@@ -46,6 +46,19 @@ local function Options(data,options)
   if nativeTones[options.tone]then data.tone=options.tone end
   if type(options.alpha)=='number'and options.alpha>=0 and options.alpha<=1 then data.alpha=options.alpha end
 end
+local function ClearNavFill(widget,data)
+  -- The native sidebar is a plain list, not a stack of red buttons: drop
+  -- the template fill so the backdrop shows through (dark when idle, the
+  -- gold fill when selected) and keep only a hover highlight.
+  for _,key in ipairs({'Left','Middle','Right','NineSlice','Border','TitleBg'})do
+    local region=widget[key];local regionKind=type(region);if (regionKind=='table'or regionKind=='userdata')and region.Hide then region:Hide()end
+  end
+  if widget.SetNormalTexture then widget:SetNormalTexture('')end
+  if widget.SetPushedTexture then widget:SetPushedTexture('')end
+  if widget.SetDisabledTexture then widget:SetDisabledTexture('')end
+  if widget.SetHighlightTexture then widget:SetHighlightTexture(texture,'ADD')end
+  data.navTexturesCleared=true
+end
 local function Surface(widget,data)
   -- FontStrings are supported without frame/backdrop or child-region operations.
   local kind=widget.GetObjectType and widget:GetObjectType()or widget.kind
@@ -63,7 +76,9 @@ local function Surface(widget,data)
     data.edges[3]:SetPoint('TOPLEFT',widget,'TOPLEFT',0,0);data.edges[3]:SetPoint('BOTTOMLEFT',widget,'BOTTOMLEFT',0,0);data.edges[3]:SetWidth(1)
     data.edges[4]:SetPoint('TOPRIGHT',widget,'TOPRIGHT',0,0);data.edges[4]:SetPoint('BOTTOMRIGHT',widget,'BOTTOMRIGHT',0,0);data.edges[4]:SetWidth(1)
   end
-  if not data.nativePaint and(data.role=='button'or data.role=='navigation'or data.role=='close'or data.role=='check')then
+  if data.nativePaint and data.role=='navigation'then
+    ClearNavFill(widget,data)
+  elseif not data.nativePaint and(data.role=='button'or data.role=='navigation'or data.role=='close'or data.role=='check')then
     for _,key in ipairs({'Left','Middle','Right','NineSlice','Border','TitleBg'})do
       local region=widget[key];local regionKind=type(region);if (regionKind=='table'or regionKind=='userdata')and region.Hide then region:Hide()end
     end
@@ -87,7 +102,7 @@ local function Label(widget,data,light)
   local r,g,b=light,light,light
   if data.nativePaint then
     if data.isDisabled then r,g,b=.48,.48,.48
-    elseif data.role=='navigation'and data.selected then r,g,b=.09,.07,.02
+    elseif data.role=='navigation'and data.selected then r,g,b=.06,.05,.01
     else
       local tone=nativeTones[data.tone or(fontKey=='title'and'white'or fontKey=='help'and'muted'or'gold')]
       r,g,b=tone[1],tone[2],tone[3]
@@ -115,6 +130,10 @@ local function Paint(widget,data)
   if not Safe()then data.pending=true;return false end
   data.nativePaint=IsNative(widget,data)
   if not data.created then Surface(widget,data);data.created=true end
+  -- PanelWidget paints template buttons once as "button" at creation; when
+  -- the caller then registers the widget as "navigation", Surface has
+  -- already run, so clear the template fill here where the role is current.
+  if data.nativePaint and data.role=='navigation'and not data.navTexturesCleared then ClearNavFill(widget,data)end
   local bg=X.ThemeBackground and X.ThemeBackground()or neutral
   local edge=X.ThemeBorder and X.ThemeBorder()or accent
   if data.nativePaint and not data.palette then bg,edge=nativeBg,nativeEdge end
@@ -124,7 +143,7 @@ local function Paint(widget,data)
   local scale=(data.role=='row'and .52)or(data.role=='section'and .72)or 1
   local r,g,b=math.min(.18,bg[1]*scale+.025),math.min(.18,bg[2]*scale+.025),math.min(.20,bg[3]*scale+.025)
   if data.palette then r,g,b=bg[1],bg[2],bg[3]end
-  if data.nativePaint and data.role=='navigation'and selected then r,g,b=.40,.29,.07 end
+  if data.nativePaint and data.role=='navigation'and selected then r,g,b=.52,.38,.09 end
   local ar,ag,ab=edge[1],edge[2],edge[3]
   for i=0,10 do
     local t=i/10;local target=Luminance(r,g,b)>.4 and 0 or 1
@@ -135,6 +154,7 @@ local function Paint(widget,data)
   if selected then er,eg,eb=ar,ag,ab end
   if data.palette then er,eg,eb=edge[1],edge[2],edge[3]end
   if data.palette then r,g,b=bg[1],bg[2],bg[3]end
+  if data.nativePaint and data.role=='slider'and not data.palette then er,eg,eb=nativeEdge[1],nativeEdge[2],nativeEdge[3]end
   local alpha=data.alpha or(data.role=='panel'and 1 or .97)
   local border=data.border~=false
   data.background=data.background or{};data.accent=data.accent or{}
@@ -160,6 +180,16 @@ local function Paint(widget,data)
   if data.nativePaint and data.role=='slider'then
     local thumb=widget.GetThumbTexture and widget:GetThumbTexture()
     if thumb and thumb.SetVertexColor then thumb:SetVertexColor(.85,.65,.25,1)end
+    if thumb and thumb.SetSize then
+      -- An unsized thumb renders as a tiny diamond at the track's top edge;
+      -- give it the native slider's proportions (tall bar on the scrollbar).
+      if widget.GetOrientation and widget:GetOrientation()=='VERTICAL' then thumb:SetSize(14,36)
+      else thumb:SetSize(16,16)end
+    end
+  end
+  if data.nativePaint and data.role=='navigation'then
+    local hover=widget.GetHighlightTexture and widget:GetHighlightTexture()
+    if hover and hover.SetVertexColor then hover:SetVertexColor(ar,ag,ab,.18)end
   end
   if not data.nativePaint and(data.role=='button'or data.role=='navigation'or data.role=='close'or data.role=='check')then
     local hover=widget.GetHighlightTexture and widget:GetHighlightTexture()

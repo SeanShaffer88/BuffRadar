@@ -31,7 +31,7 @@ do
 local cfg
 local appliedSimpleMode
 local SelectTab
-local CONFIG_WIDTH, CONFIG_HEIGHT = 776, 610
+local CONFIG_WIDTH, CONFIG_HEIGHT = 776, 700
 local CONTENT_LEFT = 184  -- original 600-unit shell plus a 176-unit sidebar
 local K = {}  -- keyboard navigation and speech are opt-in for this settings session
 local Actions = { definitions = {}, byID = {} }
@@ -3726,7 +3726,7 @@ local function BuildConfig()
   if swatch.SetBackdrop then
     swatch:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8",
                          edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    swatch:SetBackdropBorderColor(0.8, 0.8, 0.8, 1)
+    swatch:SetBackdropBorderColor(0.55, 0.42, 0.18, 1)  -- gold-brown, like the native frame edge
   end
   swatch:SetScript("OnClick", OpenColorPicker)
   cfg.swatch = swatch

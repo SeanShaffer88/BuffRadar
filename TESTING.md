@@ -1,14 +1,15 @@
 # Testing and verification
 
-**Version:** BuffRadar 1.27.0 · WoW: Forever · Interface 16001 · Release Preparation
+**Version:** BuffRadar 1.27.1 · WoW: Forever · Interface 16001 · Release Preparation
 
-Current evidence is recorded in [1.27.0 validation](docs/FOREVER_1.27.0_VALIDATION.md).
-The 1.27.0 tree restyles the settings window (and the panels opened from
-it) to match the game's native Options window; the main window keeps
-its theme look and no setting or behavior changed. The new look has
-not received an in-game check; native behavior remains
-**Unverified**. The prior scoped settings-navigation evidence below applies
-to that UI only.
+Current evidence is recorded in [1.27.1 validation](docs/FOREVER_1.27.1_VALIDATION.md).
+The 1.27.1 tree fixes the settings look after SEAN's first in-game
+screenshots of 1.27.0: a plain gold sidebar list instead of red
+buttons, a taller window, fixed sliders, a wider scroll bar and a
+gold-brown swatch border. No setting or behavior changed. The fixed
+look has not received an in-game check; it remains **Unverified**.
+The prior scoped settings-navigation evidence below applies to that
+UI only.
 
 The 1.25.1 tree let `/br why` accept `me` or `self` to diagnose your own row
 without a readable character name, and restored the full self-diagnostic
