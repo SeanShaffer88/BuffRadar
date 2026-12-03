@@ -4,7 +4,7 @@
 
 local _, ns = ...
 local X = ns.X
-local DB_VERSION = 30
+local DB_VERSION = 31
 local PROFILE_MAX_BYTES = 4000
 local MIN_WIDTH, MAX_WIDTH = 180, 400
 
@@ -105,6 +105,12 @@ local DEFAULTS = {
   joinDigest = true,   -- one-line summary when joining a group (1.5.0)
   roleFilter = "ALL",  -- window list filter: "ALL", "TANK", "HEALER" or "DAMAGER" (1.5.0)
   showStrip = true,    -- buff toggle strip + filter chips under the title (1.5.0)
+  -- Show on window (1.29.0): one switch per window part.
+  showCount = true,     -- player count in the corner
+  showRoleTabs = true,  -- All / Tank / Heal / DPS tabs
+  showRowIcons = true,  -- missing-buff icons on list rows
+  showNextLine = true,  -- "Next buff" line above the footer
+  showSetupTip = true,  -- first-run Quick Setup tip
   scalePerSpec = false, -- remember a window scale per specialization (1.12.0)
   specScales = {},     -- spec key -> scale (1.12.0)
   gripSnap = true,     -- Shift while dragging a scale grip snaps to 75/100/125/150% (1.12.0)
@@ -180,7 +186,7 @@ local DEFAULTS = {
 
 -- One canonical allowlist shared by session recovery and pre-upgrade recovery.
 local ordinaryPreferences = {}
-for key in ("locked includeSelf avoidPvP autoHide rebuff scale width cfgScale castMethod clickReg bgAlpha showTitle showBorder minimalChrome layoutMode maxShown gridAlign playSound showCounter groupOnly pauseInCities pauseInTowns groupCast groupCastMin sortMode alertSound clickThrough muteInInstance showMinimap lowMana roleFilter showStrip idleFade pill queueTag consumables weaponWatch enterFlash scanThrottle growUp theme autoThemePriority findBox durationBars raidMarkers focusWatch pets auraWatch worldWatch drinkWatch twoCol rowGap iconSize tooltipLevel viewMode classColors showRealm nameTrim scalePerSpec gripSnap tagSymbols reduceMotion rangeWatch assumeRange fastAura modClick pullFlash fallSound compact textScale charPoint pauseInBG pauseTaxi watchDrop forecastSeconds smartPriority statusMinimap visualAlerts gamepadAlert liteMode simpleMode performanceMode debuffWatch readinessAura rememberPanelPositions matrixView selfStatusStrip restockEnabled restockSpendCap restockUnitCap restrictChecklist milestone bgColor enabled rebuffPer rankCap buffPrio alertSounds rowColors buffContext specScales restockTargets"):gmatch("%S+") do ordinaryPreferences[key]=true end
+for key in ("locked includeSelf avoidPvP autoHide rebuff scale width cfgScale castMethod clickReg bgAlpha showTitle showBorder minimalChrome layoutMode maxShown gridAlign playSound showCounter groupOnly pauseInCities pauseInTowns groupCast groupCastMin sortMode alertSound clickThrough muteInInstance showMinimap lowMana roleFilter showStrip showCount showRoleTabs showRowIcons showNextLine showSetupTip idleFade pill queueTag consumables weaponWatch enterFlash scanThrottle growUp theme autoThemePriority findBox durationBars raidMarkers focusWatch pets auraWatch worldWatch drinkWatch twoCol rowGap iconSize tooltipLevel viewMode classColors showRealm nameTrim scalePerSpec gripSnap tagSymbols reduceMotion rangeWatch assumeRange fastAura modClick pullFlash fallSound compact textScale charPoint pauseInBG pauseTaxi watchDrop forecastSeconds smartPriority statusMinimap visualAlerts gamepadAlert liteMode simpleMode performanceMode debuffWatch readinessAura rememberPanelPositions matrixView selfStatusStrip restockEnabled restockSpendCap restockUnitCap restrictChecklist milestone bgColor enabled rebuffPer rankCap buffPrio alertSounds rowColors buffContext specScales restockTargets"):gmatch("%S+") do ordinaryPreferences[key]=true end
 local function PreferenceKeys()
   local keys={};for key in pairs(ordinaryPreferences) do keys[key]=true end;return keys
 end
@@ -652,6 +658,9 @@ local function Migrate(saved)
   -- swaps the archived maps in/out whenever a different class logs in.
   -- v29 also adds minimalChrome / layoutMode; the defaults need no transform.
   -- v30 adds maxShown / gridAlign; the defaults need no transform.
+  -- v31 adds the Show on window parts. The role tabs used to share the
+  -- strip's switch, so they start in the same state and no window changes.
+  if previous < 31 then saved.showRoleTabs = saved.showStrip ~= false end
   if not X.classic then
     if saved.castMethod == "id" or saved.castMethod == "rank" then saved.castMethod = "target" end
     saved.groupCast = false

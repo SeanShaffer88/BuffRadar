@@ -188,7 +188,7 @@ step("login fallback sanitizes without migrating and later loads replace the liv
   client.BuffRadarDB = replacement
   onEvent(startup, "ADDON_LOADED", "BuffRadar")
   assert(replacement.dbVersion == 9 and not replacement.wizardSeen, "migration edited the input table")
-  assert(X.GetDB() == client.BuffRadarDB and X.GetDB().dbVersion == 30 and X.GetDB().wizardSeen,
+  assert(X.GetDB() == client.BuffRadarDB and X.GetDB().dbVersion == 31 and X.GetDB().wizardSeen,
     "normal load did not migrate and publish detached settings")
   assert(not X.Ignore.Has("BeforeLogin", "BeforeLogin"), "ignore index retained a replaced save")
   X.ApplyGeometry()
@@ -209,7 +209,7 @@ local fire = function(ev, ...)
 end
 step("ADDON_LOADED", function()
   fire("ADDON_LOADED", "BuffRadar")
-  assert(NS.X.GetDB() == env.BuffRadarDB and env.BuffRadarDB.dbVersion == 30
+  assert(NS.X.GetDB() == env.BuffRadarDB and env.BuffRadarDB.dbVersion == 31
     and env.BuffRadarDB.blessingComplement, "live settings or the complement default were not published")
   local pullFrame = NS.X.pullFrame
   if not NS.X.ApiCheck then return end -- not in the Retail TOC
@@ -1911,6 +1911,7 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
     rankCap = { ARCANE_INTELLECT = 2, ZERO = 0, BIG = 21, HALF = 1.5, TEXT = "2", lower = 1, [3] = 2 },
     profiles = { RaidNight = "BR1;scale=1.5", Bad = 42 },
     roleFilter = "SIDEWAYS", idleFade = 500, maxShown = 99, gridAlign = "diagonal",
+    showCount = "yes", showRowIcons = 7, showNextLine = "x", showSetupTip = {},
     customSpells = { 12345, "x", 0, 99999999, 12345 },
     autoProfile = { dungeon = "RaidNight", bad = 42, [3] = "x" },
     point = { "LEFT", "LEFT", 10, 20 },
@@ -1920,7 +1921,7 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   assert(d.castMethod == "target", "pre-v3 castMethod not reset: " .. tostring(d.castMethod))
   assert(d.clickReg == "both", "pre-v3 clickReg not reset: " .. tostring(d.clickReg))
   assert(d.includeSelf == true, "pre-v4 includeSelf not forced on")
-  assert(d.dbVersion == 30, "dbVersion not migrated to 30: " .. tostring(d.dbVersion))
+  assert(d.dbVersion == 31, "dbVersion not migrated to 31: " .. tostring(d.dbVersion))
   assert(d.assignmentEnabled == false and next(d.buffAssignments) == nil, "migration activated assignments")
   assert(next(d.blessingPreferences) == nil, "existing character got a blessing override")
   assert(d.wizardSeen == false, "ancient save should still count as a new user for the wizard")
@@ -1942,6 +1943,8 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   assert(d.maxShown == 15 and d.gridAlign == "left", "show-at-most or grid alignment not repaired: "
     .. tostring(d.maxShown) .. " " .. tostring(d.gridAlign))
   d.maxShown = 0
+  assert(d.showCount == true and d.showRowIcons == true and d.showNextLine == true
+    and d.showSetupTip == true and d.showRoleTabs == true, "Show on window parts not repaired to on")
   assert(d.profiles.RaidNight == "BR1;scale=1.5" and d.profiles.Bad == nil, "profiles not cleaned")
   assert(d.roleFilter == "ALL", "bad role filter not repaired: " .. tostring(d.roleFilter))
   assert(#d.customSpells == 1 and d.customSpells[1] == 12345, "custom spells not cleaned")
@@ -1953,7 +1956,7 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   env.BuffRadarDB = "junk"
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(type(d) == "table" and d.dbVersion == 30 and d.scale == 1,
+  assert(type(d) == "table" and d.dbVersion == 31 and d.scale == 1,
     "corrupt save not replaced with defaults")
   d.scale = 1
   -- a 1.7.0-era save (dbVersion 9): an existing user — the wizard
@@ -1961,27 +1964,43 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   env.BuffRadarDB = { dbVersion = 9 }
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 30 and d.wizardSeen == true,
+  assert(d.dbVersion == 31 and d.wizardSeen == true,
     "existing user not marked wizard-seen: " .. tostring(d.wizardSeen))
   d.dbVersion, d.assignmentEnabled, d.thornsAnyClassOutdoors = 18, true, nil
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 30 and d.thornsAnyClassOutdoors == false and d.assignmentEnabled,
+  assert(d.dbVersion == 31 and d.thornsAnyClassOutdoors == false and d.assignmentEnabled,
     "v18 settings did not gain an opt-in Thorns default while preserving assignments")
   d.dbVersion, d.autoThemePriority, d.theme = 19, nil, "ui.auto"
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 30 and d.theme == "ui.auto" and d.autoThemePriority == "",
+  assert(d.dbVersion == 31 and d.theme == "ui.auto" and d.autoThemePriority == "",
     "v19 migration changed Auto opt-in or failed to default the priority order")
   d.dbVersion, d.blessingComplement, d.plateRestore = 24, false, nil
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 30 and d.blessingComplement == true and not next(d.plateRestore) and d.assignmentEnabled,
+  assert(d.dbVersion == 31 and d.blessingComplement == true and not next(d.plateRestore) and d.assignmentEnabled,
     "v24 migration did not enable nearby blessing complement or lost existing settings")
   d.blessingComplement = false
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 30 and not d.blessingComplement, "a current-version opt-out did not persist")
+  assert(d.dbVersion == 31 and not d.blessingComplement, "a current-version opt-out did not persist")
+  -- v31: role tabs follow the old strip switch so no existing window changes.
+  d.dbVersion, d.showStrip, d.showRoleTabs = 30, false, nil
+  fire("ADDON_LOADED", "BuffRadar")
+  d = env.BuffRadarDB
+  assert(d.dbVersion == 31 and d.showRoleTabs == false and d.showStrip == false,
+    "v30 save with the strip off did not keep the role tabs off")
+  d.dbVersion, d.showStrip, d.showRoleTabs = 30, nil, nil
+  fire("ADDON_LOADED", "BuffRadar")
+  d = env.BuffRadarDB
+  assert(d.dbVersion == 31 and d.showRoleTabs == true and d.showStrip == true,
+    "v30 save with the default strip did not show the role tabs")
+  d.showRoleTabs = false
+  fire("ADDON_LOADED", "BuffRadar")
+  d = env.BuffRadarDB
+  assert(d.showRoleTabs == false, "a current-version role tab opt-out did not persist")
+  d.showRoleTabs = true
   d.blessingComplement = true
   d.plateRestore = { nameplateShowFriends = false, nameplateShowAll = true,
     [NS.X.friendlyPlateNamesCVar] = "0", nameplateShowEnemies = false }
@@ -6726,6 +6745,28 @@ end)
 -- Player request (after 1.25.0): in minimal mode hide the resize corners and
 -- close button, let the grid size itself, cap how many players show, and
 -- align grid icons left, centre or right.
+step("help button: the ? opens Quick Setup, like the New to BuffRadar tip", function()
+  local help = env.BuffRadarFrame.helpButton
+  if not env.__forever then
+    assert(help == nil, "Retail grew a help button")
+    return
+  end
+  assert(help and help.scripts.OnClick, "the ? button is not reachable")
+  local opened = 0
+  local real = NS.X.OpenWizard
+  NS.X.OpenWizard = function() opened = opened + 1 end
+  local ok, err = pcall(help.scripts.OnClick, help, "LeftButton")
+  NS.X.OpenWizard = real
+  assert(ok, err)
+  assert(opened == 1, "the ? button did not open Quick Setup")
+  local lines, oldAdd = {}, env.GameTooltip.AddLine
+  env.GameTooltip.AddLine = function(_, text) lines[#lines + 1] = tostring(text) end
+  help.scripts.OnEnter(help)
+  env.GameTooltip.AddLine = oldAdd
+  local said = table.concat(lines, " | ")
+  assert(said:find(NS.X.L["Quick Setup"], 1, true), "the ? tooltip does not say Quick Setup: " .. said)
+  help.scripts.OnLeave(help)
+end)
 step("minimal grid: hidden controls, self-sizing, show-at-most cap and alignment", function()
   local X, O, db = NS.X, env.__over, env.BuffRadarDB
   local slash, frame = env.SlashCmdList.BUFFRADAR, env.BuffRadarFrame
@@ -7661,8 +7702,9 @@ step("Forever nearby diagnostics update their own panel and verify explicit name
     X.playersSeen = nil
     local tally, n = X.tally, #chat
     local cast = env.BuffRadarNextButton:GetAttribute("unit")
-    assert(help:IsShown(), "nearby help missing from the titleless window with eligible players")
-    help:Click()
+    assert(help:IsShown(), "the ? button is missing from the titleless window with eligible players")
+    -- The ? opens Quick Setup since 1.29.0; nearby diagnostics stay on /br nearby.
+    env.SlashCmdList.BUFFRADAR("nearby")
     local panel = env.BuffRadarNearbyDiagnostics
     assert(panel:IsShown() and panel.togglePlates:IsShown() and panel.nameplates:GetText() == "Friendly nameplates: Off",
       "off nameplates did not offer an action in the diagnostics panel")
@@ -9135,7 +9177,7 @@ step("/br selftest prints a paste-able block (1.4.0)", function()
   local n = #chat
   env.SlashCmdList.BUFFRADAR("selftest")
   assert(chatSince(n,NS.X.L["BuffRadar self-test -- paste this whole block into a bug report:"]), "no self-test header")
-  assert(chatSince(n, "dbVersion 30"), "self-test missing dbVersion")
+  assert(chatSince(n, "dbVersion 31"), "self-test missing dbVersion")
   assert(chatTemplate(n,"  sync %s · requests %s · role filter %s · profiles %d · idle fade %s"), "self-test missing the 1.5.0 state line")
   assert(chatTemplate(n,"  pill %s · queue tag %s · consumables %s · custom spells %d · buddy split %s · uptime %s"), "self-test missing the 1.6.0 state line")
   assert(chatTemplate(n,"  readypost %s · pinned %s · weapon watch %s · entry reminder %s · throttle %s · covering %d · history %d"), "self-test missing the 1.7.0 state line")
@@ -9884,10 +9926,10 @@ do
 
   step("v23 migration keeps Simple and Performance Mode defaults explicit", function()
     local migrated = FeatureClient({ dbVersion = 23, simpleMode = true, performanceMode = true })
-    assert(migrated.db.dbVersion == 30 and migrated.db.simpleMode and migrated.db.performanceMode,
+    assert(migrated.db.dbVersion == 31 and migrated.db.simpleMode and migrated.db.performanceMode,
       "v23 mode preferences were not preserved")
     local defaults = FeatureClient({ dbVersion = 23 })
-    assert(defaults.db.dbVersion == 30 and defaults.db.simpleMode == false
+    assert(defaults.db.dbVersion == 31 and defaults.db.simpleMode == false
       and defaults.db.performanceMode == false, "v23 did not receive safe mode defaults")
   end)
 
@@ -9898,7 +9940,7 @@ do
         { spellID = 700, unit = "focus", encounterID = 99 }, { spellID = 701, unit = "target", encounterID = 0 },
         { spellID = math.huge, unit = "player", encounterID = 0 } } })
     local db, X = f.db, f.X
-    assert(db.dbVersion == 30 and db.forecastSeconds == 300 and not db.smartPriority
+    assert(db.dbVersion == 31 and db.forecastSeconds == 300 and not db.smartPriority
       and db.readinessAura == 0 and db.statusMinimap, "new scalar defaults or validation were wrong")
     assert(db.instancePriority[12] == "FORTITUDE" and not db.instancePriority[0] and not db.instancePriority[11]
       and #db.debuffRules == 1 and db.debuffRules[1].encounterID == 21, "invalid or duplicate rule survived sanitation")

@@ -2613,15 +2613,18 @@ local function BuildFooter()
     help:SetHighlightFontObject("GameFontHighlight")
     help:SetText("?")
     help:SetShown(not (db.clickThrough and db.locked))
+    -- The ? opens Quick Setup, the same window as the "New to BuffRadar?"
+    -- tip (player request, 1.29.0). Nearby diagnostics stay on /br nearby.
     help:SetScript("OnClick", function()
-      if X.OpenNearbyDiagnostics then X.OpenNearbyDiagnostics() end
+      if X.OpenWizard then X.OpenWizard() end
     end)
     help:SetScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      GameTooltip:AddLine(L["Why Is Someone Missing?"])
+      GameTooltip:AddLine(L["Quick Setup"])
       GameTooltip:Show()
     end)
     help:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    frame.helpButton = help
   end
 
   footerText = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
