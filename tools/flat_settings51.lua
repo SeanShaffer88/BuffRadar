@@ -64,5 +64,26 @@ return function(step,fresh,_,_,forever)
       end
     end
   end)
+  step("native settings skin: settings root paints native while the main window stays flat",function()
+    local f=fresh({},true);local X,c=f.X,f.client;X.OpenConfig(true);local cfg=c.BuffRadarConfig
+    X.UIStyle.Refresh()
+    assert(cfg.uiStyleState.nativePaint,"settings root did not paint with the native skin")
+    assert(cfg.titleCheck.uiStyleState.nativePaint,"settings checkbox did not paint with the native skin")
+    local labelColor=cfg.titleCheck.label.color
+    assert(labelColor and labelColor[1]==1 and labelColor[2]==0.82 and labelColor[3]==0,"settings row label is not gold")
+    local titleColor=cfg.pageTitle.color
+    assert(titleColor and titleColor[1]==1 and titleColor[2]==1 and titleColor[3]==1,"page title is not white")
+    local layout=cfg.settingsLayout;local heading=layout.pages.look.sections[1].heading
+    assert(heading.color and heading.color[1]==1 and heading.color[2]==1 and heading.color[3]==1,"section heading is not white")
+    local selectedBg=cfg.tabBtns.look.uiStyleState.background
+    assert(selectedBg and selectedBg[1]==0.40 and selectedBg[2]==0.29,"selected page row lost its gold highlight")
+    local sliderRow
+    for _,row in ipairs(layout.pages.look.rows)do if row.value then sliderRow=row;break end end
+    assert(sliderRow and sliderRow.value.color and sliderRow.value.color[2]==0.82,"slider value is not gold")
+    assert(not c.BuffRadarFrame.uiStyleState.nativePaint,"main window was pulled into the native skin")
+    X.OpenThemePreview();assert(cfg.themePreviewPanel.sample.uiStyleState.native==false,"theme sample swatch lost its theme color opt-out")
+    assert(cfg.closeBottomBtn,"bottom-right Close button missing")
+    cfg:Show();cfg.closeBottomBtn:Click();assert(not cfg:IsShown(),"bottom-right Close button did not hide settings")
+  end)
 
 end

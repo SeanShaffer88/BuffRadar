@@ -54,6 +54,14 @@ need them.
   status and error messages, kept in step with the English strings by an
   automated completeness check.
 
+## What's New In 1.27.0
+
+The settings window now matches the game's own Options window: dark
+panels, gold-brown borders, gold labels, white headings, native
+checkboxes, buttons and sliders, and a Close button at the bottom
+right. The main window keeps its theme look, and every setting works
+exactly as before.
+
 ## What's New In 1.26.0
 
 Forever hides buff data from addons during PvP matches and boss fights.

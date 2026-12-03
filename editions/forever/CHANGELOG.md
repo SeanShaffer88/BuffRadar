@@ -2,6 +2,24 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.27.0 — WoW: Forever
+
+- **The settings window now looks like the game's own Options window.**
+  The panels are dark blue-black with gold-brown borders. The title sits
+  in gold at the top center. Page names run down the left side in gold,
+  and the page you are on sits on a gold highlight. Section headings are
+  large and white. Row labels are gold, checkboxes show the game's real
+  gold check, and buttons, dropdowns and sliders keep the game's own
+  look. A red-brown Close button sits at the bottom right, next to the
+  keyboard navigation button. Panels opened from Settings (display
+  options, blessings, assignments, spell ranks, theme preview and the
+  rest) use the same look.
+- **The main BuffRadar window did not change.** It keeps the theme look
+  you picked. Only the settings window and its panels were restyled.
+- **Nothing about how settings work has changed.** Same pages, same
+  controls, same search, same keyboard navigation. Your saved settings
+  are untouched.
+
 ## 1.26.0 — WoW: Forever
 
 - **When the game hides buff info, BuffRadar now tells you.** In PvP matches

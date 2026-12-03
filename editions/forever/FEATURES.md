@@ -7,6 +7,23 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
+## 1.27.0: Settings Window Matches the Game's Options Window
+
+- **Native settings look:** the settings window and the panels opened
+  from it now use the game's own style — dark blue-black panels,
+  gold-brown borders, a centered gold title, gold page and row labels,
+  large white section headings, native checkboxes with the real gold
+  check, native buttons, dropdowns and sliders, a gold highlight on the
+  selected page and section, and a Close button at the bottom right.
+- **Scoped to settings only:** the main window keeps the user's chosen
+  theme. The skin is applied by `UIStyle` only to widgets inside the
+  settings root; the theme preview's sample swatch still shows the
+  previewed theme color.
+- **No behavior change:** pages, controls, settings search and keyboard
+  navigation work exactly as before, and no saved setting changed
+  (`dbVersion` stays 29). The new look is **Unverified** in game until
+  it has been seen in the native client.
+
 ## 1.26.0: Restricted-Data Clarity, Milestones, All-Time Totals, Reset
 
 - **Hidden-data note:** the first scan taken while Forever hides aura

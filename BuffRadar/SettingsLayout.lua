@@ -157,18 +157,20 @@ function Owner:Add(page,section,entry,options)
   for _,member in ipairs(row.widgets)do self.rows[member]=row end
   if options.kind~="cell" then
     widget:SetParent(frame)
-    row.label=options.caption or widget.label or frame:CreateFontString(nil,"OVERLAY","GameFontHighlight")
+    row.label=options.caption or widget.label or frame:CreateFontString(nil,"OVERLAY","GameFontNormal")
     row.label:SetJustifyH("LEFT");row.label:SetWordWrap(true)
   else row.primary:SetParent(frame) end
   row.help=frame:CreateFontString(nil,"OVERLAY","GameFontDisableSmall")
   row.help:SetJustifyH("LEFT");row.help:SetWordWrap(true)
   if entry.role=="slider" then
     row.value=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+    row.value:SetTextColor(1,0.82,0)  -- slider values in gold, like the native window
     row.value:SetJustifyH("LEFT")
   end
   if row.kind=="buff" then
     row.rebuff=row.widgets[2];row.rebuff:SetParent(frame)
     row.rebuffLabel=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+    row.rebuffLabel:SetTextColor(1,0.82,0)
     row.rebuffLabel:SetText(X.L["Rebuff (s)"])
   end
   if entry.role=="check" then widget.FitLabel=function()self:FitCheck(row)end end
@@ -263,7 +265,7 @@ function Owner:Reflow()
   return true
 end
 function Owner:PositionNavigation()
-  local y=78
+  local y=48
   for _,key in ipairs(pageOrder)do
     local button=self.cfg.tabBtns[key]
     button:ClearAllPoints();button:SetPoint("TOPLEFT",self.cfg,"TOPLEFT",12,-y);button:SetSize(152,28)
@@ -327,7 +329,8 @@ function S.Attach(cfg,options)
     slider:SetScript("OnValueChanged",function(_,value)if not state.settingSlider then self:SetOffset(key,value)end end)
     for index,definition in ipairs(definitions[key])do
       local section={id=definition[1],title=X.L[definition[2]],top=0}
-      section.heading=panel:CreateFontString(nil,"OVERLAY","GameFontNormal")
+      section.heading=panel:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+      section.heading:SetTextColor(1,1,1)  -- white section headings, like the native Mouse heading
       self.keep[section.heading]=true
       section.heading:SetText(section.title)
       section.button=X.PanelWidget("Button",nil,cfg,"UIPanelButtonTemplate")
@@ -394,7 +397,7 @@ function S.Attach(cfg,options)
     if not self.keep[font]then font:Hide()end
   end end
   -- The existing page title remains the content header; search controls retain their callbacks.
-  cfg.pageTitle:ClearAllPoints();cfg.pageTitle:SetPoint("TOPLEFT",cfg,"TOPLEFT",184,-18)
+  cfg.pageTitle:ClearAllPoints();cfg.pageTitle:SetPoint("TOPLEFT",cfg,"TOPLEFT",184,-42)
   self:Select(cfg.curTab or"look")
   return self,false
 end

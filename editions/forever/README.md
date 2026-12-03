@@ -9,6 +9,16 @@ buffs — with their portrait, class-colored name and icons of what they still n
 Click a name to buff them. Press one key (or one macro) to buff the next person.
 Your character comes first by default.
 
+## New In 1.27.0
+
+The settings window now looks like the game's own Options window:
+dark blue-black panels with gold-brown borders, a gold title at the
+top, gold page names down the left side with the current page on a
+gold highlight, large white section headings, gold row labels, and
+the game's real checkboxes, buttons, dropdowns and sliders. A Close
+button sits at the bottom right. The main window keeps its theme
+look, and all settings work exactly as before.
+
 ## New In 1.26.0
 
 When the game hides buff data from addons (PvP matches and boss fights),

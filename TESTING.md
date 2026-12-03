@@ -1,12 +1,12 @@
 # Testing and verification
 
-**Version:** BuffRadar 1.26.0 · WoW: Forever · Interface 16001 · Release Preparation
+**Version:** BuffRadar 1.27.0 · WoW: Forever · Interface 16001 · Release Preparation
 
-Current evidence is recorded in [1.26.0 validation](docs/FOREVER_1.26.0_VALIDATION.md).
-The 1.26.0 tree adds the restricted-data UX (one-time hidden-data note,
-data-hidden checklist), optional cast milestones, all-time totals in
-`/br stats all`, and the confirmed reset-all-settings command. The new
-behavior has not received an in-game check; native behavior remains
+Current evidence is recorded in [1.27.0 validation](docs/FOREVER_1.27.0_VALIDATION.md).
+The 1.27.0 tree restyles the settings window (and the panels opened from
+it) to match the game's native Options window; the main window keeps
+its theme look and no setting or behavior changed. The new look has
+not received an in-game check; native behavior remains
 **Unverified**. The prior scoped settings-navigation evidence below applies
 to that UI only.
 

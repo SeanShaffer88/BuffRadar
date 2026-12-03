@@ -334,7 +334,7 @@ end
 function K.Build()
   local button = X.PanelWidget("Button", nil, cfg, "UIPanelButtonTemplate")
   button:SetSize(166, 22)
-  button:SetPoint("BOTTOMRIGHT", cfg, "BOTTOMRIGHT", -16, 9)
+  button:SetPoint("BOTTOMRIGHT", cfg, "BOTTOMRIGHT", -112, 9)
   button:SetText(L["Keyboard Navigation"])
   button:SetScript("OnClick", function()
     if K.active then K.Stop() else K.Start(false) end
@@ -500,7 +500,7 @@ local function MakeCheck(parent, label, getter, setter)
   cb:SetPushedTexture("Interface\\Buttons\\UI-CheckBox-Down")
   cb:SetHighlightTexture("Interface\\Buttons\\UI-CheckBox-Highlight", "ADD")
   cb:SetCheckedTexture("Interface\\Buttons\\UI-CheckBox-Check")
-  cb.label = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  cb.label = cb:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   cb.label:SetPoint("LEFT", cb, "RIGHT", 4, 1)
   cb.label:SetText(label)
   cb.FitLabel = function(self)  -- the label is part of the click target, not just the box
@@ -3318,7 +3318,7 @@ do
     panel.sample = X.PanelWidget("Frame", nil, panel, BackdropTemplateMixin and "BackdropTemplate" or nil)
     panel.sample:SetSize(504, 76)
     panel.sample:SetPoint("TOPLEFT", 18, -151)
-    X.UIStyle.Apply(panel.sample,"panel")
+    X.UIStyle.Apply(panel.sample,"panel",{native=false})  -- the sample swatch shows the previewed theme color, not the settings skin
     local sample = panel.sample:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     sample:SetPoint("TOPLEFT", 14, -12)
     sample:SetText(addonName .. "\n" .. L["Missing buff"])
@@ -3645,6 +3645,7 @@ local function BuildConfig()
   db = X.GetDB()
   -- Flat shell adds a sidebar without compressing existing page coordinates.
   cfg = X.PanelWidget("Frame", "BuffRadarConfig", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  X.UIStyle.SetNativeRoot(cfg)  -- 1.27.0: everything inside cfg paints with the native settings skin
   X.UIStyle.Register(cfg,"panel")
   cfg:SetSize(CONFIG_WIDTH, CONFIG_HEIGHT)
   cfg.navControls = {}
@@ -3659,15 +3660,15 @@ local function BuildConfig()
   cfg:SetScript("OnDragStart", function(self) K.Stop();self:StartMoving() end)
   if UISpecialFrames then table.insert(UISpecialFrames, "BuffRadarConfig") end
   local settingsHeader = cfg:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  settingsHeader:SetPoint("TOPLEFT",16,-12);settingsHeader:SetWidth(152);settingsHeader:SetHeight(44);settingsHeader:SetJustifyH("LEFT");settingsHeader:SetWordWrap(true);settingsHeader:SetText(L["BuffRadar Settings"])
-  X.UIStyle.Register(settingsHeader,"section",{font="title"})
+  settingsHeader:SetPoint("TOP",cfg,"TOP",0,-9);settingsHeader:SetWidth(500);settingsHeader:SetHeight(24);settingsHeader:SetJustifyH("CENTER");settingsHeader:SetWordWrap(false);settingsHeader:SetText(L["BuffRadar Settings"])
+  X.UIStyle.Register(settingsHeader,"section",{font="title",tone="gold",native=true})
   cfg.closeButton = X.PanelWidget("Button", nil, cfg, "UIPanelCloseButton")
   cfg.closeButton:SetPoint("TOPRIGHT", -2, -2)
   cfg.closeButton:SetScript("OnClick", function() cfg:Hide() end)
   K.Register(cfg.closeButton, cfg, L["Close settings"], "button")
   cfg.pageTitle=cfg:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
-  cfg.pageTitle:SetPoint("TOPLEFT",CONTENT_LEFT,-18);cfg.pageTitle:SetWidth(360);cfg.pageTitle:SetJustifyH("LEFT")
-  X.UIStyle.Register(cfg.pageTitle,"section",{font="title"})
+  cfg.pageTitle:SetPoint("TOPLEFT",CONTENT_LEFT,-42);cfg.pageTitle:SetWidth(360);cfg.pageTitle:SetJustifyH("LEFT")
+  X.UIStyle.Register(cfg.pageTitle,"section",{font="title",native=true})
   cfg.panels, cfg.tabBtns = {}, {}
   cfg.nativeTabs = false
   local tabDefs = {
@@ -3677,7 +3678,7 @@ local function BuildConfig()
   for i, td in ipairs(tabDefs) do
     local key,label=td[1],td[2]
     local btn=X.PanelWidget("Button","BuffRadarConfigTab"..i,cfg,"UIPanelButtonTemplate")
-    btn:SetSize(152,46);btn:SetText(label);btn:SetPoint("TOPLEFT",12,-70-(i-1)*54)
+    btn:SetSize(152,28);btn:SetText(label);btn:SetPoint("TOPLEFT",12,-46-(i-1)*32)
     btn:SetScript("OnClick",function() SelectTab(key);RefreshConfig() end)
     local text=btn.GetFontString and btn:GetFontString()
     if text then text:SetWidth(136);text:SetWordWrap(true);text:SetJustifyH("LEFT") end
@@ -4913,6 +4914,10 @@ local function BuildConfig()
   X.BindPanelPosition(cfg, "settings", 0)
   K.Build()
   Tip(cfg.navButton, L["Keyboard Navigation"], navigationHelp)
+  -- Native-style Close button at the bottom-right, mirroring the game's
+  -- Options window; it does exactly what the X button does.
+  cfg.closeBottomBtn = MakeButton(cfg, L["Close"], 90, function() cfg:Hide() end)
+  cfg.closeBottomBtn:SetPoint("BOTTOMRIGHT", cfg, "BOTTOMRIGHT", -16, 9)
   cfg:HookScript("OnHide", function()
     K.Stop(true)
     CloseSearch()

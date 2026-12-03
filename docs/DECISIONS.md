@@ -510,3 +510,25 @@ because they were cohesive (all settings, all commands). Consequence: new
 features land in their own files; `BuffRadar.lua` grows only by necessity;
 revisit if a similarly cohesive slice emerges, or if the locals budget
 approaches the limit again — it peaked at 194/200 before the first split.
+
+## 2026-12-02 — Settings window wears the game's native look; the main window keeps its theme
+
+SEAN asked for the settings window to match the native WoW: Forever
+Options window (dark blue-black panels, gold-brown borders, gold labels,
+white headings, native checkboxes, buttons and sliders). The flat
+`UIStyle` theme was the reason settings looked nothing like the game:
+it stripped native button textures and replaced the checkbox check
+with a white square. Decision: `UIStyle` gains a settings-scoped
+native mode — widgets inside the settings root (`SetNativeRoot(cfg)`)
+keep their native textures and paint with the native palette, gold
+row labels, white titles and a gold highlight on the selected page or
+section, while every other widget keeps the flat themed paint.
+Alternatives: restyle everything (rejected — the main window's theme
+choice is the user's, and SEAN's request named the settings window),
+and hand-paint ornate frame textures (rejected — no verified texture
+paths beyond the ones the codebase already uses; the native template
+chrome plus the palette carries the look). The theme preview's sample
+swatch opts out (`native=false`) because its color is data, not
+chrome. Consequence: settings look native from 1.27.0; the main
+window is unchanged; the look is Unverified in game until seen in the
+native client.

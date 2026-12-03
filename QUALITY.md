@@ -59,6 +59,11 @@ nothing parked), Performance 3→4 (budget defined and gate-enforced; the
 performance waiver is **closed**), Diagnostics 3→4 (the diagnostics pass
 shipped). Maintainability stays 3: the main file is back near 9,700 lines.
 **Total 74→78.**
+Re-checked at the close of 1.27.0 (2026-12-02): **scores unchanged** — the
+settings-window reskin is a presentation change inside the existing
+`UIStyle` module, scoped to the settings root so the main window's themed
+look is untouched; it is Unverified in game, so no dimension may honestly
+move yet. The evidence base grew by the native-settings-skin smoke step.
 Scores are 0–5 per dimension (3 = meets the bar with evidence); the weighted
 total uses the §17 weights. A release under this regime requires: total ≥85,
 no dimension below 3, and no Fail. **The current total is 78** — the blockers
