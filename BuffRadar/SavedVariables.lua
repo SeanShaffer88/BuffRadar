@@ -190,7 +190,7 @@ for k in pairs(DEFAULTS) do KNOWN_KEYS[k] = true end
 local ENUMS = {
   castMethod = { target = true, id = true, macro = true, rank = true },
   clickReg = { both = true, down = true, up = true },
-  sortMode = { name = true, role = true, distance = true, need = true },
+  sortMode = { name = true, role = true, distance = true, need = true, urgent = true },
   roleFilter = { ALL = true, TANK = true, HEALER = true, DAMAGER = true },
   alertSound = { droplet = true, system = true, none = true },
   strata = { LOW = true, MEDIUM = true, HIGH = true, DIALOG = true },

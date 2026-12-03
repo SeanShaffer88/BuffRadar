@@ -4,6 +4,31 @@ All notable changes to BuffRadar are listed here. Newest first.
 
 ## Unreleased
 
+- **Urgent sort** (`/br sort urgent`, or the List order setting on the
+  Behavior tab): the listed player whose buff runs out soonest comes first,
+  so working top-to-bottom refreshes the weakest coverage before it breaks.
+  Needs with no readable timer sort after timed ones.
+- **Plan coverage at a glance.** The Review Changes preview in Class & Role
+  Assignments now ends with a one-line summary — how many members gain and
+  lose coverage — plus, for small plans, which spells are still missing for
+  named members after the change.
+- **Generate Plan.** A new button next to Refresh Preparation in Raid
+  Coverage joins caster coordination, requests reports and opens the review
+  in one click. It only ever hands off to the existing workflow; nothing is
+  cast or published without you.
+- **Readable plan text** (`/br plan text`): the group's buff plan as plain
+  `Buff: holder` lines you can paste into chat or Discord for players
+  without BuffRadar, alongside the existing one-string `/br plan export`.
+- **Alt-right-click any row** to see the same explanation as
+  `/br why <name>` in a tooltip — why that player is listed — without
+  touching the slash command. The row tooltip mentions the shortcut.
+- **Buffed-you tag.** When a listed player cast one of your tracked buffs
+  on you in the last two minutes, their row shows a small *buffed you
+  recently* mark and the tooltip names the spell. Advisory only: it queues
+  nothing; returning the favor is still your click.
+- **First-cast onboarding.** Until your first successful cast, the window
+  shows a one-line "New to BuffRadar? Click for Quick Setup." prompt that
+  opens the First Cast Guide; the cast itself retires it.
 - **Minimal chrome is now truly bare.** The resize corners, the width
   handle and the close button no longer appear, even when you point at
   the window. Change the size in settings or with `/br scale` and
@@ -19,7 +44,8 @@ All notable changes to BuffRadar are listed here. Newest first.
   slider (or `/br max 1` to `/br max 15`) stops the list or grid flooding
   the screen. `/br max 0` shows as many as fit again. Scroll to see the
   rest.
-- Behind the scenes: settings format 30 adds the two new options.
+- Behind the scenes: settings format 30 adds the two new window options, and
+  every new message is translated into all five language packs.
 
 None of this has been tried in the game yet.
 

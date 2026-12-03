@@ -1522,6 +1522,34 @@ function AssignmentUI.ShowReview(panel, review, changed)
     or L["Review the changes before applying to the current group."]
   if panel.practice then message = L["Practice with sample players. Your group and settings are unaffected."] end
   if review.incomplete then message = message .. "\n" .. L["Some group members could not be checked."] end
+  -- Coverage simulation (1.27.0): the plan's totals plus who would still
+  -- miss each changed spell once it is applied, shown above the list so
+  -- the per-member rows stay a pure before/after diff.
+  local gainsTotal, lossesTotal, changedSpells = 0, 0, {}
+  for _, member in ipairs(review.rows) do
+    gainsTotal, lossesTotal = gainsTotal + #member.gains, lossesTotal + #member.losses
+    for _, spell in ipairs(member.gains) do changedSpells[spell] = true end
+    for _, spell in ipairs(member.losses) do changedSpells[spell] = true end
+  end
+  local spellOrder = {}
+  for spell in pairs(changedSpells) do spellOrder[#spellOrder + 1] = spell end
+  table_sort(spellOrder)
+  if gainsTotal + lossesTotal > 0 then
+    message = message .. "\n" .. string.format(L["Plan coverage: %d gains, %d losses"], gainsTotal, lossesTotal)
+    if review.state and review.state.members and #spellOrder <= 3 then
+      for _, spell in ipairs(spellOrder) do
+        local count = 0
+        for _, member in pairs(review.state.members) do
+          if member.eligible then
+            for _, after in ipairs(member.after) do
+              if after == spell then count = count + 1; break end
+            end
+          end
+        end
+        message = message .. "\n" .. string.format(L["Still missing %s after this change: %d"], spell, count)
+      end
+    end
+  end
   panel.notice:SetText(message)
   if #review.rows == 0 then
     panel.lines[1] = { name = L["No changes to group buff offers."], detail = "" }
@@ -2301,6 +2329,10 @@ function AssignmentUI.BuildCoverage(panel)
     X.RaidPreparationCommand("show")
   end)
   view.preparationButton:SetPoint("RIGHT", view.subgroupButton, "LEFT", -8, 0)
+  view.planButton = MakeButton(view, L["Generate Plan"], 132, function()
+    X.GenerateCoordinationPlan()
+  end)
+  view.planButton:SetPoint("RIGHT", view.preparationButton, "LEFT", -8, 0)
   view:HookScript("OnHide", function()
     view.pendingRefresh, view.report, view.selection = nil, nil, nil
     for _, row in ipairs(view.rows) do row.line = nil end
@@ -3023,6 +3055,20 @@ function AssignmentUI.BuildCoordination(panel)
   end)
   if UISpecialFrames then table.insert(UISpecialFrames, "BuffRadarCasterCoordination") end
   return view
+end
+
+-- Turn the coverage report into a draft plan (1.27.0): joins the planning
+-- session if needed, asks for fresh reports, and opens the review. Nothing is
+-- published or cast without further clicks.
+function X.GenerateCoordinationPlan()
+  if not CLASSIC_FEATURES then Print(L["Caster Coordination is available in WoW: Forever."]) return end
+  if InCombatLockdown() or X.PlayerSuspended() then return end
+  local state = X.CoordinationSnapshot and X.CoordinationSnapshot(true) or {}
+  if state.reason and not state.available then Print(L[state.reason] or state.reason) return end
+  if not state.active then X.Coordinate("on") end
+  X.Coordinate("request")
+  X.Coordinate("review")
+  X.OpenCoordination()
 end
 
 function X.OpenCoordination(tab)
@@ -4299,6 +4345,7 @@ local function BuildConfig()
     if db.sortMode == "name" then db.sortMode = "role"
     elseif db.sortMode == "role" then db.sortMode = "distance"
     elseif db.sortMode == "distance" then db.sortMode = "need"
+    elseif db.sortMode == "need" then db.sortMode = "urgent"
     else db.sortMode = "name" end
     RefreshConfig()
     Refresh()
@@ -4308,7 +4355,7 @@ local function BuildConfig()
   sortHint:SetPoint("TOPLEFT", 320, -140 + castY)
   sortHint:SetWidth(250)
   sortHint:SetJustifyH("LEFT")
-  sortHint:SetText(L["role = tanks & leaders · distance = nearest · need = most missing"])
+  sortHint:SetText(L["role = tanks & leaders · distance = nearest · need = most missing · urgent = soonest to expire"])
 
   section(beh, L["Coordination"], 302, -174 + castY)
 
@@ -4678,7 +4725,7 @@ local function BuildConfig()
   Tip(cfg.taxiCheck, L["Pause on flight paths"], L["While you're on a flight path you can't cast anyway, so the list pauses (like the city pause) instead of showing buffs you can't hand out. Same as /br taxi."])
   Tip(cfg.groupCastCheck, L["Offer group buffs"], L["When enough group members need a buff, offer its group version (one cast covers the party)."])
   Tip(cfg.gcSlider, L["Group buff threshold"], L["How many group members must need the buff before the group version is offered."])
-  Tip(cfg.sortBtn, L["List order"], L["Click to switch: name = alphabetical; role = you, then tanks, then group leaders; distance = nearest first; need = whoever is missing the most castable buffs first."])
+  Tip(cfg.sortBtn, L["List order"], L["Click to switch: name = alphabetical; role = you, then tanks, then group leaders; distance = nearest first; need = whoever is missing the most castable buffs first; urgent = whoever's listed buff runs out soonest first."])
   Tip(cfg.syncCheck, L["Cast sync"], L["When you or another BuffRadar user in your group casts a buff, everyone's list marks that player as being buffed for a few seconds, so two of you don't cast the same buff on the same player."])
   Tip(cfg.requestsCheck, L["Chat buff requests"], L["A player on your list who whispers you (or says nearby) asking for a buff gets an 'asked for a buff' marker on their row."])
   Tip(cfg.digestCheck, L["Group join summary"], L["One line in chat when you join a group: how many people are missing buffs and how many casts that is. Also prints when a Mythic+ run starts."])

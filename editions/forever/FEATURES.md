@@ -7,8 +7,29 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
-## Unreleased: Minimal Grid Polish
+## Unreleased: Urgent Sort, Plan Tools and Minimal Grid Polish
 
+- **Urgent sort** (`/br sort urgent`): the listed player whose buff runs
+  out soonest is cast next; untimed needs sort after timed ones. You still
+  press every button — the order only decides who is offered first.
+- **Plan coverage summary:** the Review Changes preview reports the plan's
+  total effect — how many members gain and lose coverage — and, for plans
+  of three or fewer spells, which members are still missing each spell
+  after the change.
+- **Generate Plan:** one button in Raid Coverage joins caster coordination,
+  requests reports and opens the review. Strictly a handoff to the existing
+  coordination workflow; nothing is cast or published without you.
+- **Readable plan export** (`/br plan text`): the group plan as plain
+  `Buff: holder` lines for players without BuffRadar, next to the one-string
+  `/br plan export`.
+- **Alt-right-click a row** for a `/br why <name>`-style explanation in a
+  tooltip; the row tooltip names the shortcut.
+- **Buffed-you tag:** a player who cast one of your tracked buffs on you in
+  the last two minutes is marked *buffed you recently* on their row and
+  named spell-by-spell in the tooltip. Session-only, advisory only.
+- **First-cast onboarding:** a one-line "New to BuffRadar? Click for Quick
+  Setup." prompt above the list opens the First Cast Guide and retires
+  itself after your first successful cast.
 - Minimal chrome also hides the resize corners, width handle and close
   button.
 - In minimal chrome the portrait grid wraps its icons and grows as players

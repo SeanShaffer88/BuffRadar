@@ -519,6 +519,30 @@ function X.PlanExport()
   return ClipboardExport(parts)
 end
 
+-- Readable plan copy (1.27.0): the same plan as /br plan export in plain
+-- lines, so players without BuffRadar can follow it from chat or Discord.
+function X.PlanText()
+  local names = X.BuffKeyNames and X.BuffKeyNames() or {}
+  local keys = {}
+  for k in pairs(X.assign) do keys[#keys + 1] = k end
+  table_sort(keys)
+  local lines = {}
+  for _, k in ipairs(keys) do
+    lines[#lines + 1] = string_format("%s: %s", names[k] or k, X.assign[k])
+  end
+  local classes = {}
+  for c in pairs(X.blessPlan) do classes[#classes + 1] = c end
+  table_sort(classes)
+  for _, c in ipairs(classes) do
+    local p = X.blessPlan[c]
+    if p and p.key then
+      lines[#lines + 1] = string_format("%s: %s - %s", c, names["BLESS_" .. p.key] or p.key, p.name)
+    end
+  end
+  if #lines == 0 then return nil, L["No plan to share yet."] end
+  return table.concat(lines, "\n")
+end
+
 local planContexts = { raid = true, dungeon = true, pvp = true, world = true, solo = true }
 
 local function PlanHolder(value)

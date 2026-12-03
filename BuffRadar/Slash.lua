@@ -586,14 +586,16 @@ local function HandleSlash(msg)
     Refresh()
   elseif cmd == "sort" then
     local m = rest:lower()
-    if m == "name" or m == "role" or m == "distance" or m == "need" then db.sortMode = m
+    if m == "name" or m == "role" or m == "distance" or m == "need" or m == "urgent" then db.sortMode = m
     elseif db.sortMode == "name" then db.sortMode = "role"
     elseif db.sortMode == "role" then db.sortMode = "distance"
     elseif db.sortMode == "distance" then db.sortMode = "need"
+    elseif db.sortMode == "need" then db.sortMode = "urgent"
     else db.sortMode = "name" end
     Print(string.format(L["List order: %s%s"], db.sortMode, (db.sortMode == "role"  and  L[" (tanks & leaders first)"]  or
        db.sortMode == "distance"  and  L[" (nearest first)"]  or
-       db.sortMode == "need"  and  L[" (most missing first)"]  or  "")))
+       db.sortMode == "need"  and  L[" (most missing first)"]  or
+       db.sortMode == "urgent"  and  L[" (soonest to expire first)"]  or  "")))
     Refresh()
   elseif cmd == "filter" then
     local m = rest:upper()
@@ -708,13 +710,18 @@ local function HandleSlash(msg)
       if not text then Print(err); return end
       X.ShowExport(text, false, L["Group plan copy (select all, copy)"])
       Print(L["Plan string shown — it carries assignments, the blessing plan and auto profiles, not your settings."])
+    elseif sub == "text" then
+      local text, err = X.PlanText()
+      if not text then Print(err); return end
+      X.ShowExport(text, false, L["Readable plan copy (select all, copy)"])
+      Print(L["Plan text shown — copy it into chat or Discord for players without BuffRadar."])
     elseif sub == "import" then
       X.ShowExport("", true, L["Paste a group plan, then review."], "plan")
     else
       local acount, bcount = 0, 0
       for _ in pairs(X.assign) do acount = acount + 1 end
       for _ in pairs(X.blessPlan) do bcount = bcount + 1 end
-      Print(string.format(L["Current plan: %d assignments, %d blessings. /br plan export shares it as one string."], acount, bcount))
+      Print(string.format(L["Current plan: %d assignments, %d blessings. /br plan export shares it as one string, /br plan text as readable lines."], acount, bcount))
     end
   elseif cmd == "summary" then
     local summary, people, note = X.SummaryLines()
@@ -1564,7 +1571,7 @@ local function HandleSlash(msg)
       Print(L["  /br checklist on|off  - show a checklist of your buffs while the game hides buff data"])
       Print(L["  /br milestone on|off|<n>  - a chat note every n casts (off by default)"])
     end
-    Print(L["  /br sort name|role|distance  - list order (role = tanks & leaders first)"])
+    Print(L["  /br sort name|role|distance|need|urgent  - list order (role = tanks & leaders first)"])
     Print(L["  /br mana <0-100>  - pause buffing below this mana % (0 = off)"])
     Print(L["  /br export | import  - copy settings between characters as one string"])
     Print(L["  /br compact  - half-height rows   /br text <0.8-1.5>  - list text size"])
@@ -1584,7 +1591,7 @@ local function HandleSlash(msg)
     Print(L["  /br fade <0-90>  - idle fade   /br watch  - drop alert   /br taxi  - flight-path pause"])
     Print(L["  /br profile save|load|delete|list <name>  - named settings profiles"])
     Print(L["  /br profile share <name> | profile import  - share ONE profile as a text"])
-    Print(L["  /br plan export|import  - share the group buff plan as one string"])
+    Print(L["  /br plan export|import|text  - share the group buff plan as one string or readable lines"])
     Print(L["  /br stats export  - cast statistics as text   /br discord  - summary for Discord"])
     Print(L["  /br offenders  - repeat offenders across sessions   /br context KEY raid|instance|always"])
     Print(L["  /br assign <BUFF> <name>  - leader assigns a buff   /br buddy  - split the list"])
