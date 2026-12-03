@@ -114,3 +114,30 @@ Names: `title count tabs strip finder border portraits icons next counter tip`
 
 Exact section placement and tooltip wording, the order of rows within the
 section, and whether `RefreshChips` or `ApplyRowLayout` owns chip visibility.
+
+## Addendum (same release): two player requests from SEAN
+
+### The window's "?" opens Quick Setup
+
+The footer "?" opened "Why Is Someone Missing?" (nearby diagnostics). It now
+opens Quick Setup, the window the "New to BuffRadar?" tip opens; its tooltip
+says "Quick Setup". Nearby diagnostics stay on `/br nearby` and Actions.
+`frame.helpButton` is exposed for tests. Forever only (Retail has no "?").
+
+### Offer to turn off a busy alert sound
+
+- `PlayAlert(kind, live)` counts only sounds that actually play for a live
+  event (new name, buff request, buff drop, buff fell off, back in range).
+  Tests and previews (`Test`, `/br sound` previews) never count.
+- When six live sounds play within 120 seconds, BuffRadar offers once:
+  a small panel "BuffRadar has played its alert sound 6 times in the last
+  2 minutes. Turn the alert sound off?" with **Turn sound off** and **Keep it**.
+  - Turn sound off: `playSound = false` through `X.SetPreference`, and a chat
+    line saying `/br sound on` brings it back.
+  - Keep it: never offer again (`soundOffer = false`).
+  - Closing the panel without choosing: not again this session.
+- Never during combat: the offer waits for the end of combat.
+- Setting `soundOffer` (boolean, default true, schema 31) under Alerts →
+  New Name Alert ("Offer to turn off the alert sound when it plays often")
+  and `/br soundoffer on|off`.
+- Timestamps live in a bounded ring of 6; no timers or OnUpdate.
