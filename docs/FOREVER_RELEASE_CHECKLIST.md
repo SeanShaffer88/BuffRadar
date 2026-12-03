@@ -2,6 +2,30 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## 1.27.0 Native Settings Look
+
+Candidate and offline verification are recorded in
+[1.27.0 validation](FOREVER_1.27.0_VALIDATION.md). Candidate:
+`BuffRadar-1.27.0-Forever.zip`, SHA-256
+`ae2caff8259c7ff115fca4be65af548799ffc8186beaf61f7aeb8fad14b7decd`.
+The new look is **Unverified** in the native client.
+
+- Open Settings and compare it side by side with the game's Options
+  window: dark panels, gold-brown border, gold title at the top
+  center, gold page names on the left with the current page on a gold
+  highlight, large white section headings, gold row labels, real gold
+  checkbox checks, native buttons, dropdowns and sliders.
+- Click every page and section; confirm the gold highlight follows,
+  the list scrolls, and the scroll thumb is gold-brown.
+- Open the panels Settings opens (display options, blessings,
+  assignments, spell ranks, theme preview): confirm they use the same
+  look, and that the theme preview sample still shows the previewed
+  theme's color.
+- Confirm the main BuffRadar window still shows your chosen theme.
+- Confirm the bottom-right Close button and the X button both close
+  Settings, and search plus keyboard navigation still work.
+- Record client build, language, exact ZIP digest and observed results.
+
 ## 1.26.0 Restricted-Data Clarity, Milestones, All-Time Totals, Reset
 
 Candidate and offline verification are recorded in
