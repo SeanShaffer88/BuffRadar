@@ -52,6 +52,13 @@ need them.
   Russian and Simplified Chinese packs cover settings, help and visible
   status and error messages.
 
+## What's New In 1.25.1
+
+Diagnosing yourself got easier: `/br why me` (or `/br why self`) explains
+your own row directly, even when your character name cannot be read. The
+full self-diagnostic messages are also restored in all five language
+packs.
+
 ## What's New In 1.25.0
 
 Go invisible: minimal chrome removes the title, bars, background and

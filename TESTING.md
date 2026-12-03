@@ -1,12 +1,14 @@
 # Testing and verification
 
-**Version:** BuffRadar 1.24.1 · WoW: Forever · Interface 16001 · Release Preparation
+**Version:** BuffRadar 1.25.1 · WoW: Forever · Interface 16001 · Release Preparation
 
-Current evidence is recorded in [1.24.1 validation](docs/FOREVER_1.24.1_VALIDATION.md).
-This patch adds clearer shared self-tracking explanations in `/br why` and all
-five language packs. Player selection, aura reading, cast decisions, rank
-choices and SavedVariables schema 28 are unchanged. The new explanations have
-not received an in-game check; their native behavior remains **Unverified**.
+Current evidence is recorded in [1.25.1 validation](docs/FOREVER_1.25.1_VALIDATION.md).
+This patch lets `/br why` accept `me` or `self` to diagnose your own row
+without a readable character name, and restores the full self-diagnostic
+translations in all five language packs. Player selection, aura reading, cast
+decisions, rank choices and SavedVariables schema 29 are unchanged. The new
+diagnostics have not received an in-game check; their native behavior remains
+**Unverified**.
 The earlier scoped settings-navigation evidence below applies to that UI only.
 
 **Scoped live check:** after the authorized reload of r3, physical mouse clicks

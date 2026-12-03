@@ -2,6 +2,23 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## 1.25.1 Self Diagnostics Without A Readable Name
+
+Candidate and offline verification are recorded in
+[1.25.1 validation](FOREVER_1.25.1_VALIDATION.md). Candidate:
+`BuffRadar-1.25.1-Forever.zip`, SHA-256
+`2cf80d5458c84ee29c7fc9f4c1429aca172ff5f2d9f082b3fb09fda61cbd7ccb`.
+The new diagnostics are **Unverified** in the native client.
+
+- Run `/br why me` and `/br why self`. Confirm each explains your own row
+  the same way `/br why <your exact name>` does.
+- Repeat in each game language (German, French, Spanish, Russian,
+  Simplified Chinese) and confirm the full self-diagnostic text appears
+  translated, with no missing-message fallbacks.
+- Compare the list and armed cast target before and after the diagnostic;
+  the diagnostic must stay read-only.
+- Record client build, language, exact ZIP digest and observed results.
+
 ## 1.24.1 Self-Tracking Explanations
 
 Candidate and fresh offline verification are recorded in
