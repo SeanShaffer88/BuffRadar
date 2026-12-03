@@ -2,6 +2,51 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.26.0 — WoW: Forever
+
+- **Forever's hidden buff data now explains itself.** When the game hides
+  buff data from addons (PvP matches and boss fights), the first unreadable
+  scan prints a one-time chat note saying BuffRadar paused and the title
+  shows (data hidden), instead of leaving a silently frozen list. While the
+  game hides data, the window can show a one-line checklist of your own
+  enabled buffs so the stale list cannot be mistaken for live data;
+  `/br checklist on|off` (Settings → Window) controls it, on by default.
+- **Optional cast milestones** (`/br milestone <n>` or `on|off`, off by
+  default): a self-only chat line every n casts made through BuffRadar.
+  The all-time stats summary (`/br stats all`) now leads with the all-time
+  total and the number of spells cast.
+- Offline client trials now pin the restricted-data behavior described
+  above (one-time note, checklist line and its setting, milestone cadence
+  and command), guarantee that camp-style auras such as Well Rested never
+  suppress class-buff coverage, and add a rank-cap churn regression so
+  rank-limit refactors cannot silently rewrite saved settings again. All
+  new settings and notes are covered by all five language packs, verified
+  by the localization check.
+- **Reset all settings** (`/br resetsettings confirm`, Settings → Data →
+  "Reset settings"): restores every window, alert and behavior preference to
+  its shipped default with an explicit confirmation step (the settings button
+  must be clicked twice, the slash command needs the `confirm` argument).
+  Named profiles, permanent ignores, cast counts, cast history, plans, class
+  assignments, saved themes, the Quick Setup flag and the minimap button's
+  position are kept. Blocked during combat, like the other window commands.
+- **Five slash-command help and usage lines are now localized** (the
+  `/br throttle` and `/br status` usage lines and three command-list lines);
+  all five language packs cover them, and `tools/localecheck.py` now knows the
+  `resetsettings` command.
+- The main buff list window now has an offline regression asserting it never
+  closes on Escape: it is a HUD, and only the settings, wizard and other
+  sub-panels register as Esc-closable.
+- Add out-of-combat ready-check and dungeon/raid-entry alerts for missing food,
+  flask and elixir when consumable checks are enabled, plus uncoated weapons
+  when weapon watch is enabled.
+- Warn when Inner Fire, Lightning Shield or Earth Shield charges reach two or
+  one, including charges lost during combat; re-arm after recovery. Restricted
+  aura queries stay out of combat.
+- Add Paladin seal and Hunter pet/happiness checks to Personal readiness and
+  safe pre-pull events.
+- Extend offline client tests for event gating, low-charge transitions and
+  class-specific checks. Live testing on 1.60.1.71139 is still required.
+
 ## 1.25.1 — WoW: Forever
 
 - **Diagnose your own row without a readable name.** `/br why` now accepts
@@ -47,51 +92,6 @@ Three fixes from player reports:
 
 All three behaviours are covered by the offline fake-client gate and are
 **Unverified** in game until a field pass on Forever.
-
-## 1.26.0 — WoW: Forever
-
-- **Forever's hidden buff data now explains itself.** When the game hides
-  buff data from addons (PvP matches and boss fights), the first unreadable
-  scan prints a one-time chat note saying BuffRadar paused and the title
-  shows (data hidden), instead of leaving a silently frozen list. While the
-  game hides data, the window can show a one-line checklist of your own
-  enabled buffs so the stale list cannot be mistaken for live data;
-  `/br checklist on|off` (Settings → Window) controls it, on by default.
-- **Optional cast milestones** (`/br milestone <n>` or `on|off`, off by
-  default): a self-only chat line every n casts made through BuffRadar.
-  The all-time stats summary (`/br stats all`) now leads with the all-time
-  total and the number of spells cast.
-- Offline client trials now pin the restricted-data behavior described
-  above (one-time note, checklist line and its setting, milestone cadence
-  and command), guarantee that camp-style auras such as Well Rested never
-  suppress class-buff coverage, and add a rank-cap churn regression so
-  rank-limit refactors cannot silently rewrite saved settings again. All
-  new settings and notes are covered by all five language packs, verified
-  by the localization check.
-- **Reset all settings** (`/br resetsettings confirm`, Settings → Data →
-  "Reset settings"): restores every window, alert and behavior preference to
-  its shipped default with an explicit confirmation step (the settings button
-  must be clicked twice, the slash command needs the `confirm` argument).
-  Named profiles, permanent ignores, cast counts, cast history, plans, class
-  assignments, saved themes, the Quick Setup flag and the minimap button's
-  position are kept. Blocked during combat, like the other window commands.
-- **Five slash-command help and usage lines are now localized** (the
-  `/br throttle` and `/br status` usage lines and three command-list lines);
-  all five language packs cover them, and `tools/localecheck.py` now knows the
-  `resetsettings` command.
-- The main buff list window now has an offline regression asserting it never
-  closes on Escape: it is a HUD, and only the settings, wizard and other
-  sub-panels register as Esc-closable.
-- Add out-of-combat ready-check and dungeon/raid-entry alerts for missing food,
-  flask and elixir when consumable checks are enabled, plus uncoated weapons
-  when weapon watch is enabled.
-- Warn when Inner Fire, Lightning Shield or Earth Shield charges reach two or
-  one, including charges lost during combat; re-arm after recovery. Restricted
-  aura queries stay out of combat.
-- Add Paladin seal and Hunter pet/happiness checks to Personal readiness and
-  safe pre-pull events.
-- Extend offline client tests for event gating, low-charge transitions and
-  class-specific checks. Live testing on 1.60.1.71139 is still required.
 
 ## 1.24.1 — WoW: Forever
 
