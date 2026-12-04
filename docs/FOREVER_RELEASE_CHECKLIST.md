@@ -6,7 +6,7 @@ Run this against the exact candidate ZIP after CI passes. Record the version, cl
 
 Candidate and offline verification are recorded in
 [1.29.1 validation](FOREVER_1.29.1_VALIDATION.md). Candidate:
-`BuffRadar-1.29.1-Forever.zip`, SHA-256 `@HASH@`.
+`BuffRadar-1.29.1-Forever.zip`, SHA-256 `714958fa1091a9bef7cef87f96deb9ff3962470b5c7a92466dbc4d70a2f66764`.
 Everything below is **Unverified** in the native client.
 
 - Settings → Window → Window Layout: Lock the window, Text size, Shift-snap,

@@ -4,7 +4,7 @@
 
 Current evidence is recorded in [1.29.1 validation](docs/FOREVER_1.29.1_VALIDATION.md).
 Candidate `BuffRadar-1.29.1-Forever.zip`, SHA-256
-`@HASH@`. The offline
+`714958fa1091a9bef7cef87f96deb9ff3962470b5c7a92466dbc4d70a2f66764`. The offline
 gate passed with 3,943 smoke steps and 0 errors, and real luacheck reported 0/0.
 The new settings controls, the numbers-only cast counter and the theme font fix
 have not been run in the game: **Unverified** until SEAN's field pass using the
