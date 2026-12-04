@@ -7,8 +7,8 @@ result.**
 
 ## Candidate
 
-- **Artifact:** `BuffRadar-1.29.2-Forever.zip`, @SIZE@ bytes.
-- **SHA-256:** `@HASH@`
+- **Artifact:** `BuffRadar-1.29.2-Forever.zip`, 2,638,557 bytes.
+- **SHA-256:** `3e71fa748b52c201fd91a63bade5237ebe7d993b60f18a8ffd7a726858e51edb`
 - **Built from:** an LF `git archive` export of the release commit.
 
 ## Offline evidence

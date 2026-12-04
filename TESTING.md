@@ -4,7 +4,7 @@
 
 Current evidence is recorded in [1.29.2 validation](docs/FOREVER_1.29.2_VALIDATION.md).
 Candidate `BuffRadar-1.29.2-Forever.zip`, SHA-256
-`@HASH@`. The offline
+`3e71fa748b52c201fd91a63bade5237ebe7d993b60f18a8ffd7a726858e51edb`. The offline
 gate passed with 3,943 smoke steps and 0 errors, and real luacheck reported 0/0.
 The Quest Scroll fix has not been run in the game: **Unverified** until a
 field check. 1.29.1's game check (Forever 1.60.1.71139) confirmed the
