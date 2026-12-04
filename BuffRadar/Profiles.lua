@@ -629,18 +629,38 @@ function X.ReviewPlan(draft)
 end
 
 function X.ApplyPlan(draft, shareScope)
+  if type(draft) ~= "table" or type(draft.auto) ~= "table" or getmetatable(draft.auto) then
+    return false, L["Paste a complete, valid BuffRadar plan export."]
+  end
+  local accepted, why = X.PreflightLocalPlans(draft.assignments, draft.blessings)
+  if not accepted then return false, why end
+  for context, name in pairs(draft.auto) do
+    if not planContexts[context] or not IsProfileName(name) then return false, L["Paste a complete, valid BuffRadar plan export."] end
+  end
   local _, outbound, scope = X.ReviewPlan(draft)
   if shareScope and shareScope ~= scope then return false, L["Group or sharing permission changed. Review the plan again."] end
   local db = X.GetDB()
   local myName = Ignore.UnitNames("player")
   local nA, nB, nP = 0, 0, 0
+  -- A validated net-zero swap must release its slots before adding replacements.
   for key, value in pairs(draft.assignments) do
-    X.SetLocalPlan("ASSIGN", key, value:lower() ~= "none" and value or nil)
-    nA = nA + 1
+    if value:lower() == "none" then
+      local ok, reason = X.SetLocalPlan("ASSIGN", key, nil)
+      if not ok then return false, reason end
+      nA = nA + 1
+    end
+  end
+  for key, value in pairs(draft.assignments) do
+    if value:lower() ~= "none" then
+      local ok, reason = X.SetLocalPlan("ASSIGN", key, value)
+      if not ok then return false, reason end
+      nA = nA + 1
+    end
   end
   for class, plan in pairs(draft.blessings) do
-    X.SetLocalPlan("BLESS", class, { key = plan.key, name = plan.name,
+    local ok, reason = X.SetLocalPlan("BLESS", class, { key = plan.key, name = plan.name,
       mine = myName ~= nil and X.SameUser(plan.name, myName) })
+    if not ok then return false, reason end
     nB = nB + 1
   end
   for context, name in pairs(draft.auto) do
@@ -757,7 +777,8 @@ function X.LoadProfile(name)
   if type(s) ~= "string" then return false end
   local patch = X.ParseProfile(s)
   if not patch then return false, L["The profile's settings string is damaged."] end
-  X.ApplyProfile(patch)
+  local ok, why = X.ApplyProfile(patch)
+  if ok == false then return false, why == "future" and L["Unavailable with settings from a newer addon version."] or why end
   return true
 end
 
@@ -796,6 +817,7 @@ end
 function X.ApplyPreset(name)
   local p = X.PRESETS[name]
   if not p then return false end
-  X.ApplyProfile(p)
+  local ok, why = X.ApplyProfile(p)
+  if ok == false then return false, why == "future" and L["Unavailable with settings from a newer addon version."] or why end
   return true
 end

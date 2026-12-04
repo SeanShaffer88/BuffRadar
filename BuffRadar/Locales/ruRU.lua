@@ -5,6 +5,8 @@
 local _, NS = ...
 NS.Locales = NS.Locales or {}
 NS.Locales.ruRU = {
+  ["There are too many buff assignments. Clear one before adding another."] = "Слишком много назначений усилений. Удалите одно, прежде чем добавить новое.",
+  ["That assignment cannot be applied."] = "Это назначение нельзя применить.",
   ["  /br actions - browse searchable actions"] = "  /br actions - поиск действий",
   ["Selected player: %s"] = "Выбранный игрок: %s",
   ["Changes save immediately. Undo restores your last change."] = "Изменения сохраняются сразу. Отмена восстанавливает последнее изменение.",

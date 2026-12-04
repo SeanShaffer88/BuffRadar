@@ -14,6 +14,8 @@
 local _, NS = ...
 NS.Locales = NS.Locales or {}
 NS.Locales.deDE = {
+  ["There are too many buff assignments. Clear one before adding another."] = "Es gibt zu viele Buff-Zuweisungen. Entferne eine, bevor du eine weitere hinzufügst.",
+  ["That assignment cannot be applied."] = "Diese Zuweisung kann nicht angewendet werden.",
   ["  /br actions - browse searchable actions"] = "  /br actions - durchsuchbare Aktionen öffnen",
   ["Selected player: %s"] = "Ausgewählter Spieler: %s",
   ["Changes save immediately. Undo restores your last change."] = "Änderungen werden sofort gespeichert. Rückgängig stellt die letzte Änderung wieder her.",
