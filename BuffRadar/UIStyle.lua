@@ -52,7 +52,8 @@ function S.ThemeFont(fs)
   local t=Theme();local want=t and themeFonts[t.font]
   local size=fs.brBaseSize or 12
   if want then
-    if fs.brFont~=want then fs:SetFont(want,size,fs.brBaseFlags or'');fs.brFont=want end
+    -- Set every time: the font object can be reapplied between paints.
+    fs:SetFont(want,size,fs.brBaseFlags or'');fs.brFont=want
   elseif fs.brFont then
     if fs.brBaseFont then fs:SetFont(fs.brBaseFont,size,fs.brBaseFlags or'')end
     fs.brFont=nil
@@ -139,7 +140,9 @@ local function Label(widget,data,light)
   if tint then r,g,b=tint[1],tint[2],tint[3]end
   if data.textOnly then
     if widget.SetFontObject then widget:SetFontObject(_G[font]or font)end
-    if data.themeText then widget.brFont=nil;S.ThemeFont(widget)end
+    -- The live client keeps a SetFont through SetFontObject, so the theme
+    -- font is put back (or the original restored) on every paint.
+    if data.themeText then S.ThemeFont(widget)end
     if widget.SetTextColor then widget:SetTextColor(r,g,b)end
   else
     if widget.SetNormalFontObject then widget:SetNormalFontObject(_G[font]or font)end

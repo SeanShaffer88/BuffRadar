@@ -1,8 +1,17 @@
 # Testing and verification
 
-**Version:** BuffRadar 1.29.0 · WoW: Forever · Interface 16001 · Release
+**Version:** BuffRadar 1.29.1 · WoW: Forever · Interface 16001 · Release
 
-Current evidence is recorded in [1.29.0 validation](docs/FOREVER_1.29.0_VALIDATION.md).
+Current evidence is recorded in [1.29.1 validation](docs/FOREVER_1.29.1_VALIDATION.md).
+Candidate `BuffRadar-1.29.1-Forever.zip`, SHA-256
+`@HASH@`. The offline
+gate passed with 3,943 smoke steps and 0 errors, and real luacheck reported 0/0.
+The new settings controls, the numbers-only cast counter and the theme font fix
+have not been run in the game: **Unverified** until SEAN's field pass using the
+1.29.1 checklist section. 1.29.0's game check (Forever 1.60.1.71139) found the
+sticky theme font this release fixes.
+
+Earlier record (1.29.0):
 Candidate `BuffRadar-1.29.0-Forever.zip`, SHA-256
 `4413da8afd4445abb78c7ab245be271596fa26fddf5554ed96cc859559307862`. The offline
 gate passed with 3,929 smoke steps and 0 errors, and real luacheck reported 0/0.

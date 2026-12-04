@@ -7,7 +7,7 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
-## Unreleased: Every Option in Settings, Numbers-Only Cast Counter
+## 1.29.1: Every Option in Settings, Numbers-Only Cast Counter
 
 - Every saved option has a settings control (checked by
   `tools/settingscoverage.py` in the gate). New controls: window lock, text
@@ -16,6 +16,8 @@ TOC remains a test fixture; 1.7.0 was the last Retail release.
   PvP skip, range watch, unplaceable players, where each buff is offered.
 - The cast counter sits at the right of the bottom bar as "session /
   all-time"; its tooltip explains both numbers.
+- Fix: a theme font is removed when you switch to a theme without one.
+  Quest Scroll uses the normal font and darker unselected tabs.
 
 **Verification:** automated checks; live behavior remains **Unverified**.
 

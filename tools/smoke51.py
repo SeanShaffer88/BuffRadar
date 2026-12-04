@@ -7139,6 +7139,13 @@ step("styled themes: title, tabs, rows, names, font and frame edge follow the th
   end
   local old = { theme = db.theme, classColors = db.classColors, roleFilter = db.roleFilter }
   local function same(a, b) return a and b and math.abs(a[1] - b[1]) < 1e-6 and math.abs(a[2] - b[2]) < 1e-6 and math.abs(a[3] - b[3]) < 1e-6 end
+  -- The live client does not undo SetFont when the font object is set again,
+  -- so a theme without a font must put the original font back explicitly.
+  local fs = frame.titleText
+  local lastFont, oldGet, oldSet = nil, fs.GetFont, fs.SetFont
+  fs.GetFont = function() return "Fonts\\FRIZQT__.TTF", 12, "" end
+  fs.SetFont = function(_, path) lastFont = path end
+  fs.brBaseFont, fs.brFont = nil, nil
   local ok, err = pcall(function()
     slash("theme neon")
     assert(db.theme == "neon", "/br theme neon was not applied")
@@ -7160,10 +7167,14 @@ step("styled themes: title, tabs, rows, names, font and frame edge follow the th
     slash("theme stormforged")
     X.ApplyAppearance()
     assert(frame.uiStyleState.edgeKind == "gold", "Stormforged did not use the gold dialog edge")
+    slash("theme fel")
+    X.ApplyAppearance()
+    assert(lastFont == "Fonts\\SKURRI.TTF", "Fel Ember did not use the runic font")
     slash("theme scroll")
     X.ApplyAppearance()
-    assert(frame.uiStyleState.edgeKind == "dialog" and frame.titleText.brFont == "Fonts\\MORPHEUS.TTF",
-      "Quest scroll did not use the dialog edge and the storybook font")
+    assert(frame.uiStyleState.edgeKind == "dialog", "Quest scroll did not use the dialog edge")
+    assert(lastFont == "Fonts\\FRIZQT__.TTF", "Quest scroll kept the previous theme's font")
+    assert(X.THEMES.scroll.muted[1] <= 0.45, "Quest scroll's unselected tabs are too faint on paper")
     db.classColors = false
     local name = env.BuffRadarRow1.name
     X.InvalidateRows()
@@ -7176,11 +7187,15 @@ step("styled themes: title, tabs, rows, names, font and frame edge follow the th
     X.ApplyAppearance()
     X.RefreshChips()
     assert(frame.uiStyleState.edgeKind == "line", "Midnight did not return to the line edge")
-    assert(frame.titleText.brFont == nil or frame.titleText.brFont == frame.titleText.brBaseFont,
-      "Midnight did not restore the default font")
+    slash("theme neon")
+    X.ApplyAppearance()
+    slash("theme midnight")
+    X.ApplyAppearance()
+    assert(lastFont == "Fonts\\FRIZQT__.TTF", "Midnight did not put the default font back")
     assert(env.BuffRadarChipALL.fs.color[1] == 1 and env.BuffRadarChipALL.fs.color[2] == 0.85,
       "Midnight did not restore the gold active tab")
   end)
+  fs.GetFont, fs.SetFont = oldGet, oldSet
   for k, v in pairs(old) do db[k] = v end
   X.ApplyAppearance()
   X.RefreshChips()

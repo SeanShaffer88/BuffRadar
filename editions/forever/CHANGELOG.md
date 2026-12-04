@@ -2,7 +2,7 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
-## Unreleased
+## 1.29.1 — WoW: Forever
 
 - **Every option is in the settings window.** Fifteen options that could
   only be changed by typing a `/br` command now have their own control:
@@ -15,6 +15,11 @@ All notable changes to BuffRadar are listed here. Newest first.
 - **A cleaner cast counter.** The counter moved to the right end of the
   bottom bar and shows just the numbers, this session / all-time. Point at
   it to see what they mean.
+- **Theme fonts no longer stick.** Switching away from Neon Grid or Fel
+  Ember now puts the normal font back straight away; before, the old font
+  stayed on the title until you reloaded. (Found in the 1.29.0 game test.)
+- **Quest Scroll is easier to read.** It keeps the game's normal font, and
+  the unselected Tank / Heal / DPS tabs are darker on the paper.
 - Behind the scenes: a new check fails the build when a saved option has no
   settings control, so this can't drift again. Every new message is
   translated into all five language packs.

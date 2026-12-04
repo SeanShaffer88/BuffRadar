@@ -2134,9 +2134,9 @@ X.THEMES = {
     title = { 0.95, 0.82, 0.48 }, accent = { 0.95, 0.82, 0.48 }, muted = { 0.66, 0.57, 0.35 },
     row = { 0.15, 0.16, 0.19 }, rowEdge = { 0.35, 0.29, 0.13 }, text = { 0.94, 0.9, 0.81 }, edge = "gold" },
   scroll = { label = "Quest Scroll", bg = { 0.91, 0.85, 0.69 }, border = { 0.62, 0.45, 0.28 },
-    title = { 0.29, 0.18, 0.08 }, accent = { 0.48, 0.3, 0.12 }, muted = { 0.54, 0.42, 0.25 },
+    title = { 0.29, 0.18, 0.08 }, accent = { 0.48, 0.3, 0.12 }, muted = { 0.4, 0.28, 0.14 },
     row = { 0.95, 0.91, 0.78 }, rowEdge = { 0.78, 0.66, 0.47 }, text = { 0.23, 0.15, 0.06 },
-    font = "story", edge = "dialog" },
+    edge = "dialog" },  -- the storybook font was hard to read at window size (1.29.1)
   arcane = { label = "Arcane Sanctum", bg = { 0.1, 0.07, 0.19 }, border = { 0.73, 0.71, 0.84 },
     title = { 0.85, 0.8, 1 }, accent = { 0.71, 0.55, 1 }, muted = { 0.61, 0.54, 0.84 },
     row = { 0.14, 0.1, 0.26 }, rowEdge = { 0.29, 0.24, 0.5 }, text = { 0.93, 0.91, 1 }, edge = "tooltip" },
