@@ -4434,6 +4434,7 @@ local function BuildConfig()
     cfg.textSlider = MakeSlider(lookPage, 16, -962, 200, 80, 150, 5, function(v)
       v = math.floor(v / 5 + 0.5) * 5
       textValue:SetText(v .. "%")
+      if cfg.syncingSliders then return end  -- a repaint, not the player
       if v / 100 ~= (db.textScale or 1) and X.SetPreference("textScale", v / 100) then X.ApplyRowLayout(); Refresh() end
     end, L["Text size"], function() return cfg.textValue:GetText() end)
     Tip(cfg.textSlider, L["Text size"], L["The size of the names and tags in the list, 80 to 150%. Same as /br text <0.8-1.5>."])
@@ -4447,6 +4448,7 @@ local function BuildConfig()
     cfg.manaSlider = MakeSlider(behPage, 16, -962, 200, 0, 100, 5, function(v)
       v = math.floor(v / 5 + 0.5) * 5
       manaValue:SetText(v == 0 and L["off"] or (v .. "%"))
+      if cfg.syncingSliders then return end  -- a repaint, not the player
       if v ~= (db.lowMana or 0) and X.SetPreference("lowMana", v) then Refresh() end
     end, L["Pause buffing below this much mana"], function() return cfg.manaValue:GetText() end)
     Tip(cfg.manaSlider, L["Pause buffing below this much mana"],
@@ -5249,8 +5251,12 @@ RefreshConfig = function()
     local b = cfg[name]
     if b then b:SetText(b.labelOf(db[b.prefKey])) end
   end
+  -- Show values set with /br (mana 33, text 1.23) without rounding them to
+  -- the slider step and writing them back (1.29.2 audit).
+  cfg.syncingSliders = true
   if cfg.textSlider then cfg.textSlider:SetValue(math.floor((db.textScale or 1) * 100 + 0.5)) end
   if cfg.manaSlider then cfg.manaSlider:SetValue(db.lowMana or 0) end
+  cfg.syncingSliders = nil
   if cfg.contextBuffBtn then
     if not cfg.contextKey and myBuffs[1] then cfg.contextKey = myBuffs[1].key end
     local key, name = cfg.contextKey, cfg.contextKey

@@ -5352,6 +5352,26 @@ step("every option has a settings control (1.29.1)", function()
   assert(ok, err)
 end)
 
+step("opening settings never rewrites a value set with /br (1.29.2)", function()
+  local cfg, X, db = env.BuffRadarConfig, NS.X, env.BuffRadarDB
+  local old = { lowMana = db.lowMana, textScale = db.textScale }
+  local wasShown = cfg:IsShown()
+  local ok, err = pcall(function()
+    env.SlashCmdList.BUFFRADAR("mana 33")
+    env.SlashCmdList.BUFFRADAR("text 1.23")
+    assert(db.lowMana == 33 and db.textScale == 1.23, "the /br commands did not store their values")
+    cfg:Show()
+    X.RefreshConfig()
+    X.RefreshConfig()
+    assert(db.lowMana == 33, "opening settings rounded the mana pause to " .. tostring(db.lowMana))
+    assert(db.textScale == 1.23, "opening settings rounded the text size to " .. tostring(db.textScale))
+  end)
+  if not wasShown then cfg:Hide() end
+  for k, v in pairs(old) do db[k] = v end
+  X.ApplyRowLayout()
+  assert(ok, err)
+end)
+
 step("settings controls and long labels stay within their columns", function()
   local cfg = env.BuffRadarConfig
   local layout=cfg.settingsLayout
