@@ -236,7 +236,8 @@ local function RangeVerdict(unit, spell)
     if ok and X.Readable and X.Readable(checked) and checked == true
        and X.Readable(inRange) then return "group range answers" end
   end
-  if Answers(CheckInteractDistance, unit, 4):find("readable") then
+  -- Possibly protected in combat, where a blocked call cannot be caught.
+  if not InCombatLockdown() and Answers(CheckInteractDistance, unit, 4):find("readable") then
     return "interaction distance answers"
   end
   return nil  -- nothing answered
@@ -299,7 +300,7 @@ function X.ApiCheck(export)
   local PROBES = {
     { "C_Spell.IsSpellInRange", C_Spell and C_Spell.IsSpellInRange, spell, unit },
     { "IsSpellInRange", IsSpellInRange, spell, unit },
-    { "CheckInteractDistance", CheckInteractDistance, unit, 4 },
+    { "CheckInteractDistance", CheckInteractDistance, unit, 4, combatProtected = true },
     { "UnitCanAssist", UnitCanAssist, "player", unit },
     { "UnitIsPlayer", UnitIsPlayer, unit },
     { "UnitIsDeadOrGhost", UnitIsDeadOrGhost, unit },
@@ -313,7 +314,8 @@ function X.ApiCheck(export)
     { "UnitGroupRolesAssigned", UnitGroupRolesAssigned, unit },
   }
   for _, p in ipairs(PROBES) do
-    local state = Answers(p[2], p[3], p[4])
+    local state = p.combatProtected and InCombatLockdown() and "skipped in combat"
+      or Answers(p[2], p[3], p[4])
     out(string.format("    %-24s %s", p[1], state),
         string.format("    %-24s %s", p[1], (state:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))))
   end
