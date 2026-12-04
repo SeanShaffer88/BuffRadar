@@ -2,6 +2,15 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.29.2 — WoW: Forever
+
+- **Quest Scroll is readable with players listed.** Names now sit on dark
+  leather strips, so class colors show clearly, and the cast counter's
+  numbers are dark ink instead of white on the paper. (Found in the 1.29.1
+  game test.)
+
+Not yet tried in the game.
+
 ## 1.29.1 — WoW: Forever
 
 - **Every option is in the settings window.** Fifteen options that could

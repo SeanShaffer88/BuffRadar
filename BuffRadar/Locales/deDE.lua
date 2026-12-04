@@ -1704,6 +1704,7 @@ NS.Locales.deDE = {
   ["Plan coverage: %d gains, %d losses"] = "Plan-Abdeckung: %d erhält, %d verliert",
   ["Showing as many players as fit."] = "Zeigt so viele Spieler, wie Platz haben.",
   ["Showing at most %d players."] = "Zeigt höchstens %d Spieler.",
+  ["%d / %d"] = "%d / %d",
   ["|cffffffff%d|r / |cffffffff%d|r"] = "|cffffffff%d|r / |cffffffff%d|r",
   ["Reset with /br resetcount, or Reset counts in Alerts settings."] = "Zurücksetzen mit /br resetcount oder mit „Zähler zurücksetzen“ in den Warnungs-Einstellungen.",
   ["Lock the window (no moving or resizing)"] = "Fenster sperren (nicht verschieben oder skalieren)",

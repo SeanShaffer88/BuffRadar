@@ -1684,6 +1684,7 @@ NS.Locales.esES = {
   ["Plan coverage: %d gains, %d losses"] = "Cobertura del plan: %d ganancias, %d pérdidas",
   ["Showing as many players as fit."] = "Muestra tantos jugadores como quepan.",
   ["Showing at most %d players."] = "Muestra como máximo %d jugadores.",
+  ["%d / %d"] = "%d / %d",
   ["|cffffffff%d|r / |cffffffff%d|r"] = "|cffffffff%d|r / |cffffffff%d|r",
   ["Reset with /br resetcount, or Reset counts in Alerts settings."] = "Se reinicia con /br resetcount o con Restablecer recuentos en los ajustes de alertas.",
   ["Lock the window (no moving or resizing)"] = "Bloquear la ventana (sin mover ni redimensionar)",

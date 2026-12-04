@@ -9,6 +9,11 @@ buffs — with their portrait, class-colored name and icons of what they still n
 Click a name to buff them. Press one key (or one macro) to buff the next person.
 Your character comes first by default.
 
+## New In 1.29.2
+
+- **Quest Scroll is readable with players listed** — dark leather row strips
+  and dark counter numbers on the paper.
+
 ## New In 1.29.1
 
 - **Every option in the settings window** — fifteen options that needed a

@@ -1681,6 +1681,7 @@ NS.Locales.ruRU = {
   ["Plan coverage: %d gains, %d losses"] = "Покрытие плана: %d добавится, %d уберётся",
   ["Showing as many players as fit."] = "Показывать столько игроков, сколько помещается.",
   ["Showing at most %d players."] = "Показывать не больше %d игроков.",
+  ["%d / %d"] = "%d / %d",
   ["|cffffffff%d|r / |cffffffff%d|r"] = "|cffffffff%d|r / |cffffffff%d|r",
   ["Reset with /br resetcount, or Reset counts in Alerts settings."] = "Сброс: /br resetcount или «Сбросить счётчики» в настройках оповещений.",
   ["Lock the window (no moving or resizing)"] = "Закрепить окно (без перемещения и изменения размера)",

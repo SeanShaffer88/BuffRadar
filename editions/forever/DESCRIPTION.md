@@ -13,6 +13,11 @@ of exactly what they still need. Click a name to buff them — or press
 one key (or one macro) to buff the next person on the list. You always
 come first.
 
+## What's New In 1.29.2
+
+The Quest Scroll theme is readable with players listed: names sit on dark
+leather strips and the cast counter uses dark ink.
+
 ## What's New In 1.29.1
 
 Every option now has a control in the settings window, the cast counter is

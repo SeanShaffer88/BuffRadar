@@ -7175,6 +7175,14 @@ step("styled themes: title, tabs, rows, names, font and frame edge follow the th
     assert(frame.uiStyleState.edgeKind == "dialog", "Quest scroll did not use the dialog edge")
     assert(lastFont == "Fonts\\FRIZQT__.TTF", "Quest scroll kept the previous theme's font")
     assert(X.THEMES.scroll.muted[1] <= 0.45, "Quest scroll's unselected tabs are too faint on paper")
+    -- 1.29.2 (game check): class-colored names and white numbers vanished on
+    -- the paper. Rows are dark leather strips; the counter takes the dark ink.
+    local r = X.THEMES.scroll.row
+    assert(0.2126 * r[1] + 0.7152 * r[2] + 0.0722 * r[3] < 0.35, "Quest scroll rows are too light for class-colored names")
+    local rt = X.THEMES.scroll.text
+    assert(0.2126 * rt[1] + 0.7152 * rt[2] + 0.0722 * rt[3] > 0.6, "Quest scroll names are not light on the dark rows")
+    X.UpdateCounter()
+    assert(not frame.counterText:GetText():find("|cffffffff", 1, true), "Quest scroll counter numbers are white on paper")
     db.classColors = false
     local name = env.BuffRadarRow1.name
     X.InvalidateRows()

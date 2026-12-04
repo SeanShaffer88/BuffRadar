@@ -7,6 +7,13 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
+## 1.29.2: Quest Scroll Readability
+
+- Quest Scroll rows are dark leather strips with light names; on light
+  themes the cast counter numbers use the theme's dark ink.
+
+**Verification:** automated checks; live behavior remains **Unverified**.
+
 ## 1.29.1: Every Option in Settings, Numbers-Only Cast Counter
 
 - Every saved option has a settings control (checked by
