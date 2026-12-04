@@ -1,11 +1,20 @@
 # Testing and verification
 
-**Version:** BuffRadar 1.29.1 · WoW: Forever · Interface 16001 · Release
+**Version:** BuffRadar 1.29.2 · WoW: Forever · Interface 16001 · Release
 
-Current evidence is recorded in [1.29.1 validation](docs/FOREVER_1.29.1_VALIDATION.md).
+Current evidence is recorded in [1.29.2 validation](docs/FOREVER_1.29.2_VALIDATION.md).
+Candidate `BuffRadar-1.29.2-Forever.zip`, SHA-256
+`5edd202127f5b3eef661eaab30fe8bfbe63b2f0a73d83c9f7ea338d6f00297bf`. The offline
+gate passed with 4,013 smoke steps and 0 errors, and real luacheck reported 0/0.
+The Quest Scroll fix has not been run in the game: **Unverified** until a
+field check. 1.29.1's game check (Forever 1.60.1.71139) confirmed the
+numbers-only counter and tooltip, the theme font fix on row names and the new
+settings controls, and found the Quest Scroll readability this release fixes.
+
+Earlier record (1.29.1):
 Candidate `BuffRadar-1.29.1-Forever.zip`, SHA-256
 `714958fa1091a9bef7cef87f96deb9ff3962470b5c7a92466dbc4d70a2f66764`. The offline
-gate passed with 3,943 smoke steps and 0 errors, and real luacheck reported 0/0.
+gate passed with 4,013 smoke steps and 0 errors, and real luacheck reported 0/0.
 The new settings controls, the numbers-only cast counter and the theme font fix
 have not been run in the game: **Unverified** until SEAN's field pass using the
 1.29.1 checklist section. 1.29.0's game check (Forever 1.60.1.71139) found the

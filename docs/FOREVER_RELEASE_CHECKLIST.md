@@ -2,6 +2,23 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## 1.29.2 Quest Scroll readability
+
+Candidate and offline verification are recorded in
+[1.29.2 validation](FOREVER_1.29.2_VALIDATION.md). Candidate:
+`BuffRadar-1.29.2-Forever.zip`, SHA-256 `5edd202127f5b3eef661eaab30fe8bfbe63b2f0a73d83c9f7ea338d6f00297bf`.
+**Unverified** in the native client.
+
+- `/br theme scroll` with players listed: names readable on dark strips,
+  with class colors on and off; the cast counter numbers are dark.
+  `/br theme midnight`: the counter numbers are white again.
+- Load a profile saved with 1.28 or earlier (`/br profile load <name>`): it
+  loads without "damaged".
+- In combat: `/br growup` is refused; clicking the pill does nothing and no
+  blocked-action error appears (`/console scriptErrors 1`).
+- Die in a fight, release or get revived: clicking a row still buffs.
+- `/br mana 33`, open settings: the mana value stays 33.
+
 ## 1.29.1 Every option in settings, cast counter, theme font fix
 
 Candidate and offline verification are recorded in

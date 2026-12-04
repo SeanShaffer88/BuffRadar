@@ -123,7 +123,11 @@ do
   -- them explicitly. Instance/debuff/consumable IDs remain local settings.
   local featureScalars = { forecastSeconds = true, smartPriority = true, statusMinimap = true,
     visualAlerts = true, gamepadAlert = true, liteMode = true, pauseInTowns = true,
-    minimalChrome = true, layoutMode = true, maxShown = true, gridAlign = true }
+    minimalChrome = true, layoutMode = true, maxShown = true, gridAlign = true,
+    -- 1.29.0: absent in older profiles = leave the current value alone
+    showCount = true, showRoleTabs = true, showRowIcons = true, showNextLine = true,
+    showSetupTip = true, showButtons = true, showRowTags = true, showRowBoxes = true,
+    soundOffer = true }
   for key in pairs(featureScalars) do
     if not scalarKeys[key] then scalarList[#scalarList + 1] = key end
     scalarKeys[key] = true
@@ -412,7 +416,7 @@ do
   X.ProfileSections=S
   local definitions={
     appearance="locked autoHide scale width cfgScale bgAlpha bgColor showTitle showBorder minimalChrome layoutMode maxShown gridAlign showCounter clickThrough showMinimap showStrip showCount showRoleTabs showRowIcons showNextLine showSetupTip showButtons showRowTags showRowBoxes idleFade pill queueTag growUp theme autoThemePriority findBox durationBars raidMarkers twoCol compact textScale rowGap iconSize tooltipLevel viewMode classColors showRealm nameTrim scalePerSpec gripSnap tagSymbols reduceMotion charPoint coverParts rowColors specScales consumables",
-    alerts="playSound alertSound alertSounds muteInInstance enterFlash pullFlash fallSound watchDrop rangeWatch visualAlerts gamepadAlert statusMinimap deathRecap",
+    alerts="playSound alertSound alertSounds muteInInstance enterFlash pullFlash fallSound watchDrop rangeWatch visualAlerts gamepadAlert statusMinimap deathRecap soundOffer",
     buffrules="enabled rebuff rebuffPer rankCap buffPrio buffContext blessingPreferences buffAssignments assignmentEnabled thornsAnyClassOutdoors blessingComplement includeSelf avoidPvP castMethod clickReg groupOnly pauseInCities pauseInTowns pauseInBG pauseTaxi groupCast groupCastMin sortMode lowMana roleFilter weaponWatch focusWatch pets auraWatch worldWatch drinkWatch scanThrottle fastAura modClick forecastSeconds smartPriority liteMode simpleMode performanceMode debuffWatch readinessAura assumeRange",
   }
   for section,keys in pairs(definitions) do

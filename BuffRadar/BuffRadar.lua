@@ -359,7 +359,9 @@ do
         if result ~= nil then return result, true end
       end
     end
-    if CheckInteractDistance then
+    -- CheckInteractDistance can be protected in combat, and a blocked call
+    -- cannot be caught, so the fallback only runs outside lockdown.
+    if CheckInteractDistance and not InCombatLockdown() then
       local result = QueryRange(CheckInteractDistance, unit, 4)
       if result ~= nil then return result, true end
     end
@@ -4854,6 +4856,9 @@ function X.UpdatePlayerLife(event)
   if X.playerDead then
     SuspendBuffing()
   elseif wasDead then
+    -- Death in combat skips the PLAYER_REGEN_ENABLED rebind: the secure
+    -- snippets cleared the click attributes behind the row cache.
+    if X.EndWindowCombat and X.SecureWriteAllowed() then X.EndWindowCombat() end
     X.RefreshMinimapButton()
     if QueueRefresh then QueueRefresh() end
   end
@@ -5333,6 +5338,17 @@ local function UITick()
   X.TickMinimapPulse()
   if X.RunDueSyncWarmupRetry then X.RunDueSyncWarmupRetry() end
   if X.UpdateSimpleMode then X.UpdateSimpleMode() end
+  -- The combat flag can lag PLAYER_REGEN_ENABLED, leaving the latch set
+  -- after combat; finish the post-combat work here once the client agrees.
+  if X.combatLatch and X.ReleaseCombatGate() and X.CombatSafe() then
+    X.afterCombat = true
+    sweepTicksRemaining = 0
+    if X.Intel and X.Intel.WakeAfterCombat then X.Intel.WakeAfterCombat() end
+    if X.Debuffs and X.Debuffs.Refresh then X.Debuffs.Refresh() end
+    X.SyncCastMacro(true)
+    if X.EndWindowCombat() then Soon() end
+    if db and X.WipeCheck then X.WipeCheck() end
+  end
   if X.CombatSafe() then
     local sweep = true
     if db and db.scanThrottle and sweepTicksRemaining > 0 then

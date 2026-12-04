@@ -1104,7 +1104,8 @@ end
 -- bottom-left corner instead, so the list grows upward and the bottom
 -- edge never moves. The saved point records which form it holds.
 function X.ApplyAnchor()
-  if not frame then return end
+  -- The main frame is protected: no anchor writes during combat lockdown.
+  if not frame or not X.SecureWriteAllowed() then return false end
   local left = frame:GetLeft()
   if not left then return end
   local offset = frame.alignOffset or 0  -- saved point = the full-width spot
@@ -1246,6 +1247,7 @@ local function ApplyAppearance()
   X.UIStyle.Register(countText, "section", { font = "help", palette = true, themeText = "title" })
   X.UIStyle.Refresh()
   for i = 1, #rows do X.UIStyle.ThemeFont(rows[i].name) end
+  if X.UpdateCounter then X.UpdateCounter() end
   if X.RefreshChips then X.RefreshChips() end
   if not db.classColors then
     local theme = X.EffectiveTheme and X.EffectiveTheme()
@@ -1526,11 +1528,17 @@ local function UpdateCounter()
   -- resize grip, so a narrow window used to cut it to "39 all-t...". Width is
   -- part of the cache key so a resize re-fits the line, not just a new cast.
   local room = footerText:GetWidth() or 0
+  -- On a light theme the numbers take the label's dark ink instead of white.
+  local theme = X.EffectiveTheme and X.EffectiveTheme()
+  local bg = theme and theme.bg
+  local light = bg and 0.2126 * bg[1] + 0.7152 * bg[2] + 0.0722 * bg[3] > 0.5 or false
   if X.sessionCasts ~= lastCounterSession or total ~= lastCounterTotal
-     or room ~= lastCounterRoom then
+     or room ~= lastCounterRoom or light ~= footerText.brLight then
     lastCounterSession, lastCounterTotal, lastCounterRoom = X.sessionCasts, total, room
+    footerText.brLight = light
     -- Numbers only (1.29.1): session / all-time; the hover explains them.
-    footerText:SetText(string_format(L["|cffffffff%d|r / |cffffffff%d|r"], X.sessionCasts, total))
+    footerText:SetText(string_format(light and L["%d / %d"] or L["|cffffffff%d|r / |cffffffff%d|r"],
+      X.sessionCasts, total))
   end
   local hover = frame.counterHover
   if not hover then
@@ -2725,6 +2733,8 @@ local function BuildPill()
   pill.text:SetPoint("CENTER", 0, 0)
   pill.text:SetText(L["All buffed"])
   pill:SetScript("OnClick", function(self)
+    -- Showing the protected main frame is forbidden during combat lockdown.
+    if not X.SecureWriteAllowed() then return end
     pillPeek = GetTime() + 5
     self:Hide()
     if frame then frame:Show() end

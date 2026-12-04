@@ -16,7 +16,8 @@ lua.execute(open(stub_path, encoding="utf-8").read())
 audit_tests = lua.execute(Path(__file__).with_name("audit51.lua").read_text(encoding="utf-8"))
 support_tests = lua.execute(Path(__file__).with_name("support51.lua").read_text(encoding="utf-8"))
 audit_tests = lua.eval("function(a,b) return function(...) a(...); b(...) end end")(audit_tests, support_tests)
-for module in ("core-eight51.lua", "views-supplies51.lua", "ui-eight51.lua", "five-core51.lua", "five-ui51.lua", "audit-deadlines51.lua", "audit-ui51.lua", "rank_caps51.lua", "rank_settings51.lua", "town_pause51.lua", "town_settings51.lua", "flat_window51.lua", "flat_settings51.lua", "settings_polish51.lua", "ui_followup51.lua", "mode_transitions51.lua", "wow_settings51.lua", "sidebar_clicks51.lua", "why_self51.lua", "restricted51.lua"):
+for module in ("core-eight51.lua", "views-supplies51.lua", "ui-eight51.lua", "five-core51.lua", "five-ui51.lua", "audit-deadlines51.lua", "audit-ui51.lua", "rank_caps51.lua", "rank_settings51.lua", "town_pause51.lua", "town_settings51.lua", "flat_window51.lua", "flat_settings51.lua", "settings_polish51.lua", "ui_followup51.lua", "mode_transitions51.lua", "wow_settings51.lua", "sidebar_clicks51.lua", "why_self51.lua", "restricted51.lua",
+               "audit_profiles51.lua", "audit_window51.lua", "audit_core51.lua"):
     path = Path(__file__).with_name(module)
     extra = lua.execute(path.read_text(encoding="utf-8"))
     audit_tests = lua.eval("function(a,b) return function(...) a(...); b(...) end end")(audit_tests, extra)
@@ -5322,6 +5323,11 @@ step("every option has a settings control (1.29.1)", function()
     end
     cycle(cfg.roleFilterBtn, "roleFilter", "ALL", "TANK", 4)
     cycle(cfg.castMethodBtn, "castMethod", "target", "macro", NS.X.classic and 4 or 2)
+    -- 1.29.2 (game check): a long label wrapped onto two lines in the button.
+    for _, method in ipairs({ "target", "macro", "id", "rank" }) do
+      local label = cfg.castMethodBtn.labelOf(method)
+      assert(#label <= 28, "the cast method label is too long for its button: " .. label)
+    end
     cycle(cfg.clickRegBtn, "clickReg", "both", "down", 3)
     local key = cfg.contextKey or (NS.X.Core.Buffs[1] and NS.X.Core.Buffs[1].key)
     if key then
@@ -5343,6 +5349,26 @@ step("every option has a settings control (1.29.1)", function()
   if X.InvalidateTags then X.InvalidateTags() end
   X.InvalidateRows()
   refresh()
+  assert(ok, err)
+end)
+
+step("opening settings never rewrites a value set with /br (1.29.2)", function()
+  local cfg, X, db = env.BuffRadarConfig, NS.X, env.BuffRadarDB
+  local old = { lowMana = db.lowMana, textScale = db.textScale }
+  local wasShown = cfg:IsShown()
+  local ok, err = pcall(function()
+    env.SlashCmdList.BUFFRADAR("mana 33")
+    env.SlashCmdList.BUFFRADAR("text 1.23")
+    assert(db.lowMana == 33 and db.textScale == 1.23, "the /br commands did not store their values")
+    cfg:Show()
+    X.RefreshConfig()
+    X.RefreshConfig()
+    assert(db.lowMana == 33, "opening settings rounded the mana pause to " .. tostring(db.lowMana))
+    assert(db.textScale == 1.23, "opening settings rounded the text size to " .. tostring(db.textScale))
+  end)
+  if not wasShown then cfg:Hide() end
+  for k, v in pairs(old) do db[k] = v end
+  X.ApplyRowLayout()
   assert(ok, err)
 end)
 
@@ -7137,6 +7163,16 @@ step("styled themes: title, tabs, rows, names, font and frame edge follow the th
       "styled theme incomplete: " .. id)
     assert(order[id], id .. " is not in the theme cycle")
   end
+  -- Every styled theme keeps its faded tabs readable (contrast 3.5:1 or more).
+  local function lum(c)
+    local function f(v) return v <= 0.04045 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4 end
+    return 0.2126 * f(c[1]) + 0.7152 * f(c[2]) + 0.0722 * f(c[3])
+  end
+  for _, id in ipairs(ids) do
+    local t = X.THEMES[id]
+    local a, b = lum(t.muted), lum(t.bg)
+    assert((math.max(a, b) + 0.05) / (math.min(a, b) + 0.05) >= 3.5, id .. "'s unselected tabs are too faint")
+  end
   local old = { theme = db.theme, classColors = db.classColors, roleFilter = db.roleFilter }
   local function same(a, b) return a and b and math.abs(a[1] - b[1]) < 1e-6 and math.abs(a[2] - b[2]) < 1e-6 and math.abs(a[3] - b[3]) < 1e-6 end
   -- The live client does not undo SetFont when the font object is set again,
@@ -7175,6 +7211,14 @@ step("styled themes: title, tabs, rows, names, font and frame edge follow the th
     assert(frame.uiStyleState.edgeKind == "dialog", "Quest scroll did not use the dialog edge")
     assert(lastFont == "Fonts\\FRIZQT__.TTF", "Quest scroll kept the previous theme's font")
     assert(X.THEMES.scroll.muted[1] <= 0.45, "Quest scroll's unselected tabs are too faint on paper")
+    -- 1.29.2 (game check): class-colored names and white numbers vanished on
+    -- the paper. Rows are dark leather strips; the counter takes the dark ink.
+    local r = X.THEMES.scroll.row
+    assert(0.2126 * r[1] + 0.7152 * r[2] + 0.0722 * r[3] < 0.35, "Quest scroll rows are too light for class-colored names")
+    local rt = X.THEMES.scroll.text
+    assert(0.2126 * rt[1] + 0.7152 * rt[2] + 0.0722 * rt[3] > 0.6, "Quest scroll names are not light on the dark rows")
+    X.UpdateCounter()
+    assert(not frame.counterText:GetText():find("|cffffffff", 1, true), "Quest scroll counter numbers are white on paper")
     db.classColors = false
     local name = env.BuffRadarRow1.name
     X.InvalidateRows()

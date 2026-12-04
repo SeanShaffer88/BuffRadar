@@ -2,6 +2,28 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.29.2 — WoW: Forever
+
+- **Quest Scroll is readable with players listed.** Names now sit on dark
+  leather strips, so class colors show clearly, and the cast counter's
+  numbers are dark ink instead of white on the paper. (Found in the 1.29.1
+  game test.)
+- **Profiles saved before 1.29 load again.** 1.29.0 and 1.29.1 rejected
+  older saved profiles and exported settings as "damaged". They load again,
+  and the new 1.29 window options keep your current choices.
+- **Safer in combat.** Typing `/br growup` or clicking the collapsed pill
+  during a fight no longer triggers a blocked-action error. After a fight
+  (or after dying in one and coming back) the click-to-buff buttons always
+  come back.
+- **Opening settings keeps your numbers.** A mana pause or text size set
+  with `/br` (for example `/br mana 33`) is no longer rounded when you open
+  the settings window.
+- `/br rebuff` only accepts whole seconds from 0 to 3600.
+- The cast method button keeps its label on one line, and Void's unselected
+  tabs are easier to read.
+
+Not yet tried in the game.
+
 ## 1.29.1 — WoW: Forever
 
 - **Every option is in the settings window.** Fifteen options that could
