@@ -12,6 +12,12 @@ Candidate and offline verification are recorded in
 - `/br theme scroll` with players listed: names readable on dark strips,
   with class colors on and off; the cast counter numbers are dark.
   `/br theme midnight`: the counter numbers are white again.
+- Load a profile saved with 1.28 or earlier (`/br profile load <name>`): it
+  loads without "damaged".
+- In combat: `/br growup` is refused; clicking the pill does nothing and no
+  blocked-action error appears (`/console scriptErrors 1`).
+- Die in a fight, release or get revived: clicking a row still buffs.
+- `/br mana 33`, open settings: the mana value stays 33.
 
 ## 1.29.1 Every option in settings, cast counter, theme font fix
 

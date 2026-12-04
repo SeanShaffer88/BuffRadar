@@ -1,6 +1,13 @@
 # BuffRadar 1.29.2 — Forever validation boundary
 
-Scope: Quest Scroll readability. Rows are dark leather strips with light
+Scope: Quest Scroll readability, plus the fixes from the pre-release audit:
+pre-1.29 profiles load again (Profiles featureScalars), `/br growup` and the
+pill click make no protected writes in combat, the combat latch retries its
+release on the UI tick, reviving after dying in combat rebinds the buttons,
+CheckInteractDistance never runs in combat, settings sliders no longer
+rewrite values set with `/br`, and `/br rebuff` is bounded to 0-3600.
+
+Originally: Quest Scroll readability. Rows are dark leather strips with light
 names; on light themes the cast counter uses the label's dark ink. Settings
 schema 31 and Interface 16001 are unchanged. **Nothing here is a live-client
 result.**
@@ -13,7 +20,7 @@ result.**
 
 ## Offline evidence
 
-- `sh tools/gate.sh` passed on Windows 11 (Python 3.14, lupa): 3,943 smoke
+- `sh tools/gate.sh` passed on Windows 11 (Python 3.14, lupa): 4,013 smoke
   steps with 0 errors across the seven fake-client setups, plus settings
   coverage and the other gate suites.
 - Real luacheck 1.2.0 reported 0 warnings and 0 errors in 32 files.
