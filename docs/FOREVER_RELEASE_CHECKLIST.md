@@ -2,6 +2,30 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## 1.29.3 Audit Fixes
+
+Use `BuffRadar-1.29.3-Forever.zip` and the exact digest recorded in the
+[1.29.3 validation record](FOREVER_1.29.3_VALIDATION.md).
+**Unverified** in the native client.
+
+- Set `/br groupcast 30`, open settings and confirm the value stays 30. The
+  threshold slider allows 2–40. Open several settings pages and confirm saved
+  opacity and idle fade do not change. Real slider edits and Undo still work.
+- With a supported low-charge buff, enable Lite Mode: its optional charge
+  warnings stop. Turn Lite Mode off: ordinary charge warnings work again.
+- Check shared assignments with another participating caster. Existing duties
+  can still be changed and cleared. If a plan exceeds the assignment limit,
+  BuffRadar refuses it without partially changing duties or sending that plan.
+  Confirm that changing the leader or leaving the group clears stale duties.
+- When a settings change is refused, confirm that profile, preset and personal
+  consumable controls explain the refusal and do not print a success message.
+  Use only a copied test save for newer-version protection checks.
+- Enter a dungeon or raid unbuffed, leave while dead, revive outside and return:
+  the next safe entry still gives its usual reminder. Repeat with a combat or
+  Lite Mode exit. Entering while paused stays quiet; repeated zone updates do
+  not repeat the same visit's reminder.
+- Confirm click-to-buff targets remain correct and combat still disarms casting.
+
 ## 1.29.2 Quest Scroll readability
 
 Candidate and offline verification are recorded in

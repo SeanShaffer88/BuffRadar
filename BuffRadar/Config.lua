@@ -696,6 +696,7 @@ local function MakeSlider(parent, x, y, width, minV, maxV, step, onChange, label
   end
   slider:SetScript("OnMouseWheel", function(_, delta) adjust(delta) end)
   slider:SetScript("OnValueChanged", function(_, v)
+    if cfg and cfg.syncingSliders then return end
     if X.Preferences then X.Preferences.Capture(function() onChange(v) end,"slider") else onChange(v) end
   end)
   slider:HookScript("OnMouseDown",function() if X.Preferences then X.Preferences.Begin("slider") end end)
@@ -4337,7 +4338,7 @@ local function BuildConfig()
   local gcValue = beh:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   gcValue:SetPoint("LEFT", gcLabel, "RIGHT", 6, 0)
   cfg.gcValue = gcValue
-  cfg.gcSlider = MakeSlider(beh, 322, -80, 150, 2, 10, 1, function(v)
+  cfg.gcSlider = MakeSlider(beh, 322, -80, 150, 2, 40, 1, function(v)
     db.groupCastMin = math.floor(v + 0.5)
     gcValue:SetText(tostring(db.groupCastMin))
     Refresh()
@@ -4767,13 +4768,16 @@ local function BuildConfig()
   local presetX = 14
   for _, pname in ipairs({ "raid", "dungeon", "solo" }) do
     local pb = MakeButton(data, pname:sub(1, 1):upper() .. pname:sub(2), 76, function()
-      if X.ApplyPreset(pname) then
+      local ok, why = X.ApplyPreset(pname)
+      if ok then
         Print(string.format(L["Preset applied: %s"], pname))
         ApplyGeometry()
         ApplyAppearance()
         X.ApplyRowLayout()
         RefreshConfig()
         Refresh()
+      elseif why then
+        Print(why)
       end
     end)
     pb:SetPoint("TOPLEFT", presetX, -470)
@@ -5168,7 +5172,7 @@ local function BuildConfig()
   cfg:Hide()
 end
 
-RefreshConfig = function()
+local function FillConfig()
   db = X.GetDB()
   if not cfg or not cfg:IsShown() then return end
   -- Refreshing values must not reselect the current tab: that would close
@@ -5252,11 +5256,9 @@ RefreshConfig = function()
     if b then b:SetText(b.labelOf(db[b.prefKey])) end
   end
   -- Show values set with /br (mana 33, text 1.23) without rounding them to
-  -- the slider step and writing them back (1.29.2 audit).
-  cfg.syncingSliders = true
+  -- the slider step and writing them back. The whole fill is guarded below.
   if cfg.textSlider then cfg.textSlider:SetValue(math.floor((db.textScale or 1) * 100 + 0.5)) end
   if cfg.manaSlider then cfg.manaSlider:SetValue(db.lowMana or 0) end
-  cfg.syncingSliders = nil
   if cfg.contextBuffBtn then
     if not cfg.contextKey and myBuffs[1] then cfg.contextKey = myBuffs[1].key end
     local key, name = cfg.contextKey, cfg.contextKey
@@ -5407,6 +5409,17 @@ RefreshConfig = function()
   if cfg.settingsLayout then cfg.settingsLayout:Reflow() end
   X.UIStyle.Refresh()
   if K.active and not K.edit and not K.InScope(K.current) then K.Move(1) end
+end
+
+-- Programmatic SetValue calls must never become preference edits. Preserve an
+-- outer refresh guard, and restore it even when a host widget raises an error.
+RefreshConfig = function()
+  if not cfg then return end
+  local previous = cfg.syncingSliders
+  cfg.syncingSliders = true
+  local ok, err = pcall(FillConfig)
+  cfg.syncingSliders = previous
+  if not ok then error(err, 0) end
 end
 
 -- Toggles the settings window; forceShow opens it without toggling it closed.

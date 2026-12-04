@@ -111,7 +111,10 @@ do
   end
 
   local function ValidBuffKey(key)
-    return supportedKeys[key] or (#key <= 16 and key:match("^CUSTOM[1-9]%d*$"))
+    if not ReadText(key) then return false end
+    if supportedKeys[key] then return true end
+    local id = #key <= 16 and key:match("^CUSTOM([1-9]%d*)$")
+    return id ~= nil and X.Settings.PositiveID(tonumber(id)) or false
   end
 
   -- A refused realm is different from a readable empty realm, which means local.
@@ -246,11 +249,59 @@ do
   end
 
   local remote = { ASSIGN = {}, BLESS = {} }
+  -- Remote NONE overlays reserve their hidden prior value until authority ends.
+  -- Bound the union, not just visible values, so restoring priors stays bounded.
+  local PLAN_LIMIT = 256
   local function PlanMap(kind) return kind == "ASSIGN" and X.assign or X.blessPlan end
+  local function PlanKeys(kind)
+    local keys = {}
+    for key in pairs(PlanMap(kind)) do keys[key] = true end
+    for key in pairs(remote[kind]) do keys[key] = true end
+    return keys
+  end
+  local function TooMany(keys)
+    local count = 0
+    for _ in pairs(keys) do count = count + 1; if count > PLAN_LIMIT then return true end end
+    return false
+  end
+  local function PlanValue(kind, key, value)
+    if kind == "ASSIGN" then return ValidBuffKey(key) and (value == nil or ValidName(value)) end
+    return kind == "BLESS" and ReadText(key) and X.BLESSING_CLASSES[key]
+      and (value == nil or type(value) == "table" and not getmetatable(value)
+        and BLESSINGS[value.key] and ValidName(value.name))
+  end
+  local function PlanLimitReason() return L["There are too many buff assignments. Clear one before adding another."] end
+  local function PlanInvalidReason() return L["That assignment cannot be applied."] end
+
+  function X.PreflightLocalPlans(assignments, blessings)
+    if type(assignments) ~= "table" or getmetatable(assignments) or type(blessings) ~= "table" or getmetatable(blessings) then
+      return false, PlanInvalidReason()
+    end
+    for kind, changes in pairs({ ASSIGN = assignments, BLESS = blessings }) do
+      local keys = PlanKeys(kind)
+      for key, raw in pairs(changes) do
+        local value = raw
+        if kind == "ASSIGN" then
+          if not ValidName(raw) then return false, PlanInvalidReason() end
+          if raw:lower() == "none" then value = nil end
+        end
+        if not PlanValue(kind, key, value) then return false, PlanInvalidReason() end
+        keys[key] = value ~= nil and true or nil
+      end
+      if TooMany(keys) then return false, PlanLimitReason() end
+    end
+    return true
+  end
 
   function X.SetLocalPlan(kind, key, value)
+    if not PlanValue(kind, key, value) then return false, PlanInvalidReason() end
+    if value ~= nil then
+      local keys = PlanKeys(kind); keys[key] = true
+      if TooMany(keys) then return false, PlanLimitReason() end
+    end
     remote[kind][key] = nil
     PlanMap(kind)[key] = value
+    return true
   end
 
   function X.ClearLocalPlans(kind)
@@ -287,6 +338,12 @@ do
     local map, owners = PlanMap(kind), remote[kind]
     local prior = map[key]
     if owners[key] then prior = owners[key].prior end
+    if value == nil and prior == nil then
+      owners[key], map[key] = nil, nil
+      return true
+    end
+    local keys = PlanKeys(kind); keys[key] = true
+    if TooMany(keys) then return false, PlanLimitReason() end
     owners[key] = { scope = scope, epoch = rosterEpoch, sender = sender, guid = guid, prior = prior, value = value }
     map[key] = value
     return true

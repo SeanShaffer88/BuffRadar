@@ -768,7 +768,8 @@ local function HandleSlash(msg)
     end
   elseif cmd == "preset" then
     local name = rest:lower()
-    if X.ApplyPreset(name) then
+    local ok, why = X.ApplyPreset(name)
+    if ok then
       Print(string.format(L["Preset applied: %s (window and behavior only; buff toggles kept)."], name))
       ApplyGeometry()
       ApplyAppearance()
@@ -776,7 +777,7 @@ local function HandleSlash(msg)
       if RefreshConfig then RefreshConfig() end
       Refresh()
     else
-      Print(L["Usage: /br preset raid|dungeon|solo"])
+      Print(why or L["Usage: /br preset raid|dungeon|solo"])
     end
   elseif cmd == "wizard" or cmd == "quicksetup" then
     X.OpenWizard()
@@ -908,10 +909,12 @@ local function HandleSlash(msg)
     elseif aname == "" then
       Print(L["Usage: /br assign <BUFF> <name>, or /br assign <BUFF> none to clear one."])
     else
-      X.SetLocalPlan("ASSIGN", akey, aname:lower() ~= "none" and aname or nil)
-      X.Broadcast("ASSIGN;" .. akey .. ";" .. aname)
-      Print(string.format(L["Assignment: %s -> %s"], akey, aname))
-      Refresh()
+      local ok, why = X.SetLocalPlan("ASSIGN", akey, aname:lower() ~= "none" and aname or nil)
+      if ok then
+        X.Broadcast("ASSIGN;" .. akey .. ";" .. aname)
+        Print(string.format(L["Assignment: %s -> %s"], akey, aname))
+        Refresh()
+      else Print(why) end
     end
   elseif cmd == "pin" then
     if rest == "" then
@@ -1283,10 +1286,12 @@ local function HandleSlash(msg)
         if not X.AmLead() and myClass ~= "PALADIN" then
           Print(L["Only the group leader, an assistant or a paladin can set the blessing plan."])
         elseif bkey == "NONE" then
-          X.SetLocalPlan("BLESS", cls, nil)
-          X.Broadcast("BLESS;" .. cls .. ";NONE;none")
-          Print(string.format(L["Blessing plan cleared for %s."], cls))
-          Refresh()
+          local ok, why = X.SetLocalPlan("BLESS", cls, nil)
+          if ok then
+            X.Broadcast("BLESS;" .. cls .. ";NONE;none")
+            Print(string.format(L["Blessing plan cleared for %s."], cls))
+            Refresh()
+          else Print(why) end
         elseif not BLESSINGS[bkey] then
           local bkeys = {}
           for k in pairs(BLESSINGS) do bkeys[#bkeys + 1] = k end
@@ -1295,11 +1300,13 @@ local function HandleSlash(msg)
         else
           local holder = (bname ~= "") and bname or (Ignore.UnitNames("player") or "me")
           local me = Ignore.UnitNames("player")
-          X.SetLocalPlan("BLESS", cls, { key = bkey, name = holder,
+          local ok, why = X.SetLocalPlan("BLESS", cls, { key = bkey, name = holder,
             mine = me ~= nil and Ignore.Key(holder) == Ignore.Key(me) })
-          X.Broadcast("BLESS;" .. cls .. ";" .. bkey .. ";" .. holder)
-          Print(string.format(L["Blessing plan: %s gets %s from %s."], cls, bkey, holder))
-          Refresh()
+          if ok then
+            X.Broadcast("BLESS;" .. cls .. ";" .. bkey .. ";" .. holder)
+            Print(string.format(L["Blessing plan: %s gets %s from %s."], cls, bkey, holder))
+            Refresh()
+          else Print(why) end
         end
       end
     end

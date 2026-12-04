@@ -8,6 +8,8 @@ ns.X = X
 
 -- Canonical English UI catalog, translated once before consumers initialize.
 local L = {
+  ["There are too many buff assignments. Clear one before adding another."] = "There are too many buff assignments. Clear one before adding another.",
+  ["That assignment cannot be applied."] = "That assignment cannot be applied.",
   ["  /br actions - browse searchable actions"] = "  /br actions - browse searchable actions",
   ["Selected player: %s"] = "Selected player: %s",
   ["Changes save immediately. Undo restores your last change."] = "Changes save immediately. Undo restores your last change.",

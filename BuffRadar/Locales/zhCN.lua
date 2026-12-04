@@ -5,6 +5,8 @@
 local _, NS = ...
 NS.Locales = NS.Locales or {}
 NS.Locales.zhCN = {
+  ["There are too many buff assignments. Clear one before adding another."] = "增益分配过多。请先清除一项，再添加新的分配。",
+  ["That assignment cannot be applied."] = "无法应用该分配。",
   ["  /br actions - browse searchable actions"] = "  /br actions - 浏览可搜索的操作",
   ["Selected player: %s"] = "已选玩家：%s",
   ["Changes save immediately. Undo restores your last change."] = "更改立即保存。撤销可恢复上一次更改。",

@@ -2,6 +2,26 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.29.3 — WoW: Forever
+
+- **Shared buff plans stay within a fixed limit.** Repeated assignment messages
+  can no longer keep filling memory. Existing assignments can still be changed
+  or removed at the limit. A plan that is too large is refused before anything
+  changes.
+- **Opening settings keeps your exact values.** Saved opacity and idle fade are
+  no longer rounded just because you open a page. The group-buff threshold now
+  allows 2–40 players in settings, matching `/br groupcast`.
+- **Lite Mode stays quiet.** It now pauses the extra checks and warnings for
+  buffs with low charges, as its description promises.
+- **Settings changes report the right result.** Profiles, presets and personal
+  consumable choices no longer claim to work when settings from a newer addon
+  version prevent the change. BuffRadar explains why the change was refused.
+- **Instance-entry reminders recover after an unsafe exit.** Leaving a dungeon
+  or raid while dead, in combat or using Lite Mode no longer blocks the reminder
+  on your next safe entry. Reminders stay quiet while those pauses apply.
+
+Native game verification is pending.
+
 ## 1.29.2 — WoW: Forever
 
 - **Quest Scroll is readable with players listed.** Names now sit on dark

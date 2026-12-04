@@ -858,6 +858,87 @@ def peer_status(stub, sources):
     print("PASS: peer diagnostics are pure, scoped, private, and distinguish proof/retry/timeout/protocol states")
 
 
+
+def legacy_assignment_bounds(stub, sources):
+    def count(client):
+        return client.lua.eval("function(X)local n=0;for _ in pairs(X.assign)do n=n+1 end;return n end")(client.ns.X)
+
+    def receive(party, key, holder="Alia-TestRealm"):
+        party.b.ns.X.OnAddonMsg("BuffRadar", f"ASSIGN;{key};{holder}", "PARTY", "Alia-TestRealm")
+
+    def accepted(result):
+        return result[0] is True if isinstance(result, tuple) else result is True
+
+    party = Party(stub, sources)
+    check(len(party.b.ns.X.GetDB().customSpells) == 0, "receiver unexpectedly registered a custom spell")
+    for n in range(1, 513):
+        receive(party, f"CUSTOM{n}")
+    check(count(party.b) == 256, "authorized legacy packets exceeded the 256-slot bound")
+    receive(party, "CUSTOM1", "Bren-TestRealm")
+    check(party.b.ns.X.assign.CUSTOM1 == "Bren-TestRealm", "update at capacity was refused")
+    receive(party, "CUSTOM1", "none")
+    receive(party, "CUSTOM513")
+    check(count(party.b) == 256 and party.b.ns.X.assign.CUSTOM513, "removal did not release an unused slot")
+    print("PASS: legacy assignment packets are bounded; existing updates and removals work at capacity")
+
+    party = Party(stub, sources)
+    for key in ("CUSTOM0", "CUSTOM01", "CUSTOM2000001", "CUSTOM9999999999", "CUSTOM1e2", "UNKNOWN"):
+        receive(party, key)
+    check(count(party.b) == 0, "noncanonical custom assignment was accepted")
+    receive(party, "CUSTOM2000000")
+    check(count(party.b) == 1, "valid cross-caster custom ID was refused")
+    print("PASS: canonical custom IDs need not be registered by the receiving caster")
+
+    party = Party(stub, sources)
+    for n in range(1, 513):
+        receive(party, f"CUSTOM{n}", "none")
+    for n in range(1, 257):
+        check(accepted(party.b.ns.X.SetLocalPlan("ASSIGN", f"CUSTOM{n}", "Local")),
+              "absent NONE packets allocated reserved slots")
+    for n in range(1, 257):
+        receive(party, f"CUSTOM{n}", "none")
+    check(count(party.b) == 0, "remote NONE did not mask the local values")
+    check(not accepted(party.b.ns.X.SetLocalPlan("ASSIGN", "CUSTOM999", "New")),
+          "hidden local priors lost their reserved slots")
+    check(accepted(party.b.ns.X.SetLocalPlan("ASSIGN", "CUSTOM1", None)), "local removal at capacity was refused")
+    check(accepted(party.b.ns.X.SetLocalPlan("ASSIGN", "CUSTOM999", "New")), "local removal did not release its reservation")
+    check(accepted(party.b.ns.X.SetLocalPlan("ASSIGN", "CUSTOM2", "Mine")), "local override at capacity was refused")
+    party.update(party.b, False, 1010, "PARTY_LEADER_CHANGED")
+    check(count(party.b) == 256 and party.b.ns.X.assign.CUSTOM2 == "Mine"
+          and party.b.ns.X.assign.CUSTOM3 == "Local" and party.b.ns.X.assign.CUSTOM999 == "New",
+          "authority cleanup exceeded the union cap or restored the wrong values")
+    print("PASS: NONE overlays reserve prior values and authority cleanup restores them within the cap")
+
+    party = Party(stub, sources)
+    client, X = party.a, party.a.ns.X
+    for n in range(1, 257):
+        check(accepted(X.SetLocalPlan("ASSIGN", f"CUSTOM{n}", "Local")), "local setup hit the cap too soon")
+    db = X.GetDB()
+    db.autoProfile.raid = "Before"
+    draft = client.lua.table_from({
+        "assignments": client.lua.table_from({"CUSTOM999": "Alia-TestRealm"}),
+        "blessings": client.lua.table_from({"WARRIOR": client.lua.table_from({"key": "MIGHT", "name": "Alia-TestRealm"})}),
+        "auto": client.lua.table_from({"raid": "After"}),
+    })
+    _, _, scope = X.ReviewPlan(draft)
+    party.capture(client)
+    check(not accepted(X.ApplyPlan(draft, scope)), "whole over-cap plan was accepted")
+    check(count(client) == 256 and X.assign.CUSTOM999 is None and X.blessPlan.WARRIOR is None
+          and db.autoProfile.raid == "Before" and not party.capture(client),
+          "refused plan changed assignments, blessings, automatic profiles or sent packets")
+    draft.assignments.CUSTOM1 = "none"
+    check(accepted(X.ApplyPlan(draft)), "net-zero remove/add plan was refused at capacity")
+    check(count(client) == 256 and X.assign.CUSTOM1 is None and X.assign.CUSTOM999 == "Alia-TestRealm",
+          "net-zero plan did not apply all removals before additions")
+    invalid = client.lua.table_from({"assignments": client.lua.table_from({"CUSTOM01": "Alia-TestRealm"}),
+                                    "blessings": client.lua.table_from({}), "auto": client.lua.table_from({"raid": "Changed"})})
+    check(not accepted(X.ApplyPlan(invalid)) and db.autoProfile.raid == "After", "invalid plan was not refused atomically")
+    sent = party.capture(client)
+    client.env.SlashCmdList.BUFFRADAR("assign CUSTOM10000 Alia-TestRealm")
+    check(X.assign.CUSTOM10000 is None and not party.capture(client), "refused slash assignment was applied or broadcast")
+    print("PASS: local writers and whole-plan imports reject overflow atomically and permit net-zero swaps")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stub", type=Path)
@@ -882,6 +963,7 @@ def main():
     expired_roster_challenge(stub, sources)
     legacy_packets(stub, sources)
     peer_status(stub, sources)
+    legacy_assignment_bounds(stub, sources)
     return 0
 
 

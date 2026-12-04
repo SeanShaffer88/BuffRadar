@@ -162,25 +162,31 @@ local function CheckChargeAuras()
 end
 
 function R.OnAuraUpdate()
-  if not X.classic or InCombatLockdown() or X.PlayerSuspended() then return end
+  local db = X.GetDB()
+  if not X.classic or not db or db.liteMode or InCombatLockdown() or X.PlayerSuspended() then return end
   CheckChargeAuras()
 end
 
 local wasInDungeonOrRaid
 function R.Check(trigger)
   local db = X.GetDB()
-  if not X.classic or not db or db.liteMode or InCombatLockdown() or X.PlayerSuspended() then return end
+  if not X.classic or not db then return end
   local entry = trigger == "entry"
   local checkpoint = trigger == "ready" or entry
   if not checkpoint and trigger ~= "pet" then return end
   if entry then
     local context = X.Context()
     local inside = context == "dungeon" or context == "raid"
-    if not inside then wasInDungeonOrRaid = false; return end
+    if not inside then
+      if context == "solo" or context == "world" or context == "pvp" then wasInDungeonOrRaid = false end
+      return
+    end
     if wasInDungeonOrRaid then return end
+    -- Track this visit independently of whether its notification is allowed.
     wasInDungeonOrRaid = true
-    if not db.enterFlash then return end
   end
+  if db.liteMode or InCombatLockdown() or X.PlayerSuspended() then return end
+  if entry and not db.enterFlash then return end
 
   local warnings = {}
   local function AddMissing(label)
@@ -255,7 +261,12 @@ function R.SetAura(id)
     Print(L["Enter a consumable aura spell ID, or 0 to clear it."])
     return false
   end
-  X.SetPreference("readinessAura", id)
+  local ok, why = X.SetPreference("readinessAura", id)
+  if not ok then
+    local reason = L[why == "future" and "Unavailable with settings from a newer addon version." or "Unavailable"]
+    Print(reason)
+    return false, reason
+  end
   return true
 end
 
