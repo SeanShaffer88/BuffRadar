@@ -286,7 +286,7 @@ local function HandleSlash(msg)
     if not ok then Print(string.format(L["|cffff4040error building window:|r %s"], tostring(err))) end
   end
 
-  local needsOOC = { [""]=true, show=true, hide=true, simple=true, reset=true, resetpos=true, resetsettings=true, scale=true, width=true, specscale=true, macro=true, buffassign=true }
+  local needsOOC = { [""]=true, show=true, hide=true, simple=true, reset=true, resetpos=true, resetsettings=true, scale=true, width=true, specscale=true, macro=true, buffassign=true, growup=true }
   if needsOOC[cmd] and InCombatLockdown() then
     Print(L["Can't do that during combat."])
     return
@@ -548,8 +548,10 @@ local function HandleSlash(msg)
       if not found then
         for _, d in ipairs(BUFF_DEFS) do if d.key == key then found = true break end end
       end
-      if found then
-        local v = tonumber(secs)
+      local v = tonumber(secs)
+      if found and not (v and v <= 3600) then
+        Print(string.format(L["Usage: /br rebuff <seconds>  |  /br rebuff KEY <seconds>   (all-buffs default %s)"], db.rebuff))
+      elseif found then
         db.rebuffPer[key] = v
         Print(string.format(L["%s re-buffs when less than %d seconds remain."], key, v))
       else
@@ -557,7 +559,9 @@ local function HandleSlash(msg)
       end
     else
       local n = tonumber(rest)
-      if n and n >= 0 then
+      -- Whole seconds 0..3600, matching the settings box and the saved limit;
+      -- rejects inf ("1e999"), NaN and fractions.
+      if n and n >= 0 and n <= 3600 and n == math.floor(n) then
         db.rebuff = n
         Print(string.format(L["Re-buff (all buffs) when less than %d seconds remain."], n))
       else
