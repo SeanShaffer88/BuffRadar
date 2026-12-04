@@ -2,6 +2,27 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## 1.29.1 Every option in settings, cast counter, theme font fix
+
+Candidate and offline verification are recorded in
+[1.29.1 validation](FOREVER_1.29.1_VALIDATION.md). Candidate:
+`BuffRadar-1.29.1-Forever.zip`, SHA-256 `714958fa1091a9bef7cef87f96deb9ff3962470b5c7a92466dbc4d70a2f66764`.
+Everything below is **Unverified** in the native client.
+
+- Settings → Window → Window Layout: Lock the window, Text size, Shift-snap,
+  Remember scale per specialization, Symbols for row tags, Reduce motion.
+  Visibility: Hide the window when nobody needs a buff, Role filter.
+  Behavior → Casting & Order: Cast method, Clicks cast on, mana pause slider,
+  Skip PvP-flagged players. Scan Options: Range watch, List players the
+  game can't place. Buffs → Self & Order: Buff / Offer pair. Each changes
+  the same setting as its `/br` command.
+- The cast counter shows "session / all-time" at the right of the bottom
+  bar; pointing at it explains both numbers. The next-buff preview still
+  appears when pointing at the rest of the bar.
+- `/br theme fel`, then `/br theme midnight`: the title returns to the
+  normal font without a reload. `/br theme scroll`: normal font, and the
+  Tank / Heal / DPS tabs are readable.
+
 ## 1.29.0 Show on window, themes and alert sounds
 
 Candidate and offline verification are recorded in

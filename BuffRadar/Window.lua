@@ -1529,13 +1529,29 @@ local function UpdateCounter()
   if X.sessionCasts ~= lastCounterSession or total ~= lastCounterTotal
      or room ~= lastCounterRoom then
     lastCounterSession, lastCounterTotal, lastCounterRoom = X.sessionCasts, total, room
-    footerText:SetText(string_format(L["Casts: |cffffffff%d|r this session  ·  |cffffffff%d|r all-time"],
-      X.sessionCasts, total))
-    if room > 0 and footerText:GetStringWidth() > room then
-      footerText:SetText(string_format(L["Casts: |cffffffff%d|r / |cffffffff%d|r"],
-        X.sessionCasts, total))
-    end
+    -- Numbers only (1.29.1): session / all-time; the hover explains them.
+    footerText:SetText(string_format(L["|cffffffff%d|r / |cffffffff%d|r"], X.sessionCasts, total))
   end
+  local hover = frame.counterHover
+  if not hover then
+    hover = CreateFrame("Frame", nil, frame)
+    hover:SetFrameLevel((frame:GetFrameLevel() or 0) + 6)
+    hover:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:AddLine(string_format(L["Casts through BuffRadar: %d this session, %d all-time."],
+        X.sessionCasts or 0, db.castsTotal or 0), 1, 1, 1, true)
+      GameTooltip:AddLine(L["Reset with /br resetcount, or Reset counts in Alerts settings."], 0.7, 0.7, 0.7, true)
+      GameTooltip:Show()
+    end)
+    hover:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    frame.counterHover = hover
+  end
+  hover:ClearAllPoints()
+  hover:SetPoint("RIGHT", footerText, "RIGHT", 0, 0)
+  hover:SetHeight(14)
+  hover:SetWidth((footerText:GetStringWidth() or 0) + 4)
+  hover:EnableMouse(not (db.clickThrough and db.locked))
+  SetShownIfChanged(hover, db.showCounter == true and not db.minimalChrome and not db.simpleMode)
 end
 
 local function ClearRow(row)
@@ -2654,7 +2670,8 @@ local function BuildFooter()
   footerText = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   footerText:SetPoint("LEFT", nearbyButton or gear, "RIGHT", 5, 0)
   footerText:SetPoint("RIGHT", frame, "BOTTOMRIGHT", -16, 13)  -- clear of the resize grip
-  footerText:SetJustifyH("LEFT")
+  footerText:SetJustifyH("RIGHT")  -- the counter sits at the right end (1.29.1)
+  frame.counterText = footerText
   if footerText.SetWordWrap then footerText:SetWordWrap(false) end
   if CLASSIC_FEATURES then
     local preview = CreateFrame("Frame", nil, frame)

@@ -473,6 +473,14 @@ step("settings window uses a flat sidebar with six stable page routes", function
   end
 end)
 step("fire every settings control", function()
+  -- 1.29.1 settings controls change list behavior (role filter, PvP, cast
+  -- method...). Fire them like every other control, then put the values back.
+  local db = env.BuffRadarDB
+  local keep = {}
+  for _, k in ipairs({ "roleFilter", "castMethod", "clickReg", "avoidPvP", "autoHide", "locked", "rangeWatch",
+      "assumeRange", "tagSymbols", "reduceMotion", "gripSnap", "scalePerSpec" }) do keep[k] = db[k] end
+  local keepContext = {}
+  for k, v in pairs(db.buffContext) do keepContext[k] = v end
   for _, f in ipairs(env.__frames) do
     -- The main window's strip/chip buttons are not settings controls; firing
     -- them would toggle buffs and set the role filter as a side effect.
@@ -495,6 +503,10 @@ step("fire every settings control", function()
     end
     if f.GenerateMenu and f.menuGen then f:GenerateMenu() end
   end
+  for k, v in pairs(keep) do db[k] = v end
+  db.buffContext = keepContext
+  NS.X.ApplyClickThrough()
+  NS.X.RefreshChips()
 end)
 step("refresh tick after settings", timerTick)
 step("AddOns options page registered", function()
@@ -5273,6 +5285,67 @@ step("show on window: one settings section holds every window part", function()
   db.showCount = before
 end)
 
+step("every option has a settings control (1.29.1)", function()
+  local cfg, X, db = env.BuffRadarConfig, NS.X, env.BuffRadarDB
+  local layout = cfg.settingsLayout
+  local checks = { lockCheck = { "locked", "layout" }, snapCheck = { "gripSnap", "layout" },
+    specScaleCheck = { "scalePerSpec", "layout" }, tagSymbolsCheck = { "tagSymbols", "layout" },
+    motionCheck = { "reduceMotion", "layout" }, autoHideCheck = { "autoHide", "visibility" },
+    pvpCheck = { "avoidPvP", "casting" }, rangeWatchCheck = { "rangeWatch", "scan" },
+    assumeRangeCheck = { "assumeRange", "scan" } }
+  local saved = {}
+  for _, v in pairs(checks) do saved[v[1]] = db[v[1]] end
+  saved.roleFilter, saved.castMethod, saved.clickReg = db.roleFilter, db.castMethod, db.clickReg
+  local ok, err = pcall(function()
+    for name, v in pairs(checks) do
+      local check = assert(cfg[name], "missing settings check " .. name)
+      assert(layout.rows[check] and layout.rows[check].section == v[2], name .. " is not in the " .. v[2] .. " section")
+      local before = db[v[1]] and true or false
+      check:SetChecked(not before)
+      check.scripts.OnClick(check)
+      assert((db[v[1]] and true or false) == not before, name .. " did not change " .. v[1])
+      check:SetChecked(before)
+      check.scripts.OnClick(check)
+      assert((db[v[1]] and true or false) == before, name .. " did not change " .. v[1] .. " back")
+    end
+    for name, section in pairs({ textSlider = "layout", manaSlider = "casting", roleFilterBtn = "visibility",
+        castMethodBtn = "casting", clickRegBtn = "casting", contextBuffBtn = "self", contextModeBtn = "self" }) do
+      assert(cfg[name] and layout.rows[cfg[name]] and layout.rows[cfg[name]].section == section,
+        name .. " is missing or not in the " .. section .. " section")
+    end
+    local function cycle(button, key, first, second, laps)
+      local start = db[key]
+      button.scripts.OnClick(button, "LeftButton")
+      assert(start ~= first or db[key] == second, button:GetName() or key .. " did not move on")
+      for _ = 2, laps do button.scripts.OnClick(button, "LeftButton") end
+      assert(db[key] == start, key .. " did not come back round to " .. tostring(start))
+    end
+    cycle(cfg.roleFilterBtn, "roleFilter", "ALL", "TANK", 4)
+    cycle(cfg.castMethodBtn, "castMethod", "target", "macro", NS.X.classic and 4 or 2)
+    cycle(cfg.clickRegBtn, "clickReg", "both", "down", 3)
+    local key = cfg.contextKey or (NS.X.Core.Buffs[1] and NS.X.Core.Buffs[1].key)
+    if key then
+      cfg.contextKey = key
+      local before = db.buffContext[key]
+      cfg.contextModeBtn.scripts.OnClick(cfg.contextModeBtn, "LeftButton")
+      assert(db.buffContext[key] == (before == nil and "instance" or before == "instance" and "raid" or nil),
+        "the where-to-offer button did not move on")
+      cfg.contextModeBtn.scripts.OnClick(cfg.contextModeBtn, "LeftButton")
+      cfg.contextModeBtn.scripts.OnClick(cfg.contextModeBtn, "LeftButton")
+      assert(db.buffContext[key] == before, "the where-to-offer button did not come back round")
+    end
+  end)
+  for k, v in pairs(saved) do db[k] = v end
+  -- Put back what the toggles changed, not just the saved values.
+  X.ApplyAppearance()
+  X.ApplyClickThrough()
+  X.RefreshChips()
+  if X.InvalidateTags then X.InvalidateTags() end
+  X.InvalidateRows()
+  refresh()
+  assert(ok, err)
+end)
+
 step("settings controls and long labels stay within their columns", function()
   local cfg = env.BuffRadarConfig
   local layout=cfg.settingsLayout
@@ -7066,6 +7139,13 @@ step("styled themes: title, tabs, rows, names, font and frame edge follow the th
   end
   local old = { theme = db.theme, classColors = db.classColors, roleFilter = db.roleFilter }
   local function same(a, b) return a and b and math.abs(a[1] - b[1]) < 1e-6 and math.abs(a[2] - b[2]) < 1e-6 and math.abs(a[3] - b[3]) < 1e-6 end
+  -- The live client does not undo SetFont when the font object is set again,
+  -- so a theme without a font must put the original font back explicitly.
+  local fs = frame.titleText
+  local lastFont, oldGet, oldSet = nil, fs.GetFont, fs.SetFont
+  fs.GetFont = function() return "Fonts\\FRIZQT__.TTF", 12, "" end
+  fs.SetFont = function(_, path) lastFont = path end
+  fs.brBaseFont, fs.brFont = nil, nil
   local ok, err = pcall(function()
     slash("theme neon")
     assert(db.theme == "neon", "/br theme neon was not applied")
@@ -7087,10 +7167,14 @@ step("styled themes: title, tabs, rows, names, font and frame edge follow the th
     slash("theme stormforged")
     X.ApplyAppearance()
     assert(frame.uiStyleState.edgeKind == "gold", "Stormforged did not use the gold dialog edge")
+    slash("theme fel")
+    X.ApplyAppearance()
+    assert(lastFont == "Fonts\\SKURRI.TTF", "Fel Ember did not use the runic font")
     slash("theme scroll")
     X.ApplyAppearance()
-    assert(frame.uiStyleState.edgeKind == "dialog" and frame.titleText.brFont == "Fonts\\MORPHEUS.TTF",
-      "Quest scroll did not use the dialog edge and the storybook font")
+    assert(frame.uiStyleState.edgeKind == "dialog", "Quest scroll did not use the dialog edge")
+    assert(lastFont == "Fonts\\FRIZQT__.TTF", "Quest scroll kept the previous theme's font")
+    assert(X.THEMES.scroll.muted[1] <= 0.45, "Quest scroll's unselected tabs are too faint on paper")
     db.classColors = false
     local name = env.BuffRadarRow1.name
     X.InvalidateRows()
@@ -7103,14 +7187,49 @@ step("styled themes: title, tabs, rows, names, font and frame edge follow the th
     X.ApplyAppearance()
     X.RefreshChips()
     assert(frame.uiStyleState.edgeKind == "line", "Midnight did not return to the line edge")
-    assert(frame.titleText.brFont == nil or frame.titleText.brFont == frame.titleText.brBaseFont,
-      "Midnight did not restore the default font")
+    slash("theme neon")
+    X.ApplyAppearance()
+    slash("theme midnight")
+    X.ApplyAppearance()
+    assert(lastFont == "Fonts\\FRIZQT__.TTF", "Midnight did not put the default font back")
     assert(env.BuffRadarChipALL.fs.color[1] == 1 and env.BuffRadarChipALL.fs.color[2] == 0.85,
       "Midnight did not restore the gold active tab")
   end)
+  fs.GetFont, fs.SetFont = oldGet, oldSet
   for k, v in pairs(old) do db[k] = v end
   X.ApplyAppearance()
   X.RefreshChips()
+  assert(ok, err)
+end)
+
+step("cast counter: numbers only on the right of the bottom bar, details on hover", function()
+  local X, db, frame = NS.X, env.BuffRadarDB, env.BuffRadarFrame
+  local old = { showCounter = db.showCounter, minimalChrome = db.minimalChrome, castsTotal = db.castsTotal }
+  local oldSession = X.sessionCasts
+  local ok, err = pcall(function()
+    db.showCounter, db.minimalChrome, db.castsTotal, X.sessionCasts = true, false, 56, 3
+    X.UpdateCounter()
+    local text = assert(frame.counterText, "the cast counter is not reachable")
+    local shown = text:GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    assert(shown == "3 / 56", "the counter should show only the numbers: " .. shown)
+    assert(not shown:find(X.L["Casts by spell (all-time)"], 1, true), "the counter still says Casts")
+    assert(text.justifyH == "RIGHT", "the counter is not on the right")
+    local hover = assert(frame.counterHover, "the counter has no hover area")
+    local lines, oldAdd = {}, env.GameTooltip.AddLine
+    env.GameTooltip.AddLine = function(_, line) lines[#lines + 1] = tostring(line) end
+    hover.scripts.OnEnter(hover)
+    env.GameTooltip.AddLine = oldAdd
+    local said = table.concat(lines, " | ")
+    assert(said:find(string.format(X.L["Casts through BuffRadar: %d this session, %d all-time."], 3, 56), 1, true),
+      "the counter tooltip does not explain the numbers: " .. said)
+    hover.scripts.OnLeave(hover)
+    db.showCounter = false
+    X.UpdateCounter()
+    assert(not text.shown and not hover.shown, "a hidden counter left its text or hover area")
+  end)
+  for k, v in pairs(old) do db[k] = v end
+  X.sessionCasts = oldSession
+  X.UpdateCounter()
   assert(ok, err)
 end)
 
@@ -9640,14 +9759,11 @@ step("cast counter fits a narrow window instead of being cut off", function()
   assert(f, "cast counter not anchored to the window footer")
   local prevW, prevSW = f.GetWidth, f.GetStringWidth
 
-  -- Plenty of room: the full line stays.
+  -- 1.29.1: numbers only at every width (the hover explains them).
   f.GetWidth = function() return 400 end
   f.GetStringWidth = function() return 120 end
   NS.X.UpdateCounter()
-  -- Checked on the "/" that only the compact form has, so this holds in every
-  -- locale: the German pack translates the words but not the separator.
-  assert(not f:GetText():find("/", 1, true),
-    "a wide window used the compact counter form")
+  assert(f:GetText():find("/", 1, true), "a wide window did not show the numbers-only counter")
 
   -- Too narrow for the long form: drop to the compact one. Anchored left and
   -- right with word wrap off, the alternative is a cut-off "39 all-t...".

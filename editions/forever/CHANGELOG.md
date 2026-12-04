@@ -2,6 +2,30 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.29.1 — WoW: Forever
+
+- **Every option is in the settings window.** Fifteen options that could
+  only be changed by typing a `/br` command now have their own control:
+  lock the window, text size, Shift-snap on the scale grips, remember the
+  scale per specialization, symbols for row tags, reduced motion, hide the
+  window when nobody needs a buff, the role filter, the cast method, whether
+  a click casts on press or release, pausing below a mana level, skipping
+  PvP-flagged players, range watch, listing players the game can't place,
+  and where each buff is offered.
+- **A cleaner cast counter.** The counter moved to the right end of the
+  bottom bar and shows just the numbers, this session / all-time. Point at
+  it to see what they mean.
+- **Theme fonts no longer stick.** Switching away from Neon Grid or Fel
+  Ember now puts the normal font back straight away; before, the old font
+  stayed on the title until you reloaded. (Found in the 1.29.0 game test.)
+- **Quest Scroll is easier to read.** It keeps the game's normal font, and
+  the unselected Tank / Heal / DPS tabs are darker on the paper.
+- Behind the scenes: a new check fails the build when a saved option has no
+  settings control, so this can't drift again. Every new message is
+  translated into all five language packs.
+
+None of this has been tried in the game yet.
+
 ## 1.29.0 — WoW: Forever
 
 - **Make the window yours.** A new **Show on window** section (Window

@@ -9,6 +9,14 @@ buffs — with their portrait, class-colored name and icons of what they still n
 Click a name to buff them. Press one key (or one macro) to buff the next person.
 Your character comes first by default.
 
+## New In 1.29.1
+
+- **Every option in the settings window** — fifteen options that needed a
+  `/br` command now have their own control.
+- **Numbers-only cast counter** on the right of the bottom bar; point at it
+  for details.
+- Theme fonts switch back properly; Quest Scroll is easier to read.
+
 ## New In 1.29.0
 
 - **Show on window** (Window settings, `/br part`): switch off any part of
