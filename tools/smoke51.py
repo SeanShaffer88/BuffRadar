@@ -5322,6 +5322,11 @@ step("every option has a settings control (1.29.1)", function()
     end
     cycle(cfg.roleFilterBtn, "roleFilter", "ALL", "TANK", 4)
     cycle(cfg.castMethodBtn, "castMethod", "target", "macro", NS.X.classic and 4 or 2)
+    -- 1.29.2 (game check): a long label wrapped onto two lines in the button.
+    for _, method in ipairs({ "target", "macro", "id", "rank" }) do
+      local label = cfg.castMethodBtn.labelOf(method)
+      assert(#label <= 28, "the cast method label is too long for its button: " .. label)
+    end
     cycle(cfg.clickRegBtn, "clickReg", "both", "down", 3)
     local key = cfg.contextKey or (NS.X.Core.Buffs[1] and NS.X.Core.Buffs[1].key)
     if key then
@@ -7136,6 +7141,16 @@ step("styled themes: title, tabs, rows, names, font and frame edge follow the th
     assert(t and t.label and t.bg and t.border and t.title and t.accent and t.muted and t.row and t.rowEdge and t.text,
       "styled theme incomplete: " .. id)
     assert(order[id], id .. " is not in the theme cycle")
+  end
+  -- Every styled theme keeps its faded tabs readable (contrast 3.5:1 or more).
+  local function lum(c)
+    local function f(v) return v <= 0.04045 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4 end
+    return 0.2126 * f(c[1]) + 0.7152 * f(c[2]) + 0.0722 * f(c[3])
+  end
+  for _, id in ipairs(ids) do
+    local t = X.THEMES[id]
+    local a, b = lum(t.muted), lum(t.bg)
+    assert((math.max(a, b) + 0.05) / (math.min(a, b) + 0.05) >= 3.5, id .. "'s unselected tabs are too faint")
   end
   local old = { theme = db.theme, classColors = db.classColors, roleFilter = db.roleFilter }
   local function same(a, b) return a and b and math.abs(a[1] - b[1]) < 1e-6 and math.abs(a[2] - b[2]) < 1e-6 and math.abs(a[3] - b[3]) < 1e-6 end

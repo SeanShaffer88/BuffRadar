@@ -4457,8 +4457,8 @@ local function BuildConfig()
       function(v) return string.format(L["Role filter: %s"], L[roleNames[v] or "All"]) end,
       function() X.RefreshChips() end, "Role filter")
     Tip(cfg.roleFilterBtn, L["Role filter"], L["In a group, list only one role. Same as the All / Tank / Heal / DPS tabs and /br filter."])
-    local castNames = { target = "Target, cast, restore target", macro = "Cast by name", id = "Chosen rank by spell ID",
-      rank = "Chosen rank by name" }
+    -- Short names so the button keeps one line (1.29.2); the tooltip explains them.
+    local castNames = { target = "Target first", macro = "By name", id = "Rank by ID", rank = "Rank by name" }
     Cycle(behPage, "castMethodBtn", 230, function()
       return X.classic and { "target", "macro", "id", "rank" } or { "target", "macro" }
     end, "castMethod", function(v) return string.format(L["Cast method: %s"], L[castNames[v] or castNames.target]) end,
