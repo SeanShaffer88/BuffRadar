@@ -2,6 +2,34 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## 1.30.0 Row and Tooltip Conveniences
+
+Use `BuffRadar-1.30.0-Forever.zip` and the exact digest recorded in the
+[1.30.0 validation record](FOREVER_1.30.0_VALIDATION.md).
+**Unverified** in the native client.
+
+- `/br hold <name> <BUFF>` on a player who already has the buff: their row
+  stays listed as missing it and the tooltip explains the hold. `/br unhold
+  <name>` releases every lock on them; `/br unhold <name> <BUFF>` releases
+  one. `/br hold` alone lists all locks. Log out and back in: locks persist.
+- `/br everyone` with a dead, offline or out-of-range group member: greyed,
+  not-castable rows at the bottom of the list, reason on the tooltip. Toggling
+  `/br everyone` off removes them; normal rows are unaffected.
+- `/br strict` (default "context"): flask, food and weapon reminders are quiet
+  during dungeon trash and idle time and appear in a raid, in combat and
+  during a pull timer. `/br strict lenient` silences them everywhere;
+  `/br strict always` restores the old always-on nag. Trying to switch modes
+  during combat prints a refusal message instead of doing nothing.
+- Ctrl+right-click a row: the game targets that player (same as `/assist`)
+  and nothing is cast or queued. Works quietly when the target is gone.
+- Behavior tab, "caster attribution" on: hovering a tracked buff you hold
+  names its caster in the tooltip; off by default.
+- `/br ask <buff>` (or Shift-click its icon on the buff strip): the ask lists
+  exactly the players missing that buff and sends nothing until you confirm;
+  asked rows carry the "asked" tag and replies land in the requests view.
+- Confirm click-to-buff targets remain correct and combat still disarms
+  casting with the new controls enabled.
+
 ## 1.29.3 Audit Fixes
 
 Use `BuffRadar-1.29.3-Forever.zip` and the exact digest recorded in the

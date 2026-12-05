@@ -1,8 +1,25 @@
 # Testing and verification
 
-**Version:** BuffRadar 1.29.2 · WoW: Forever · Interface 16001 · Release
+**Version:** BuffRadar 1.30.0 · WoW: Forever · Interface 16001 · Release
 
-Current evidence is recorded in [1.29.2 validation](docs/FOREVER_1.29.2_VALIDATION.md).
+Current evidence is recorded in [1.30.0 validation](docs/FOREVER_1.30.0_VALIDATION.md).
+Candidate `BuffRadar-1.30.0-Forever.zip`, SHA-256
+`e55e76a6ef3f81550c540ca58d7b6c51b696d980cc8ac8778d8e23378da5b3c5`. The offline
+gate passed with 4,055 smoke steps and 0 errors, and real luacheck reported 0/0.
+Buff locks, show everyone, consumable strictness, assist, caster attribution and
+the single-buff ask have not been run in the game: **Unverified** until a
+field check. 1.29.2's checklist section (Forever 1.60.1.71139) confirmed the
+Quest Scroll readability fix.
+
+Earlier record (1.29.3):
+Candidate `BuffRadar-1.29.3-Forever.zip`, SHA-256
+`aa0d6de037426e45b916a7a4be1718d7c5f5ca22c43b05fc3cec74075f16debd`. The offline
+gate passed with 4,048 smoke steps and 0 errors, and real luacheck reported 0/0.
+The five audit fixes have not been run in the game: **Unverified** until a
+field check. Recorded in the
+[1.29.3 validation record](docs/FOREVER_1.29.3_VALIDATION.md).
+
+Earlier record (1.29.2):
 Candidate `BuffRadar-1.29.2-Forever.zip`, SHA-256
 `5edd202127f5b3eef661eaab30fe8bfbe63b2f0a73d83c9f7ea338d6f00297bf`. The offline
 gate passed with 4,013 smoke steps and 0 errors, and real luacheck reported 0/0.
