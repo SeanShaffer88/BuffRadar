@@ -20,7 +20,7 @@ local fields = {
   layout={"growCheck","twoColCheck","minimalCheck","gridCheck","displayBtn","textSlider","lockCheck","snapCheck",
     "specScaleCheck","tagSymbolsCheck","motionCheck"},
   parts={"titleCheck","part_count","part_tabs","stripCheck","findCheck","borderCheck","compactCheck","part_icons",
-    "part_marks","part_rowboxes","part_next","part_counter","part_tip","part_buttons"},
+    "part_marks","part_rowboxes","part_next","part_counter","part_tip","part_buttons","partsSimpleBtn","partsAllBtn"},
   visibility={"pillCheck","minimapCheck","fadeSlider","autoHideCheck","roleFilterBtn"},
   positions={"charPointCheck","panelPointCheck","dailyBtn","wizardBtn"},
   new={"soundCheck","soundBtn","muteInstCheck","soundOfferCheck"}, drops={"watchCheck","fallCheck"}, counter={"counterCheck"},

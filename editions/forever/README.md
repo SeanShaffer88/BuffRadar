@@ -9,6 +9,14 @@ buffs — with their portrait, class-colored name and icons of what they still n
 Click a name to buff them. Press one key (or one macro) to buff the next person.
 Your character comes first by default.
 
+## New In 1.31.0
+
+- **One click back to the simple list** — `/br part all off` hides every
+  optional window part at once, leaving the bare, clickable list of names;
+  `/br part all on` restores everything. The Window settings' **Show on
+  window** section has matching **Simple look** and **Show all window parts**
+  buttons.
+
 ## New In 1.30.0
 
 - **Buff locks** — `/br hold <name> <BUFF>` keeps a player listed as missing

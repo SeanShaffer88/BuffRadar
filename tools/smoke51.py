@@ -224,6 +224,16 @@ step("ADDON_LOADED", function()
   assert(not pullFrame.events.ADDON_LOADED, "pull listener stayed subscribed after setup")
   assert(#registered == 1 and registered[1] == "D5", "pull setup registered an unexpected prefix")
 end)
+step("client detection: WoW Forever 1.60.1 build 71309 (interface 16001) is the supported profile", function()
+  local version, build, _, interface = env.GetBuildInfo()
+  if env.__forever then
+    assert(version == "1.60.1" and build == "71309" and interface == 16001,
+      "the Forever fixture drifted from the supported client profile: " .. tostring(version) .. " build " .. tostring(build))
+    assert(NS.X.classic and NS.X.supported, "Forever 1.60.1.71309 was not detected as the supported client")
+  else
+    assert(NS.X.supported, "the Retail fixture must stay supported")
+  end
+end)
 step("PLAYER_LOGIN while dead starts with all buff surfaces hidden and disarmed", function()
   env.__over.UnitIsDeadOrGhost = function(u) return u == "player" end
   local db = env.BuffRadarDB
@@ -7078,6 +7088,57 @@ step("show on window: every part hides and returns with /br part", function()
   env.IsSpellInRange = nil
   X.ApplyRowLayout()
   refresh()
+  assert(ok, err)
+end)
+
+step("show on window: /br part all switches every part at once (1.31.0)", function()
+  local X, db, slash = NS.X, env.BuffRadarDB, env.SlashCmdList.BUFFRADAR
+  local cfg = env.BuffRadarConfig
+  local keys = {}
+  for _, part in ipairs(X.windowParts) do keys[#keys + 1] = part.key end
+  local old = {}
+  for _, k in ipairs(keys) do old[k] = db[k] end
+  local ok, err = pcall(function()
+    slash("part all off")
+    for _, part in ipairs(X.windowParts) do
+      assert(not X.WindowPartOn(part.name), "part stayed on after /br part all off: " .. part.name)
+    end
+    assert(db.showTitle == false and db.compact == true and db.showBorder == false,
+      "/br part all off did not store every preference (portraits is inverted via compact)")
+    slash("part all on")
+    for _, part in ipairs(X.windowParts) do
+      assert(X.WindowPartOn(part.name), "part stayed off after /br part all on: " .. part.name)
+    end
+    -- The settings buttons drive the same switch and refresh the part checks.
+    assert(cfg.partsSimpleBtn and cfg.partsAllBtn, "the parts buttons are missing from settings")
+    local layout = cfg.settingsLayout
+    assert(layout.rows[cfg.partsSimpleBtn] and layout.rows[cfg.partsSimpleBtn].section == "parts"
+      and layout.rows[cfg.partsAllBtn] and layout.rows[cfg.partsAllBtn].section == "parts",
+      "the parts buttons are not in the Show on window section")
+    cfg.partsSimpleBtn.scripts.OnClick(cfg.partsSimpleBtn)
+    for _, part in ipairs(X.windowParts) do
+      assert(not X.WindowPartOn(part.name), "the Simple look button did not hide: " .. part.name)
+      if cfg.partChecks[part.name] then
+        cfg.partChecks[part.name]:Update()  -- FillConfig skips hidden windows; Update reads the getter directly
+        assert(not cfg.partChecks[part.name]:GetChecked(), "check did not follow the button: " .. part.name)
+      end
+    end
+    cfg.partsAllBtn.scripts.OnClick(cfg.partsAllBtn)
+    for _, part in ipairs(X.windowParts) do
+      assert(X.WindowPartOn(part.name), "the Show all button did not restore: " .. part.name)
+      if cfg.partChecks[part.name] then
+        cfg.partChecks[part.name]:Update()
+        assert(cfg.partChecks[part.name]:GetChecked(), "check did not follow the button: " .. part.name)
+      end
+    end
+    -- Bad input changes nothing.
+    slash("part all maybe")
+    for _, part in ipairs(X.windowParts) do
+      assert(X.WindowPartOn(part.name), "bad /br part all input changed: " .. part.name)
+    end
+    assert(not X.SetAllWindowParts("yes"), "a non-boolean was accepted")
+  end)
+  for _, k in ipairs(keys) do db[k] = old[k] end
   assert(ok, err)
 end)
 step("alert sounds: nine choices, game sounds, droplet fallback", function()

@@ -55,7 +55,9 @@ TOC remains a test fixture; 1.7.0 was the last Retail release.
   for each part of the window — title, player count, role tabs, buff strip,
   name finder, border, portraits, row buff icons, row marks, row boxes,
   "Next buff" line, cast counter, setup tip, settings and ? buttons. With
-  every part off the window is a bare, clickable list of names.
+  every part off the window is a bare, clickable list of names. `/br part all
+  off|on` (or the section's **Simple look** / **Show all window parts**
+  buttons) switches every part at once.
 - **Styled themes**: Neon Grid, Void, Stormforged, Quest Scroll, Arcane
   Sanctum, Fel Ember, Frostbound, Alliance and Horde color the title, tabs,
   rows and names; some use the game's tooltip or dialog borders and its
@@ -210,8 +212,10 @@ Live behaviour remains **Unverified** until field-tested.
 - Add Paladin seal and Hunter pet/happiness checks to Personal readiness and
   safe pre-pull alerts.
 
-**Verification:** Lua 5.1 fake-client checks target Forever's Interface 16001.
-Live behavior on client 1.60.1.71139 remains **Unverified** until field-tested.
+**Verification:** Lua 5.1 fake-client checks target Forever's Interface 16001,
+including client 1.60.1 build 71309 (the gate stub reports
+`GetBuildInfo() = 1.60.1, 71309, 16001`). Live behavior on client
+1.60.1.71309 remains **Unverified** until field-tested.
 
 ## 1.24.0: Familiar Settings, Ranks And Pause Choices
 

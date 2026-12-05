@@ -13,7 +13,7 @@ ROOT_COMMANDS = {'self', 'tagsymbols', 'why', 'buffassign', 'unignore', 'modclic
 OPTIONS = {
     "align": {"left", "center", "right"},
     "soundoffer": {"on", "off"},
-    "part": {"title", "count", "tabs", "strip", "finder", "border", "portraits", "icons", "marks", "rowboxes", "next", "counter", "tip", "buttons", "on", "off"},
+    "part": {"title", "count", "tabs", "strip", "finder", "border", "portraits", "icons", "marks", "rowboxes", "next", "counter", "tip", "buttons", "all", "on", "off"},
     "custom": {"add", "remove", "list"},
     "supplies": {"on", "off", "target", "limits", "preview"},
     "profile": {"save", "load", "delete", "list", "share", "full"},

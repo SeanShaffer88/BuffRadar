@@ -3988,6 +3988,23 @@ local function BuildConfig()
     cfg.partChecks[name] = check
     cfg["part_" .. name] = check
   end
+  cfg.partsSimpleBtn = MakeButton(look, L["Simple look: hide all optional parts"], 250, function()
+    if X.SetAllWindowParts(false) then
+      Print(string.format(L["All window parts: %s"], L["Off"]))
+      Print(L["The window is now just the list of names. /br part all on brings everything back."])
+    else
+      Print(L["Can't change this during combat."])
+    end
+  end)
+  Tip(cfg.partsSimpleBtn, L["Simple look: hide all optional parts"], L["Same as /br part all off."])
+  cfg.partsAllBtn = MakeButton(look, L["Show all window parts"], 180, function()
+    if X.SetAllWindowParts(true) then
+      Print(string.format(L["All window parts: %s"], L["On"]))
+    else
+      Print(L["Can't change this during combat."])
+    end
+  end)
+  Tip(cfg.partsAllBtn, L["Show all window parts"], L["Same as /br part all on."])
   WrapCheckLabel(cfg.findCheck)
 
   cfg.displayBtn = MakeButton(look, L["More display options…"], 170, function()

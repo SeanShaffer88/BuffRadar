@@ -342,7 +342,7 @@ function WOWSTUB(chat, withTimer, noTemplates, forever, german)
   env.AddonCompartmentFrame = { RegisterAddon = function(_, info) env.__compartment = info end }
   -- Forever client: interface 16001, a level-60 priest with ranked spells.
   if forever then
-    env.GetBuildInfo = function() return "1.60.1", "70450", "Oct 2026", 16001 end
+    env.GetBuildInfo = function() return "1.60.1", "71309", "Dec 2026", 16001 end
     local book = {  -- name, rank text, spell id
       { "Power Word: Fortitude", "Rank 1", 1243 }, { "Power Word: Fortitude", "Rank 2", 1244 },
       { "Prayer of Fortitude", "Rank 1", 21562 }, { "Inner Fire", "Rank 1", 588 },
