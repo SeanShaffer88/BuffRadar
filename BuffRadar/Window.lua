@@ -3265,12 +3265,44 @@ function X.SetWindowPart(name, on)
   return true
 end
 
+-- Switch every window part at once (1.31.0): /br part all off strips the
+-- window back to the bare list of names, /br part all on restores everything.
+function X.SetAllWindowParts(on)
+  if type(on) ~= "boolean" or not X.SecureWriteAllowed() then return false end
+  for _, part in ipairs(X.windowParts) do
+    local value = on
+    if part.invert then value = not on end
+    X.SetPreference(part.key, value)
+  end
+  stripState = nil
+  ApplyAppearance()
+  X.ApplyRowLayout()
+  ApplyGeometry()
+  UpdateCounter()
+  X.RefreshChips()
+  X.ApplyClickThrough()
+  InvalidateRows()
+  if X.Refresh then X.Refresh() end
+  if X.RefreshConfig then X.RefreshConfig() end
+  return true
+end
+
 X.ext.part = function(rest)
   local name, state = rest:lower():match("^(%S+)%s+(%S+)$")
   if not name and rest == "" then
-    Print(L["Window parts (/br part <name> on|off):"])
+    Print(L["Window parts (/br part <name|all> on|off):"])
     for _, part in ipairs(X.windowParts) do
       Print(string_format(L["  %s (%s): %s"], L[part.label], part.name, L[X.WindowPartOn(part.name) and "On" or "Off"]))
+    end
+    Print(L["  all: every part at once"])
+    return true
+  end
+  if name == "all" and (state == "on" or state == "off") then
+    if X.SetAllWindowParts(state == "on") then
+      Print(string_format(L["All window parts: %s"], L[state == "on" and "On" or "Off"]))
+      if state == "off" then Print(L["The window is now just the list of names. /br part all on brings everything back."]) end
+    else
+      Print(L["Can't change this during combat."])
     end
     return true
   end
@@ -3285,7 +3317,8 @@ X.ext.part = function(rest)
   end
   local names = {}
   for _, p in ipairs(X.windowParts) do names[#names + 1] = p.name end
-  Print(string_format(L["Usage: /br part <name> on|off. Parts: %s"], table.concat(names, " ")))
+  names[#names + 1] = "all"
+  Print(string_format(L["Usage: /br part <name|all> on|off. Parts: %s"], table.concat(names, " ")))
   return true
 end
 

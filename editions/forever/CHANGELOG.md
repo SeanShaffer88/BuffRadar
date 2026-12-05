@@ -2,6 +2,21 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.31.0 — WoW: Forever
+
+- **One click back to the simple list.** `/br part all off` switches off every
+  optional part of the window at once — title, count, tabs, strip, finder,
+  border, portraits, icons, marks, row boxes, "Next buff" line, counter, setup
+  tip and buttons — leaving the bare, clickable list of names. `/br part all on`
+  brings everything back. The Window settings' "Show on window" section has
+  matching **Simple look** and **Show all window parts** buttons, so the
+  classic look is never more than one click away.
+- **Client target:** WoW Forever 1.60.1 build 71309 (Interface 16001). The
+  addon gates on Interface 16001, so every 1.60.1.x build loads; the offline
+  gate now runs its fake client as 1.60.1.71309.
+
+Native game verification is pending.
+
 ## 1.30.0 — WoW: Forever
 
 - **Hold a player on the list with buff locks.** `/br hold <name> <BUFF>`
