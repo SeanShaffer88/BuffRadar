@@ -1254,6 +1254,50 @@ function X.TrackBuffedMe()
   end
 end
 
+-- Consumable strictness (1.30.0): the second level for the consumable and
+-- weapon reminders. "context" nags only when it matters -- a pull timer is
+-- running, you are in combat, or you are in a raid -- and stays quiet during
+-- dungeon trash and idle time. "always" keeps the old behavior, "lenient"
+-- never nags. The scan still tallies consumables either way; only what the
+-- report says changes.
+function X.ConsumStrictActive()
+  if not db then return true end
+  local mode = db.consumStrict or "context"
+  if mode == "always" then return true end
+  if mode == "lenient" then return false end
+  if X.pull then return true end
+  if X.ReadUnitBool(IsInRaid) then return true end
+  local ok, combat = pcall(UnitAffectingCombat, "player")
+  return ok and combat == true
+end
+
+-- Caster attribution (1.30.0): for one unit, note who cast each of your
+-- tracked buffs that they still hold. Called from row tooltips (a hover is
+-- rare; no state is kept) and strictly read-only.
+local heldFamily, heldCasters = {}, {}
+function X.ReadHeldCasters(unit)
+  wipe(heldCasters)
+  if (db and db.liteMode) or InCombatLockdown() then return heldCasters end
+  wipe(heldFamily)
+  for _, buff in ipairs(myBuffs) do heldFamily[buff.name] = true end
+  local now = GetTime()
+  for i = 1, 40 do
+    local done, name, expiry, _, owner, _, _, source = X.ReadBuff(unit, i, true, false, true)
+    if done then break end
+    if name and heldFamily[name] and owner == "other" then
+      local who
+      if source and source ~= "player" and source ~= "pet" then
+        local ok, raw = pcall(UnitName, source)
+        if ok then who = SafeString(raw) end
+      end
+      if who and who ~= "" then
+        heldCasters[name] = { by = who, left = expiry and expiry > now and expiry - now or nil }
+      end
+    end
+  end
+  return heldCasters
+end
+
 -- The restricted-data checklist (1.26.0): the enabled buffs the window's
 -- checklist line names while the game hides aura data.
 function X.ChecklistBuffs()
@@ -2180,17 +2224,22 @@ end
 
 -- Entry tables are pooled and reused every refresh (no per-refresh garbage).
 local entries, entryPool, seen = {}, {}, {}
+local listedGUIDs = {}  -- show-everyone scratch: guids with a real row this scan
 local nEntries = 0
 
 local function EntryOrder(a, b)
   if a.isSelf ~= b.isSelf then return a.isSelf end
   if (a.pinned or false) ~= (b.pinned or false) then return a.pinned ~= nil end
+  -- Buff locks (1.30.0): held players list right after the pinned one.
+  if (a.locked or false) ~= (b.locked or false) then return a.locked ~= nil end
   if (a.rezzed or false) ~= (b.rezzed or false) then return a.rezzed ~= nil end
   if (a.mine or false) ~= (b.mine or false) then return a.mine ~= nil end
   if (a.theirs or false) ~= (b.theirs or false) then return not a.theirs end
   if (a.buddy or false) ~= (b.buddy or false) then return not a.buddy end
   if (a.handled or false) ~= (b.handled or false) then return not a.handled end
   if (a.pet or false) ~= (b.pet or false) then return not a.pet end
+  -- Show-everyone (1.30.0): greyed diagnostic rows always sink to the end.
+  if (a.everyone or false) ~= (b.everyone or false) then return not a.everyone end
   if a.smartTier ~= b.smartTier then return a.smartTier < b.smartTier end
   if db.sortMode == "need" and (a.prio1 or 999) ~= (b.prio1 or 999) then
     return (a.prio1 or 999) < (b.prio1 or 999)
@@ -2360,6 +2409,37 @@ function X.SessionHas(full, short)
   return short ~= nil and X.session[Ignore.Key(short)] ~= nil
 end
 
+-- Assist on a row (1.30.0): the game's own /assist on that player. A
+-- targeting convenience only -- BuffRadar never casts; you still make
+-- every cast. Out-of-range or gone targets simply do nothing.
+function X.AssistEntry(e)
+  if not e or not e.unit or not X.UnitPresent(e.unit) then return end
+  local ok = pcall(_G.AssistUnit or _G.TargetUnit, e.unit)
+  if ok then
+    Print(string.format(L["Assisting %s."], e.sortName ~= "" and e.sortName or e.name or e.unit))
+  end
+end
+
+-- Buff locks (1.30.0): db.buffLocks maps Ignore.Key("Name-Realm") ->
+-- { [BUFF_KEY] = true }. Persisted per player, so a feared-away Fear Ward
+-- or an assigned blessing stays on the list until you release it with
+-- /br unhold. Read-only during scans; only /br hold and /br unhold write.
+function X.BuffLocksFor(full, nm)
+  local all = db and db.buffLocks
+  if not all or not next(all) then return nil end
+  local hit = (full and full ~= "" and all[Ignore.Key(full)])
+    or (nm and nm ~= "" and all[Ignore.Key(nm)]) or nil
+  if hit and next(hit) then return hit end
+  return nil
+end
+
+function X.BuffLockNames(who)
+  local all = db and db.buffLocks
+  if not all or not next(all) then return nil end
+  local hit = all[Ignore.Key(who or "")]
+  return hit and next(hit) and hit or nil
+end
+
 local function ObserveSingleHolder(unit, isSelf)
   if isSelf then return end
   local lookup = C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName
@@ -2429,8 +2509,22 @@ local function Consider(unit, isGroup)
     queue = X.FilterSubgroupDuties(unit, isGroup, e.allMissing, e.subgroupMissing)
   end
   local n, approximate = X.FilterInRange(unit, queue, e.missing, isSelf)
-  if #queue > 0 and n == 0 and db.rangeWatch then X.farNow[guid] = nm or true end
-  if n == 0 then return end
+  if #queue > 0 and n == 0 and (db.rangeWatch or db.showEveryone) then X.farNow[guid] = nm or true end
+  -- Buff locks (1.30.0): a player held as "always missing <buff>" stays on
+  -- the list even when they have the buff. Strictly advisory -- the lock
+  -- only changes what the list says, never what gets cast.
+  local locks = (isGroup and not isSelf and X.BuffLocksFor)
+    and X.BuffLocksFor(full, nm) or nil
+  if locks and next(locks) then
+    for _, b in ipairs(myBuffs) do
+      if locks[b.key] then
+        local present
+        for i = 1, #e.missing do if e.missing[i] == b.name then present = true break end end
+        if not present then e.missing[#e.missing + 1] = b.name end
+      end
+    end
+  end
+  if n == 0 and not (locks and next(locks)) then return end
   local class = X.UnitClassToken(unit)
   e.unit, e.guid, e.name, e.class, e.group = unit, guid, nm or unit, class, isGroup
   e.fullName, e.sortName = full, nm or ""
@@ -2448,6 +2542,49 @@ local function Consider(unit, isGroup)
   e.groupCast = false
   e.role, e.groupRole = RoleOf(unit, isSelf)
   e.pet = nil
+  e.everyone = nil  -- pooled entries may carry a show-everyone mark (1.30.0)
+end
+
+-- Show everyone (1.30.0, opt-in diagnostic): dead, offline and out-of-range
+-- group members get a greyed, not-castable row instead of silently missing
+-- from the list. The rows carry no missing buffs and no cast binding --
+-- they answer "where is everyone?", nothing more.
+local function GreyedConsider(unit, listed)
+  local guid = X.UnitGUIDOf(unit)
+  if not guid or (listed and listed[guid]) then return end
+  local isSelf = X.IsSelf(unit)
+  if isSelf == nil then return end
+  local full, nm = Ignore.UnitNames(unit)
+  if next(Ignore.index) and Ignore.Has(full, nm) then return end
+  if next(X.session) and X.SessionHas(full, nm) then return end
+  local reason
+  if X.ReadUnitBool(UnitIsConnected, unit) == false then reason = "offline"
+  elseif X.ReadUnitBool(UnitIsDeadOrGhost, unit) == true then reason = "dead"
+  elseif X.farNow[guid] then reason = "far"
+  else return end
+  local slot = nEntries + 1
+  local e = entries[slot]
+  if not e then
+    local p = #entryPool
+    if p > 0 then e = entryPool[p]; entryPool[p] = nil else e = { missing = {}, allMissing = {} } end
+    entries[slot] = e
+  end
+  wipe(e.missing)
+  wipe(e.allMissing)
+  local class = X.UnitClassToken(unit)
+  e.unit, e.guid, e.name, e.class, e.group = unit, guid, nm or unit, class, isGroup
+  e.fullName, e.sortName = full, nm or ""
+  e.isSelf = isSelf
+  e.everyone = reason
+  e.rangeBucket = 0
+  e.approximateRange = nil
+  e.marker = nil
+  e.expired, e.rezzed, e.buffedYou = nil, nil, nil
+  e.groupCast = false
+  e.role, e.groupRole = nil, nil
+  e.pet = nil
+  e.remain1, e.expiringSpell = nil, nil
+  nEntries = slot
 end
 
 -- What a pet still needs (1.8.0): only the buffs whose definitions say
@@ -2730,6 +2867,13 @@ local function CollectEntries()
     entryPool[#entryPool + 1] = entries[i]
     entries[i] = nil
   end
+  -- Show everyone (1.30.0): the greyed pass runs after the real scan, so it
+  -- only ever adds players the scan itself had to drop.
+  if db.showEveryone and not db.liteMode then
+    wipe(listedGUIDs)
+    for i = 1, nEntries do listedGUIDs[entries[i].guid] = true end
+    for i = 1, #list do GreyedConsider(list[i], listedGUIDs) end
+  end
   if X.prioDirty then X.RebuildPrio() end
   -- Set the primary spell before classifying casts handled by another
   -- player, assignments, and duration tags. All consume that same offer.
@@ -2744,9 +2888,22 @@ local function CollectEntries()
     local ak = X.asked[e.guid]
     e.asked = (ak and nowT - ak < 120) or nil
     e.drinking = X.drinkSet[e.guid] or nil
+    -- Buff locks (1.30.0): mark rows kept on the list by /br hold.
+    e.locked, e.lockList = nil, nil
+    if not e.isSelf and not e.pet and e.fullName and not e.everyone then
+      local ls = X.BuffLocksFor(e.fullName, e.sortName)
+      if ls then
+        e.locked = true
+        local ln
+        for _, b in ipairs(myBuffs) do
+          if ls[b.key] then ln = ln or {}; ln[#ln + 1] = b.name end
+        end
+        e.lockList = ln
+      end
+    end
     -- Repeat-offender history (1.8.0): remember who was seen unbuffed
     -- this group session; the count lands when the group ends.
-    if e.group and not e.isSelf and not e.pet and e.fullName then X.TrackOffender(e.guid, e.fullName) end
+    if e.group and not e.isSelf and not e.pet and e.fullName and not e.everyone then X.TrackOffender(e.guid, e.fullName) end
     e.queued = nil  -- set after the sort, on the new top row only
     e.weapon = nil  -- set below, on your own row only (pooled entries)
   end

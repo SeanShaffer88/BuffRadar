@@ -9,6 +9,22 @@ buffs — with their portrait, class-colored name and icons of what they still n
 Click a name to buff them. Press one key (or one macro) to buff the next person.
 Your character comes first by default.
 
+## New In 1.30.0
+
+- **Buff locks** — `/br hold <name> <BUFF>` keeps a player listed as missing
+  that buff until `/br unhold` releases them, across sessions.
+- **Show everyone** — `/br everyone` adds greyed, not-castable rows for dead,
+  offline and out-of-range players, with the reason on the tooltip.
+- **Consumable strictness** — `/br strict context|always|lenient` chooses
+  when consumable and weapon reminders nag (default: only in raids, combat
+  and pull timers).
+- **Assist** — Ctrl+right-click a row to run the game's own `/assist` on
+  that player.
+- **Caster attribution** — row tooltips can name who cast a buff you still
+  hold (Behavior tab, off by default).
+- **Ask for one buff** — `/br ask <buff>` or Shift-click a buff-strip icon
+  whispers only the players missing it; you confirm before anything sends.
+
 ## New In 1.29.2
 
 - **Quest Scroll is readable with players listed** — dark leather row strips
@@ -686,9 +702,11 @@ outside a capital, or turn off the default city pause with `/br cities`.
 | `/br bless player <target\|name> <BLESSING\|DEFAULT>` | Set or clear a normal blessing exception for a member of your current group |
 | `/br ready show\|hide\|next\|prev` | Show, hide, or scroll the local ready-check detail |
 | `/br assign <BUFF> <name\|none>` | Leader assigns a buff to one player (rows float/sink by owner) |
+| `/br ask <buff>` · `/br hold <name> <BUFF>` · `/br unhold <name> [BUFF]` | Whisper players missing one buff (confirm before sending) · always list a player as missing a buff until released |
 | `/br buddy` · `/br pill` | Split the list with other BuffRadar users · all-buffed pill |
 | `/br pin <name\|none>` · `/br readypost` | Pin a player to the top · post ready-check summaries |
 | `/br weapon` · `/br enterflash` · `/br throttle` | Weapon enchant watch · instance-entry reminder · adaptive cooldown-sweep throttle |
+| `/br everyone` · `/br strict context\|always\|lenient` | Greyed rows for dead, offline and far players · when consumable reminders nag |
 | `/br history` | Your last 50 casts through BuffRadar |
 | `/br consumables` · `/br uptime` | Flask/food counts on the coverage line · coverage uptime % |
 | `/br custom add\|remove\|list <spell ID>` | Watch any buff spell you know |

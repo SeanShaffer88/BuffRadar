@@ -661,7 +661,11 @@ local function Row_OnEnter(self)
     GameTooltip:AddLine(e.name)
   end
   GameTooltip:AddLine(" ")
-  GameTooltip:AddLine(string_format(L["Click to cast: %s"], "|cff00ff00" .. (self.bSpellText or e.missing[1]) .. "|r"))
+  if e.everyone then
+    GameTooltip:AddLine(L["Greyed: dead, offline or out of range -- nothing to cast right now."], 0.7, 0.7, 0.7, true)
+  else
+    GameTooltip:AddLine(string_format(L["Click to cast: %s"], "|cff00ff00" .. (self.bSpellText or e.missing[1]) .. "|r"))
+  end
   if nextBtn and nextBtn.entry == e and core.KeybindText then
     GameTooltip:AddLine(string_format(L["Cast next buff: %s"], core.KeybindText()))
   end
@@ -680,6 +684,7 @@ local function Row_OnEnter(self)
   GameTooltip:AddLine(L["Right-click to ignore this player."], 0.6, 0.6, 0.6)
   GameTooltip:AddLine(L["Shift-right-click to ignore for this session only."], 0.6, 0.6, 0.6)
   GameTooltip:AddLine(L["Alt-right-click to see why they're listed."], 0.6, 0.6, 0.6)
+  GameTooltip:AddLine(L["Ctrl-right-click to assist them (target their target)."], 0.6, 0.6, 0.6)
   if e.buffedYou and X.buffedMe then
     local record = X.buffedMe[e.fullName] or X.buffedMe[e.sortName]
     if record and record.names and next(record.names) then
@@ -688,6 +693,11 @@ local function Row_OnEnter(self)
       table_sort(list)
       GameTooltip:AddLine(string_format(L["Buffed you recently: %s"], table.concat(list, ", ")), 0.4, 0.9, 0.4, true)
     end
+  end
+  -- Buff locks (1.30.0): say why the row is listed despite the buff.
+  if e.locked and e.lockList then
+    GameTooltip:AddLine(string_format(L["Always listed: %s (buff lock — /br unhold releases it)"],
+      table.concat(e.lockList, ", ")), 1, 0.8, 0.4, true)
   end
   if #e.missing > 1 then
     local rest = {}
@@ -700,6 +710,11 @@ local function Row_OnEnter(self)
   if X.UnitPresent(e.unit) then
     local missSet = {}
     for _, m in ipairs(e.missing) do missSet[m] = true end
+    -- Caster attribution (1.30.0): when a held buff was cast by someone
+    -- else, the tooltip says who -- so you know whether it's yours to
+    -- refresh or a teammate's.
+    local casters = (db.tooltipCasters ~= false and X.ReadHeldCasters)
+      and X.ReadHeldCasters(e.unit) or nil
     local have, seenHave = {}, {}
     for _, def in ipairs(myBuffs) do
       local nm = def.name
@@ -716,6 +731,10 @@ local function Row_OnEnter(self)
       local h = have[i]
       local t = h.left >= 90 and string_format(L["~%dm left"], math_floor(h.left / 60))
         or string_format(L["~%ds left"], math_floor(h.left))
+      local hc = casters and casters[h.name]
+      if hc and hc.by then
+        t = t .. " · " .. string_format(L["cast by %s"], hc.by)
+      end
       GameTooltip:AddLine(h.name .. " — " .. t, 0.55, 0.85, 0.55)
     end
   end
@@ -812,6 +831,13 @@ local function IgnoreRowPlayer(self, button, down)
       for _, line in ipairs(lines) do GameTooltip:AddLine(line, 0.9, 0.9, 0.9, true) end
       GameTooltip:Show()
     end
+    return
+  end
+  -- Assist on a row (1.30.0): Ctrl+right-click runs the game's own /assist
+  -- on that player, so a healer can jump to whoever needs a buff. Purely a
+  -- targeting convenience; nothing is cast or queued by BuffRadar.
+  if _G.IsCtrlKeyDown and _G.IsCtrlKeyDown() and X.AssistEntry then
+    X.AssistEntry(e)
     return
   end
   local short = e.pet and SafeString(e.name) or e.sortName
@@ -1613,6 +1639,7 @@ end
 -- Label and symbol are keyed by the same status, not translated text.
 -- Earlier entries win when more than one status applies.
 local ROW_TAGS = {
+  { "locked", "missing by your lock", "L" },
   { "expired", "a buff just expired", "!" },
   { "rezzed", "recently rezzed", "+" },
   { "buffedYou", "buffed you recently", "b" },
@@ -1628,7 +1655,15 @@ local ROW_TAGS = {
   { "pet", "pet", "p" },
 }
 
+-- Show-everyone rows (1.30.0) name the reason they are greyed instead of
+-- a buff timer.
+local EVERYONE_TAGS = { offline = "Offline", dead = "Dead", far = "out of range" }
+
 local function RowTag(entry, symbols)
+  if entry.everyone then
+    local key = EVERYONE_TAGS[entry.everyone]
+    return key and L[key] or nil
+  end
   for _, tag in ipairs(ROW_TAGS) do
     if entry[tag[1]] then return symbols and (tag[3] .. " " .. L[tag[2]]) or L[tag[2]] end
   end
@@ -1773,7 +1808,12 @@ function RenderRow(row, e, cached)
     or { alpha = 0.97, border = true })
   local m = e.missing
   RenderRowIcons(row, m)
-  if cached and not X.RowTargetMatches(e) then
+  if e.everyone then
+    -- Show-everyone row (1.30.0): greyed and never castable -- the player
+    -- is dead, offline or out of range, so there is nothing to bind.
+    row:SetAlpha(0.45)
+    if row.bGuid ~= nil then ClearRowCast(row) end
+  elseif cached and not X.RowTargetMatches(e) then
     -- A cached entry whose unit token was recycled is display-only.
     row:SetAlpha(0.6)
     if row.bGuid ~= nil then ClearRowCast(row) end
@@ -2215,7 +2255,10 @@ function RenderCoverage(entries, n)
     parts[#parts + 1] = string_format(L["%d/%d fully buffed"], X.tallyUnits - X.tallyMissingUnits, X.tallyUnits)
   end
   if CoverOn("buffs") then AppendBuffCoverage(parts) end
-  if db.consumables then
+  -- Consumable strictness (1.30.0): outside strict contexts (raid, combat,
+  -- pull timer) the "context" mode leaves consumables off the coverage line;
+  -- the scan keeps tallying either way. /br strict changes this.
+  if db.consumables and X.ConsumStrictActive() then
     for _, cd in ipairs(X.CONS_DEFS) do
       local t = X.consTally[cd.key]
       if t then
@@ -2239,7 +2282,7 @@ function RenderCoverage(entries, n)
   if CoverOn("expiry") then parts[#parts + 1] = ExpiringGroupBuffs() end
   -- Weapon watch (1.7.0): when your own row isn't on the list to
   -- carry the tag, the coverage line carries the reminder instead.
-  if db.weaponWatch and not db.liteMode and X.WeaponEnchantMissing() then
+  if db.weaponWatch and not db.liteMode and X.ConsumStrictActive() and X.WeaponEnchantMissing() then
     local selfListed = false
     for i = 1, n do
       if entries[i].isSelf then selfListed = true break end
@@ -2761,6 +2804,13 @@ local function BuildToggleBar()
     b.tex:SetAllPoints(b)
     b:SetScript("OnClick", function(self)
       if InCombatLockdown() or not self.buffKey then return end
+      -- Ask for one buff (1.30.0): Shift-click previews a whisper to the
+      -- players missing exactly this buff; a second Shift-click sends it.
+      if self.buffKey ~= "BLESSINGS" and _G.IsShiftKeyDown and _G.IsShiftKeyDown()
+         and X.AskForBuff then
+        X.AskForBuff(self.buffKey)
+        return
+      end
       db.enabled[self.buffKey] = not IsOn(self.buffKey, self.buffDefault)
       stripState = nil
       if QueueRefresh then QueueRefresh() end
@@ -2771,6 +2821,9 @@ local function BuildToggleBar()
       GameTooltip:AddLine(self.buffName   or   self.buffKey)
       GameTooltip:AddLine(IsOn(self.buffKey, self.buffDefault)   and   L["On -- click to turn off"]
           or   L["Off -- click to turn on"], 0.7, 0.7, 0.7)
+      if self.buffKey ~= "BLESSINGS" then
+        GameTooltip:AddLine(L["Shift-click asks players missing this buff."], 0.6, 0.6, 0.6)
+      end
       GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)

@@ -4904,7 +4904,7 @@ local function BuildConfig()
   local dpanel = X.PanelWidget("Frame", nil, cfg, BackdropTemplateMixin and "BackdropTemplate" or nil)
   dpanel.searchTab = "look"
   dpanel.searchOpen = function() cfg.displayBtn:Click() end
-  dpanel:SetSize(470, 484)
+  dpanel:SetSize(470, 524)
   dpanel:SetPoint("CENTER", cfg, "CENTER", 0, 0)
   X.UIStyle.Register(dpanel,"panel")
   dpanel:EnableMouse(true)
@@ -5021,6 +5021,39 @@ local function BuildConfig()
   cfg.trimBtn:SetPoint("TOPLEFT", 336, -446)
   cfg.trimBtn.navigation.label = L["Name length"]
   cfg.trimBtn.navigation.value = function() return cfg.trimBtn:GetText() end
+
+  -- Competitor-derived extras (1.30.0): caster attribution, the greyed
+  -- show-everyone diagnostic, and consumable strictness.
+  cfg.casterCheck = MakeCheck(dpanel, L["Tooltips name who cast a held buff"],
+    function() return db.tooltipCasters end,
+    function(v) db.tooltipCasters = v end)
+  cfg.casterCheck:SetPoint("TOPLEFT", 16, -482)
+  Tip(cfg.casterCheck, L["Tooltips name who cast a held buff"],
+    L["When a listed player still has one of your buffs cast by someone else, the row tooltip names that caster — so you know whether it's yours to refresh."])
+
+  cfg.everyoneCheck = MakeCheck(dpanel, L["Show everyone (diagnostic)"],
+    function() return db.showEveryone end,
+    function(v) db.showEveryone = v; Refresh() end)
+  cfg.everyoneCheck:SetPoint("TOPLEFT", 250, -482)
+  Tip(cfg.everyoneCheck, L["Show everyone (diagnostic)"],
+    L["Dead, offline and out-of-range group members get greyed rows marked not castable instead of vanishing from the list. Same as /br everyone."])
+
+  local strictLab = dpanel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  strictLab:SetPoint("TOPLEFT", 18, -510)
+  strictLab:SetText(L["Consumable reminders"])
+  cfg.strictBtn = MakeButton(dpanel, L["context"], 120, function()
+    local order = { "context", "always", "lenient" }
+    local idx = 1
+    for j, nm in ipairs(order) do if nm == (db.consumStrict or "context") then idx = j end end
+    db.consumStrict = order[idx % #order + 1]
+    cfg.strictBtn:SetText(L[db.consumStrict])
+    Refresh()
+  end)
+  cfg.strictBtn:SetPoint("TOPLEFT", 150, -506)
+  cfg.strictBtn.navigation.label = L["Consumable reminders"]
+  cfg.strictBtn.navigation.value = function() return cfg.strictBtn:GetText() end
+  Tip(cfg.strictBtn, L["Consumable reminders"],
+    L["context: on the coverage line during raids, combat and pull timers only. always: the old behavior. lenient: never on the coverage line. The scan keeps counting either way. Same as /br strict."])
 
   -- Keep search in a separate footer below the tab content.
   local footer = CreateFrame("Frame", nil, cfg)

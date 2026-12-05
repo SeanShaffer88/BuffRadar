@@ -4,13 +4,13 @@
 
 local _, ns = ...
 local X = ns.X
-local DB_VERSION = 31
+local DB_VERSION = 32
 local PROFILE_MAX_BYTES = 4000
 local MIN_WIDTH, MAX_WIDTH = 180, 400
 
 local LIMITS = { profiles = 32, ignored = 192, pointByChar = 64, stats = 192, specProfiles = 4,
   specScales = 4, enabled = 256, rebuffPer = 256, rankCap = 256, coverParts = 16, buffContext = 256, offenders = 50,
-  classRules = 12 }
+  classRules = 12, buffLocks = 64 }
 
 local function Count(map)
   local n = 0
@@ -183,6 +183,10 @@ local DEFAULTS = {
   buffContext = {},    -- per-buff context: buff key -> "raid" | "instance" (1.8.0)
   offenders = {},      -- group sessions where a player was seen unbuffed: name -> count (1.8.0)
   autoProfile = {},    -- load a named profile per context: raid/dungeon/pvp/world/solo -> name (1.6.0)
+  showEveryone = false, -- diagnostic: also list dead / offline / far players, greyed (1.30.0)
+  tooltipCasters = true, -- row tooltips name who cast a held buff (1.30.0)
+  consumStrict = "context", -- consumable reminders: "context" | "always" | "lenient" (1.30.0)
+  buffLocks = {},      -- players always listed as missing a buff: key -> { [BUFF] = true } (1.30.0)
   customSpells = {},   -- extra spell IDs to watch, added with /br custom (1.6.0)
   customGroup = {},    -- your own group-cast pairs: spell name -> group spell name, /br grouppair (1.15.0)
   stats = {},          -- all-time casts per spell name: name -> count
@@ -190,7 +194,7 @@ local DEFAULTS = {
 
 -- One canonical allowlist shared by session recovery and pre-upgrade recovery.
 local ordinaryPreferences = {}
-for key in ("locked includeSelf avoidPvP autoHide rebuff scale width cfgScale castMethod clickReg bgAlpha showTitle showBorder minimalChrome layoutMode maxShown gridAlign playSound showCounter groupOnly pauseInCities pauseInTowns groupCast groupCastMin sortMode alertSound clickThrough muteInInstance showMinimap lowMana roleFilter showStrip showCount showRoleTabs showRowIcons showNextLine showSetupTip showButtons showRowTags showRowBoxes soundOffer idleFade pill queueTag consumables weaponWatch enterFlash scanThrottle growUp theme autoThemePriority findBox durationBars raidMarkers focusWatch pets auraWatch worldWatch drinkWatch twoCol rowGap iconSize tooltipLevel viewMode classColors showRealm nameTrim scalePerSpec gripSnap tagSymbols reduceMotion rangeWatch assumeRange fastAura modClick pullFlash fallSound compact textScale charPoint pauseInBG pauseTaxi watchDrop forecastSeconds smartPriority statusMinimap visualAlerts gamepadAlert liteMode simpleMode performanceMode debuffWatch readinessAura rememberPanelPositions matrixView selfStatusStrip restockEnabled restockSpendCap restockUnitCap restrictChecklist milestone bgColor enabled rebuffPer rankCap buffPrio alertSounds rowColors buffContext specScales restockTargets"):gmatch("%S+") do ordinaryPreferences[key]=true end
+for key in ("locked includeSelf avoidPvP autoHide rebuff scale width cfgScale castMethod clickReg bgAlpha showTitle showBorder minimalChrome layoutMode maxShown gridAlign playSound showCounter groupOnly pauseInCities pauseInTowns groupCast groupCastMin sortMode alertSound clickThrough muteInInstance showMinimap lowMana roleFilter showStrip showCount showRoleTabs showRowIcons showNextLine showSetupTip showButtons showRowTags showRowBoxes soundOffer idleFade pill queueTag consumables weaponWatch enterFlash scanThrottle growUp theme autoThemePriority findBox durationBars raidMarkers focusWatch pets auraWatch worldWatch drinkWatch twoCol rowGap iconSize tooltipLevel viewMode classColors showRealm nameTrim scalePerSpec gripSnap tagSymbols reduceMotion rangeWatch assumeRange fastAura modClick pullFlash fallSound compact textScale charPoint pauseInBG pauseTaxi watchDrop forecastSeconds smartPriority statusMinimap visualAlerts gamepadAlert liteMode simpleMode performanceMode debuffWatch readinessAura rememberPanelPositions matrixView selfStatusStrip restockEnabled restockSpendCap restockUnitCap restrictChecklist milestone bgColor enabled rebuffPer rankCap buffPrio alertSounds rowColors buffContext specScales restockTargets showEveryone tooltipCasters consumStrict"):gmatch("%S+") do ordinaryPreferences[key]=true end
 local function PreferenceKeys()
   local keys={};for key in pairs(ordinaryPreferences) do keys[key]=true end;return keys
 end
@@ -208,6 +212,7 @@ local ENUMS = {
   viewMode = { people = true, buffs = true },
   layoutMode = { list = true, grid = true },
   gridAlign = { left = true, center = true, right = true },
+  consumStrict = { context = true, always = true, lenient = true },
 }
 for key in pairs(X.ALERT_SOUND) do ENUMS.alertSound[key] = true end
 local RANGES = { bgAlpha = { 0, 1 }, scale = { 0.5, 2 }, cfgScale = { 0.5, 2 },
@@ -517,6 +522,24 @@ local TABLE_FIELDS = {
     return clean
   end,
   enabled = CopyBooleanMap,
+  buffLocks = function(value)
+    -- Per-player buff locks (1.30.0): player key -> { [BUFF_KEY] = true }.
+    -- Bounded like the ignore list; lock keys must look like buff keys.
+    local clean = CopyMap(value, LIMITS.buffLocks, function(player, locks)
+      return PlainString(player, 128) and type(locks) == "table"
+    end)
+    for player, locks in pairs(clean) do
+      local kept, n = {}, 0
+      for key, on in pairs(locks) do
+        if on == true and type(key) == "string" and key:match("^[A-Z_]{2,24}$") then
+          n = n + 1
+          if n <= 24 then kept[key] = true end
+        end
+      end
+      if next(kept) then clean[player] = kept else clean[player] = nil end
+    end
+    return clean
+  end,
   ignored = function(value)
     return CopyMap(value, LIMITS.ignored, function(name, enabled) return enabled == true and ValidIgnore(name) end)
   end,
@@ -666,6 +689,8 @@ local function Migrate(saved)
   -- v31 adds the Show on window parts. The role tabs used to share the
   -- strip's switch, so they start in the same state and no window changes.
   if previous < 31 then saved.showRoleTabs = saved.showStrip ~= false end
+  -- v32 adds showEveryone / tooltipCasters / consumStrict / buffLocks;
+  -- the defaults need no transform.
   if not X.classic then
     if saved.castMethod == "id" or saved.castMethod == "rank" then saved.castMethod = "target" end
     saved.groupCast = false

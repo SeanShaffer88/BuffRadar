@@ -269,6 +269,10 @@ function WOWSTUB(chat, withTimer, noTemplates, forever, german)
   end
   env.UnitIsConnected = over("UnitIsConnected", function() return true end)
   env.UnitCanAssist = function() return true end
+  -- 1.30.0 trials: assist on a row records the assisted unit.
+  env.AssistUnit = over("AssistUnit", function(u) env.__assisted = u end)
+  env.IsCtrlKeyDown = function() return env.__ctrlKey == true end
+  env.IsShiftKeyDown = function() return env.__shiftKey == true end
   env.UnitIsPVP = function() return false end
   env.UnitGroupRolesAssigned = function() return "NONE" end
   env.IsInGroup = function() return false end
