@@ -214,8 +214,8 @@ Live behaviour remains **Unverified** until field-tested.
 
 **Verification:** Lua 5.1 fake-client checks target Forever's Interface 16001,
 including client 1.60.1 build 71309 (the gate stub reports
-`GetBuildInfo() = 1.60.1, 71309, 16001`). Live behavior on client
-1.60.1.71309 remains **Unverified** until field-tested.
+`GetBuildInfo() = 1.60.1, 71309, 16001`). Live behavior on client 1.60.1.71309
+was **field-tested and passed** on 2026-12-05 (v1.31.0).
 
 ## 1.24.0: Familiar Settings, Ranks And Pause Choices
 

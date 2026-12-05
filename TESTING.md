@@ -1,7 +1,16 @@
 # Testing and verification
 
-**Version:** BuffRadar 1.30.0 · WoW: Forever · Interface 16001 · Release
+**Version:** BuffRadar 1.31.0 · WoW: Forever · Interface 16001 · Release
 
+Current evidence is recorded in [1.31.0 validation](docs/FOREVER_1.31.0_VALIDATION.md).
+Candidate `BuffRadar-1.31.0-Forever.zip`, SHA-256
+`cfb35617c335bb360f84b4781547edc5d2607df9b8145509afb118111e87ff2e`. The offline
+gate passed with 0 errors across all seven client setups, and real luacheck
+reported 0/0. The one-click simple look (`/br part all off|on` and the Show on
+window buttons) is **Verified in game** on Forever 1.60.1 build 71309
+(2026-12-05, maintainer field test).
+
+Earlier record (1.30.0):
 Current evidence is recorded in [1.30.0 validation](docs/FOREVER_1.30.0_VALIDATION.md).
 Candidate `BuffRadar-1.30.0-Forever.zip`, SHA-256
 `e55e76a6ef3f81550c540ca58d7b6c51b696d980cc8ac8778d8e23378da5b3c5`. The offline

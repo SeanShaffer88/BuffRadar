@@ -9,8 +9,11 @@ supported.
 
 Forever Interface **16001** and Lua **5.1** remain unchanged. The saved-variables
 schema is still **32** (no format change; the feature reuses existing
-preferences). Native gameplay, taint, sound delivery, accessibility and
-measured in-game performance are **Unverified**.
+preferences).
+
+**Verified in game** on WoW: Forever client 1.60.1 build 71309 by the maintainer,
+2026-12-05, against the released `v1.31.0` ZIP below. Taint, sound delivery,
+accessibility and measured in-game performance were not separately benchmarked.
 
 ## Candidate
 

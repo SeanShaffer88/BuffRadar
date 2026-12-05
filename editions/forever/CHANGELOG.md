@@ -17,7 +17,7 @@ All notable changes to BuffRadar are listed here. Newest first.
   ones after it all work. The automated checks now test against exactly
   1.60.1 build 71309.
 
-Not yet tried in the game.
+**Verified in game** on WoW Forever 1.60.1 build 71309, 2026-12-05.
 
 ## 1.30.0 — WoW: Forever
 

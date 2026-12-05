@@ -2,6 +2,17 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## 1.31.0 One-click simple look
+
+Use `BuffRadar-1.31.0-Forever.zip`, SHA-256
+`cfb35617c335bb360f84b4781547edc5d2607df9b8145509afb118111e87ff2e` (the
+published `v1.31.0` asset matches this digest). **Verified in the native
+client:** field-tested by the maintainer on 2026-12-05 on WoW: Forever client
+1.60.1 build 71309 (Interface 16001) — `/br part all off|on` and the Show on
+window **Simple look** / **Show all window parts** buttons behaved as
+documented. Recorded in the
+[1.31.0 validation record](FOREVER_1.31.0_VALIDATION.md).
+
 ## 1.30.0 Row and Tooltip Conveniences
 
 Use `BuffRadar-1.30.0-Forever.zip` and the exact digest recorded in the
