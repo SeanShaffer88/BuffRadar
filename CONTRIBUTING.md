@@ -28,6 +28,17 @@ prefer to keep private. Follow the [security policy](SECURITY.md) for security r
 Run the [Forever checklist](docs/FOREVER_RELEASE_CHECKLIST.md) when the change
 affects combat, bindings, restricted client data, or visible settings layout.
 
+## Write the changelog for players
+
+Every changelog entry must be user-friendly and written in plain English.
+Explain what changed for the player and how to use it (keep `/br` commands in
+backticks), not how it is implemented. Avoid internal jargon — file names,
+schema or settings-format numbers, API names, and error mechanics. Say
+"Not yet tried in the game." when live testing has not happened, and never
+claim a verification that did not happen. The historical Retail changelog
+under `BuffRadar/` stays frozen at 1.7.0; only `editions/forever/CHANGELOG.md`
+is edited.
+
 ## Translate
 
 The five language packs (`deDE`, `esES`, `frFR`, `ruRU`, `zhCN`) in
