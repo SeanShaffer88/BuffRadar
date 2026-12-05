@@ -7,6 +7,27 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
+## 1.30.0: Buff Locks, Show Everyone, Strict Reminders, Assist, Caster Attribution, Single-Buff Ask
+
+- **Buff locks** (`/br hold <name> <BUFF>`, release with `/br unhold`): a
+  held player stays listed as missing that buff until you release them, per
+  player and across sessions; the tooltip explains the hold.
+- **Show everyone** (`/br everyone`, Behavior tab): dead, offline and
+  out-of-range group members get greyed, not-castable rows with the reason
+  on the tooltip; the rows always sink to the end of the list.
+- **Consumable strictness** (`/br strict`, Behavior tab): "context" (default)
+  nags only during pull timers, combat or raids; "always" keeps the old
+  behavior; "lenient" never nags. Scans and counts are unchanged.
+- **Assist on a row** (Ctrl+right-click): runs the game's own `/assist` on
+  that player. Targeting only — BuffRadar never casts from it.
+- **Caster attribution** (Behavior tab, off by default): row tooltips name
+  the caster of a tracked buff you still hold.
+- **Ask for one buff** (`/br ask <buff>` or Shift-click a buff-strip icon):
+  whisper exactly the players missing that buff, confirm before anything is
+  sent; asked rows carry the "asked" tag.
+
+**Verification:** automated checks; live behavior remains **Unverified**.
+
 ## 1.29.2: Quest Scroll Readability
 
 - Quest Scroll rows are dark leather strips with light names; on light

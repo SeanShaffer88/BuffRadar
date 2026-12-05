@@ -189,7 +189,7 @@ step("login fallback sanitizes without migrating and later loads replace the liv
   client.BuffRadarDB = replacement
   onEvent(startup, "ADDON_LOADED", "BuffRadar")
   assert(replacement.dbVersion == 9 and not replacement.wizardSeen, "migration edited the input table")
-  assert(X.GetDB() == client.BuffRadarDB and X.GetDB().dbVersion == 31 and X.GetDB().wizardSeen,
+  assert(X.GetDB() == client.BuffRadarDB and X.GetDB().dbVersion == 32 and X.GetDB().wizardSeen,
     "normal load did not migrate and publish detached settings")
   assert(not X.Ignore.Has("BeforeLogin", "BeforeLogin"), "ignore index retained a replaced save")
   X.ApplyGeometry()
@@ -210,7 +210,7 @@ local fire = function(ev, ...)
 end
 step("ADDON_LOADED", function()
   fire("ADDON_LOADED", "BuffRadar")
-  assert(NS.X.GetDB() == env.BuffRadarDB and env.BuffRadarDB.dbVersion == 31
+  assert(NS.X.GetDB() == env.BuffRadarDB and env.BuffRadarDB.dbVersion == 32
     and env.BuffRadarDB.blessingComplement, "live settings or the complement default were not published")
   local pullFrame = NS.X.pullFrame
   if not NS.X.ApiCheck then return end -- not in the Retail TOC
@@ -1935,7 +1935,7 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   assert(d.castMethod == "target", "pre-v3 castMethod not reset: " .. tostring(d.castMethod))
   assert(d.clickReg == "both", "pre-v3 clickReg not reset: " .. tostring(d.clickReg))
   assert(d.includeSelf == true, "pre-v4 includeSelf not forced on")
-  assert(d.dbVersion == 31, "dbVersion not migrated to 31: " .. tostring(d.dbVersion))
+  assert(d.dbVersion == 32, "dbVersion not migrated to 32: " .. tostring(d.dbVersion))
   assert(d.assignmentEnabled == false and next(d.buffAssignments) == nil, "migration activated assignments")
   assert(next(d.blessingPreferences) == nil, "existing character got a blessing override")
   assert(d.wizardSeen == false, "ancient save should still count as a new user for the wizard")
@@ -1973,7 +1973,7 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   env.BuffRadarDB = "junk"
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(type(d) == "table" and d.dbVersion == 31 and d.scale == 1,
+  assert(type(d) == "table" and d.dbVersion == 32 and d.scale == 1,
     "corrupt save not replaced with defaults")
   d.scale = 1
   -- a 1.7.0-era save (dbVersion 9): an existing user — the wizard
@@ -1981,37 +1981,37 @@ step("saved settings: legacy saves migrate, corrupt values repair (1.4.0)", func
   env.BuffRadarDB = { dbVersion = 9 }
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 31 and d.wizardSeen == true,
+  assert(d.dbVersion == 32 and d.wizardSeen == true,
     "existing user not marked wizard-seen: " .. tostring(d.wizardSeen))
   d.dbVersion, d.assignmentEnabled, d.thornsAnyClassOutdoors = 18, true, nil
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 31 and d.thornsAnyClassOutdoors == false and d.assignmentEnabled,
+  assert(d.dbVersion == 32 and d.thornsAnyClassOutdoors == false and d.assignmentEnabled,
     "v18 settings did not gain an opt-in Thorns default while preserving assignments")
   d.dbVersion, d.autoThemePriority, d.theme = 19, nil, "ui.auto"
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 31 and d.theme == "ui.auto" and d.autoThemePriority == "",
+  assert(d.dbVersion == 32 and d.theme == "ui.auto" and d.autoThemePriority == "",
     "v19 migration changed Auto opt-in or failed to default the priority order")
   d.dbVersion, d.blessingComplement, d.plateRestore = 24, false, nil
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 31 and d.blessingComplement == true and not next(d.plateRestore) and d.assignmentEnabled,
+  assert(d.dbVersion == 32 and d.blessingComplement == true and not next(d.plateRestore) and d.assignmentEnabled,
     "v24 migration did not enable nearby blessing complement or lost existing settings")
   d.blessingComplement = false
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 31 and not d.blessingComplement, "a current-version opt-out did not persist")
+  assert(d.dbVersion == 32 and not d.blessingComplement, "a current-version opt-out did not persist")
   -- v31: role tabs follow the old strip switch so no existing window changes.
   d.dbVersion, d.showStrip, d.showRoleTabs = 30, false, nil
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 31 and d.showRoleTabs == false and d.showStrip == false,
+  assert(d.dbVersion == 32 and d.showRoleTabs == false and d.showStrip == false,
     "v30 save with the strip off did not keep the role tabs off")
   d.dbVersion, d.showStrip, d.showRoleTabs = 30, nil, nil
   fire("ADDON_LOADED", "BuffRadar")
   d = env.BuffRadarDB
-  assert(d.dbVersion == 31 and d.showRoleTabs == true and d.showStrip == true,
+  assert(d.dbVersion == 32 and d.showRoleTabs == true and d.showStrip == true,
     "v30 save with the default strip did not show the role tabs")
   d.showRoleTabs = false
   fire("ADDON_LOADED", "BuffRadar")
@@ -3107,6 +3107,8 @@ step("consumables tracked on the coverage line (1.6.0)", function()
   local cleanup = partyOfTwo("N")
   env.SlashCmdList.BUFFRADAR("consumables")
   assert(env.BuffRadarDB.consumables == true, "consumables setting not stored")
+  -- 1.30.0: the "always" mode keeps the old always-on coverage line.
+  env.BuffRadarDB.consumStrict = "always"
   env.__over.AuraList = function(u)
     if u == "party2" then
       return { { name = "Flask of the Titans", spellId = 17626, expirationTime = env.GetTime() + 600 },
@@ -3128,6 +3130,57 @@ step("consumables tracked on the coverage line (1.6.0)", function()
   end
   env.__over.AuraList = nil
   env.SlashCmdList.BUFFRADAR("consumables")
+  cleanup()
+end)
+step("consumable strictness pauses reminders outside strict contexts (1.30.0)", function()
+  local cleanup = partyOfTwo("N")
+  local db = env.BuffRadarDB
+  db.consumables = true
+  db.consumStrict = "context"
+  env.__over.AuraList = function(u)
+    if u == "party2" then
+      return { { name = "Flask of the Titans", spellId = 17626, expirationTime = env.GetTime() + 600 } }
+    end
+    return {}
+  end
+  -- Only the counted coverage form ("Flask 1/3") counts: bare consumable
+  -- labels also live in settings panels.
+  local function coverLine()
+    for _, fs in ipairs(env.__fontstrings) do
+      local t = type(fs.text) == "string" and fs.text or nil
+      if t and t:find(NS.X.L["Flask"] .. " 1/", 1, true) then return t end
+    end
+  end
+  refresh()
+  assert(not coverLine(), "context mode showed consumables outside raid/combat/pull")
+  assert(not NS.X.ConsumStrictActive(), "context gate active outside raid/combat/pull")
+  env.SlashCmdList.BUFFRADAR("strict lenient")
+  assert(db.consumStrict == "lenient", "/br strict lenient not stored: " .. tostring(db.consumStrict))
+  refresh()
+  assert(not coverLine(), "lenient mode showed consumables")
+  env.__combat = true
+  -- In lockdown the window render freezes (Refresh bails to the combat
+  -- latch), so combat behavior is checked at the gate: context mode nags
+  -- while you fight, lenient never does. The stub couples combat to
+  -- lockdown, so the rendered coverage line is verified out of combat.
+  assert(not NS.X.ConsumStrictActive(), "lenient gate active during combat")
+  env.__combat = false
+  env.SlashCmdList.BUFFRADAR("strict always")
+  assert(db.consumStrict == "always", "/br strict always not stored: " .. tostring(db.consumStrict))
+  refresh()
+  local cover = coverLine()
+  assert(cover, "always mode hid consumables outside strict contexts")
+  local labels = NS.X.L
+  assert(cover:find(labels["Flask"] .. " 1/3", 1, true), "flask count wrong: " .. cover)
+  env.SlashCmdList.BUFFRADAR("strict context")
+  refresh()
+  assert(not coverLine(), "context mode showed consumables outside raid/combat/pull after always")
+  env.__combat = true
+  assert(NS.X.ConsumStrictActive(), "context gate inactive during combat")
+  env.__combat = false
+  assert(not NS.X.ConsumStrictActive(), "context gate stayed active after combat ended")
+  db.consumables = false
+  env.__over.AuraList = nil
   cleanup()
 end)
 step("buff assignments from the leader tag and sink rows (1.6.0)", function()
@@ -9709,7 +9762,7 @@ step("/br selftest prints a paste-able block (1.4.0)", function()
   local n = #chat
   env.SlashCmdList.BUFFRADAR("selftest")
   assert(chatSince(n,NS.X.L["BuffRadar self-test -- paste this whole block into a bug report:"]), "no self-test header")
-  assert(chatSince(n, "dbVersion 31"), "self-test missing dbVersion")
+  assert(chatSince(n, "dbVersion 32"), "self-test missing dbVersion")
   assert(chatTemplate(n,"  sync %s · requests %s · role filter %s · profiles %d · idle fade %s"), "self-test missing the 1.5.0 state line")
   assert(chatTemplate(n,"  pill %s · queue tag %s · consumables %s · custom spells %d · buddy split %s · uptime %s"), "self-test missing the 1.6.0 state line")
   assert(chatTemplate(n,"  readypost %s · pinned %s · weapon watch %s · entry reminder %s · throttle %s · covering %d · history %d"), "self-test missing the 1.7.0 state line")
@@ -10455,10 +10508,10 @@ do
 
   step("v23 migration keeps Simple and Performance Mode defaults explicit", function()
     local migrated = FeatureClient({ dbVersion = 23, simpleMode = true, performanceMode = true })
-    assert(migrated.db.dbVersion == 31 and migrated.db.simpleMode and migrated.db.performanceMode,
+    assert(migrated.db.dbVersion == 32 and migrated.db.simpleMode and migrated.db.performanceMode,
       "v23 mode preferences were not preserved")
     local defaults = FeatureClient({ dbVersion = 23 })
-    assert(defaults.db.dbVersion == 31 and defaults.db.simpleMode == false
+    assert(defaults.db.dbVersion == 32 and defaults.db.simpleMode == false
       and defaults.db.performanceMode == false, "v23 did not receive safe mode defaults")
   end)
 
@@ -10469,7 +10522,7 @@ do
         { spellID = 700, unit = "focus", encounterID = 99 }, { spellID = 701, unit = "target", encounterID = 0 },
         { spellID = math.huge, unit = "player", encounterID = 0 } } })
     local db, X = f.db, f.X
-    assert(db.dbVersion == 31 and db.forecastSeconds == 300 and not db.smartPriority
+    assert(db.dbVersion == 32 and db.forecastSeconds == 300 and not db.smartPriority
       and db.readinessAura == 0 and db.statusMinimap, "new scalar defaults or validation were wrong")
     assert(db.instancePriority[12] == "FORTITUDE" and not db.instancePriority[0] and not db.instancePriority[11]
       and #db.debuffRules == 1 and db.debuffRules[1].encounterID == 21, "invalid or duplicate rule survived sanitation")

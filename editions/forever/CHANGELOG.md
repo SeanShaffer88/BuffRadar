@@ -2,6 +2,35 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.30.0 — WoW: Forever
+
+- **Hold a player on the list with buff locks.** `/br hold <name> <BUFF>`
+  always lists a player as missing that buff — for a Fear Ward that must be
+  recast after fear, or a blessing assignment someone keeps dropping — until
+  you release it with `/br unhold`. Locks persist per player across sessions,
+  and the row tooltip says the row is held.
+- **Show everyone, even when there is nothing to cast.** `/br everyone` adds
+  greyed, not-castable rows for dead, offline and out-of-range players, with
+  the reason on the row tooltip, so the list shows the whole group during
+  recovery instead of silently skipping them.
+- **Consumable reminders know the moment.** `/br strict` picks how the
+  consumable and weapon reminders behave: "context" (default) nags only
+  during a pull timer, combat or a raid; "always" keeps the old nag; "lenient"
+  stays quiet. The coverage line counts consumables either way.
+- **Ctrl+right-click a row to assist that player.** Runs the game's own
+  `/assist`, so you can jump to whoever needs a buff. A targeting convenience
+  only — nothing is cast or queued by BuffRadar.
+- **Row tooltips name who cast a buff you still hold.** When your tracked
+  buff was cast by someone else, the tooltip says who, so you know whether
+  it is yours to refresh. Off by default (`tooltipCasters` on the Behavior
+  tab).
+- **Ask for one buff at a time.** `/br ask <buff>` (or Shift-click its icon
+  on the buff strip) whispers only the players missing that one buff. You
+  review the targets and confirm — nothing is ever sent on its own. Asked
+  players carry the usual "asked" tag and replies land in the requests view.
+
+Native game verification is pending.
+
 ## 1.29.3 — WoW: Forever
 
 - **Shared buff plans stay within a fixed limit.** Repeated assignment messages

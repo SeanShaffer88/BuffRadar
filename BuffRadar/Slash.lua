@@ -929,6 +929,79 @@ local function HandleSlash(msg)
       Print(string.format(L["Pinned %s — their row stays at the top while they need a buff."], rest))
       Refresh()
     end
+  elseif cmd == "ask" then
+    -- Ask for one buff (1.30.0): preview the whisper list, then repeat to confirm.
+    X.AskForBuff(rest)
+  elseif cmd == "hold" or cmd == "unhold" then
+    -- Buff locks (1.30.0): keep a player listed as missing one of your
+    -- buffs, whatever their auras say. Purely a list mark; /br unhold
+    -- releases it.
+    local who, what = rest:match("^(%S*)%s*(.-)%s*$")
+    if cmd == "unhold" then
+      if who == "" then
+        Print(L["Usage: /br unhold <name> [BUFF] — without a buff, releases all their locks."])
+      elseif not db.buffLocks[Ignore.Key(who)] then
+        Print(string.format(L["No buff locks on %s."], who))
+      elseif what == "" then
+        db.buffLocks[Ignore.Key(who)] = nil
+        Print(string.format(L["Released all buff locks on %s."], who))
+        Refresh()
+      else
+        local key = what:upper()
+        local locks = db.buffLocks[Ignore.Key(who)]
+        if locks and locks[key] then
+          locks[key] = nil
+          if not next(locks) then db.buffLocks[Ignore.Key(who)] = nil end
+          Print(string.format(L["Released buff lock %s on %s."], key, who))
+          Refresh()
+        else
+          Print(string.format(L["No buff lock %s on %s."], key, who))
+        end
+      end
+    elseif who == "" then
+      local parts, n = {}, 0
+      for lockKey, locks in pairs(db.buffLocks) do
+        for lockBuff in pairs(locks) do
+          n = n + 1
+          parts[n] = lockKey .. ": " .. lockBuff
+        end
+      end
+      table.sort(parts)
+      Print(n > 0 and string.format(L["Buff locks: %s — /br unhold <name> releases them."], table.concat(parts, ", "))
+        or L["No buff locks. /br hold <name> <BUFF> always lists a player as missing that buff."])
+    elseif what == "" then
+      Print(L["Usage: /br hold <name> <BUFF> — /br hold alone lists the locks."])
+    else
+      local key = what:upper()
+      if key == "BLESSINGS" or not (X.BuffKeyNames and X.BuffKeyNames()[key]) then
+        Print(L["Unknown buff — /br hold takes one of your own buffs, like /br hold <name> FORT."])
+      else
+        db.buffLocks[Ignore.Key(who)] = db.buffLocks[Ignore.Key(who)] or {}
+        db.buffLocks[Ignore.Key(who)][key] = true
+        Print(string.format(L["Held: %s is always listed as missing %s until /br unhold."], who, key))
+        Refresh()
+      end
+    end
+  elseif cmd == "everyone" then
+    -- Show everyone (1.30.0): greyed diagnostic rows for the missing.
+    db.showEveryone = not db.showEveryone
+    Print(string.format(L["Show everyone %s — on: dead, offline and out-of-range players get greyed, not-castable rows."], OnOff(db.showEveryone)))
+    Refresh()
+  elseif cmd == "strict" then
+    -- Consumable strictness (1.30.0): what the reminders say, per context.
+    local mode = rest:lower()
+    if mode ~= "context" and mode ~= "always" and mode ~= "lenient" then
+      Print(string.format(L["Usage: /br strict context|always|lenient (currently %s)."], db.consumStrict))
+    else
+      -- Preferences are blocked during combat, like every other slash
+      -- preference; say so instead of failing silently.
+      if X.SetPreference("consumStrict", mode, "slash") then
+        Print(string.format(L["Consumable strictness: %s."], mode))
+        if RefreshConfig then RefreshConfig() end
+      else
+        Print(L["Pause setting could not be changed."])
+      end
+    end
   elseif cmd == "history" then
     if #(db.history or {}) == 0 then
       Print(L["No casts recorded yet — buffs you cast through BuffRadar will be listed here."])
@@ -1614,6 +1687,9 @@ local function HandleSlash(msg)
     Print(L["  /br death [show]  - recap of who was missing buffs when you died"])
     Print(L["  /br wipe [show]  - rebuff report after a wipe"])
     Print(L["  /br pin <name>  - keep a player at the top   /br pin none  - clear the pin"])
+    Print(L["  /br ask <buff>  - whisper players missing that buff (repeat to confirm)"])
+    Print(L["  /br hold <name> <BUFF>  - always list them as missing it   /br unhold releases"])
+    Print(L["  /br everyone  - greyed rows for dead, offline and far players   /br strict - consumable reminders"])
     Print(L["  /br weapon  - watch your weapon enchant   /br enterflash  - instance-entry reminder"])
     Print(L["  /br history  - your recent casts   /br throttle [on|off]  - adaptive UI sweep"])
     Print(L["  /br forecast [seconds|off|timer] · /br smartprio · /br debuff · /br readiness"])

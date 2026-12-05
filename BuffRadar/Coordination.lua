@@ -1369,6 +1369,88 @@ function X.TrackOffender(guid, name)
   end
 end
 
+---------------------------------------------------------------------------
+-- Ask for one buff (1.30.0): whisper only the players missing that one
+-- buff. You start it (Shift-click a buff-strip icon or /br ask <buff>) and
+-- you confirm it -- nothing is ever sent on its own. The asked rows then
+-- carry the existing "asked for a buff" tag, and replies land in the
+-- requests view like any other chat request.
+---------------------------------------------------------------------------
+local pendingAsk, lastAskAt = nil, 0
+local ASK_CONFIRM_WINDOW, ASK_COOLDOWN = 30, 60
+
+local function AskTargets(buff)
+  local targets = {}
+  for i = 1, core.EntryCount() do
+    local e = entries[i]
+    if e and not e.isSelf and not e.pet and not e.everyone and e.missing then
+      local needs
+      for _, m in ipairs(e.missing) do if m == buff.name then needs = true break end end
+      if needs then
+        local who = e.fullName or e.sortName
+        if who and who ~= "" then targets[#targets + 1] = { name = who, guid = e.guid } end
+      end
+    end
+  end
+  return targets
+end
+
+function X.AskForBuff(token)
+  if not db or X.PlayerSuspended() then return end
+  if not InGroup() then Print(L["Asking needs a group."]) return end
+  local now = GetTime()
+  if now - lastAskAt < ASK_COOLDOWN then
+    Print(string.format(L["You asked recently — wait %d more seconds."],
+      math_max(1, math_floor(ASK_COOLDOWN - (now - lastAskAt) + 0.5))))
+    return
+  end
+  token = (token or ""):gsub("^%s+", ""):gsub("%s+$", "")
+  local buff
+  if token ~= "" then
+    for _, b in ipairs(myBuffs) do
+      if b.key:upper() == token:upper() or b.name:lower() == token:lower() then buff = b break end
+    end
+    if not buff then Print(L["Unknown buff — /br ask takes one of your own buffs, like /br ask fort."]) return end
+  end
+  -- A fresh ask for the same buff within the confirm window sends it;
+  -- /br ask with no argument confirms a pending ask.
+  if pendingAsk and now - pendingAsk.t <= ASK_CONFIRM_WINDOW
+     and (not buff or buff.key == pendingAsk.key) then
+    local send = (_G.C_ChatInfo and _G.C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+    local sent = 0
+    for _, target in ipairs(pendingAsk.targets) do
+      local ok = pcall(send, string.format(L["You're missing %s — I can cast it (BuffRadar)."],
+        pendingAsk.name), "WHISPER", nil, target.name)
+      if ok then
+        sent = sent + 1
+        if target.guid then X.asked[target.guid] = now end
+      end
+    end
+    Print(string.format(sent == 1 and L["Asked %d player about %s. Their row carries the asked tag."]
+      or L["Asked %d players about %s. Their rows carry the asked tag."], sent, pendingAsk.name))
+    lastAskAt, pendingAsk = now, nil
+    if QueueRefresh then QueueRefresh() end
+    return
+  end
+  if not buff then
+    if pendingAsk and now - pendingAsk.t > ASK_CONFIRM_WINDOW then pendingAsk = nil end
+    Print(L["Which buff? /br ask <buff> previews the whisper list; repeat it (or /br ask) to send."])
+    return
+  end
+  local targets = AskTargets(buff)
+  if #targets == 0 then
+    Print(string.format(L["Nobody in the list is missing %s."], buff.name))
+    return
+  end
+  local names = {}
+  for _, t in ipairs(targets) do names[#names + 1] = t.name end
+  pendingAsk = { key = buff.key, name = buff.name, targets = targets, t = now }
+  Print(string.format(#targets == 1 and L["Ask %d player missing %s: %s."]
+    or L["Ask %d players missing %s: %s."], #targets, buff.name, table.concat(names, ", ")))
+  Print(string.format(L["Repeat /br ask %s (or Shift-click the strip icon again) within %d seconds to send the whispers."],
+    buff.key:lower(), ASK_CONFIRM_WINDOW))
+end
+
 function X.OnRoster()
   local g = InGroup()
   if not g and X.CloseRaidPreparation then X.CloseRaidPreparation(true) end

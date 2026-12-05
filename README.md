@@ -54,6 +54,8 @@ If a group cast conflicts with someone's assignment, inspect the blocking player
 - Set **Subgroup Responsibilities** for each buff, with a roster preview and explanations when a single-target cast is needed instead.
 - Hand off supported duties when another participating caster dies or goes AFK.
 - Mark listed players who ask for buffs in supported chat messages, and show a summary when you join a group.
+- Ask for one buff at a time with `/br ask <buff>`: it whispers exactly the players missing it, and you confirm before anything sends.
+- Hold a player on the list with `/br hold <name> <BUFF>` until `/br unhold` releases them — useful for buffs that must be recast, like a Fear Ward after fear.
 
 Coordination requires participating BuffRadar users and the appropriate sync settings. Coordination plans clear when the roster or leadership changes. Subgroup choices last for the current raid session and clear on leaving or reloading.
 
@@ -122,6 +124,7 @@ English, German, French, Spanish, Russian and Simplified Chinese interface text 
 - **Nearby discovery depends on the game.** Friendly nameplates help find ungrouped players; your group, target and mouseover also contribute. BuffRadar cannot see every player in the surrounding area.
 - **Choose where it pauses.** Towns and major cities have separate settings. Other options cover battlegrounds and arenas, flight paths, low mana, and party-or-raid-only use. PvP eligibility also affects which players can appear.
 - **Unknown means unknown.** When the game withholds buff or range information, BuffRadar explains the limitation. Estimated range is an optional, labeled choice. The addon cannot guarantee line of sight before a cast.
+- **See the whole group.** `/br everyone` adds greyed, not-castable rows for dead, offline and out-of-range players, with the reason on the tooltip. Ctrl+right-click a row assists that player; row tooltips can name who cast a buff you still hold.
 - **Troubleshooting is built in.** `/br why <name>` explains why a player is or is not listed, including applicable rules and disabled shared self-buff checks; `/br why me` diagnoses your own row without relying on your readable character name. `/br support` opens a local report that leaves out player names, macro contents and cast history. You choose whether to share it.
 
 [Source Code, Player Guide and Bug Reports](https://github.com/SeanShaffer88/BuffRadar)

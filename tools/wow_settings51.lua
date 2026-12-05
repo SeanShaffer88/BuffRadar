@@ -231,7 +231,7 @@ return function(step,fresh,_,_,forever)
       local state=X.Settings.SaveState;X.Settings.SaveState=function()return 'future'end
       local saved=f.db.pauseInTowns;cfg.tabBtns.behavior:Click();cfg.townCheck:SetChecked(not saved);cfg.townCheck:Click()
       assert(f.db.pauseInTowns==saved and cfg.townCheck:GetChecked()==saved,'future-schema refusal lost canonical value')
-      X.Settings.SaveState=state;assert(f.db.dbVersion==31,'layout changed schema')
+      X.Settings.SaveState=state;assert(f.db.dbVersion==32,'layout changed schema')
     end
   end)
   step('WoW settings: native scroll failure preserves last committed offset and recovers',function()
@@ -242,7 +242,7 @@ return function(step,fresh,_,_,forever)
     assert(not layout:SetOffset('behavior',80) and state.offset==saved and state.viewport.verticalScroll==saved,'failed native scroll committed desired offset')
     state.viewport.SetVerticalScroll=native
     assert(layout:SetOffset('behavior',80) and state.offset==80 and state.viewport.verticalScroll==80,'native scroll did not recover')
-    assert(f.db.dbVersion==31)
+    assert(f.db.dbVersion==32)
   end)
   step('WoW settings: missing native scroll API retains usable original controls',function()
     local f=fresh({},true,function(c)
