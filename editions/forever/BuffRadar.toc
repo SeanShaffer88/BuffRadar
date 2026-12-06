@@ -36,6 +36,7 @@ Window.lua
 Wizard.lua
 SettingsLayout.lua
 Config.lua
+Assignments.lua
 Slash.lua
 Extras.lua
 Recaps.lua

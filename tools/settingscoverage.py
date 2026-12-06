@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "BuffRadar"
-SETTINGS_FILES = ["Config.lua", "SettingsLayout.lua", "Readiness.lua", "Supplies.lua", "Views.lua",
+SETTINGS_FILES = ["Config.lua", "Assignments.lua", "SettingsLayout.lua", "Readiness.lua", "Supplies.lua", "Views.lua",
                   "Recovery.lua", "Daily.lua", "Workflow.lua"]
 INDIRECT = {
     # The Show on window section builds one check per entry in X.windowParts.
