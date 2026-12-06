@@ -13,10 +13,8 @@ X.OnDBLoaded(function(value) db = value end)
 local L, Print = X.L, X.Print
 local Readable = X.Readable
 local macro = core.Macro
-local scanCtl = core.ScanCtl
 local pairs, ipairs, type, pcall = pairs, ipairs, type, pcall
 local string_format = string.format
-local wipe = wipe or function(t) for k in pairs(t) do t[k] = nil end return t end
 local GetTime, InCombatLockdown = GetTime, InCombatLockdown
 local SpellIcon = core.SpellIcon
 local NEXT_BINDING, MACRO_NAME = core.NextBinding, core.MacroName

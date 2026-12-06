@@ -5,7 +5,6 @@
 
 local addonName, ns = ...
 local X = ns.X
-local core = X.Core
 local C = X.CfgUI
 
 local db
@@ -17,7 +16,6 @@ local CLASSIC_FEATURES = X.classic
 local pairs, ipairs, type, tonumber, tostring, pcall = pairs, ipairs, type, tonumber, tostring, pcall
 local math_floor, math_min = math.floor, math.min
 local table_sort = table.sort
-local wipe = wipe or function(t) for k in pairs(t) do t[k] = nil end return t end
 local GetTime, InCombatLockdown = GetTime, InCombatLockdown
 
 local AssignmentUI = {

@@ -41,8 +41,6 @@ local wipe = wipe or function(t) for k in pairs(t) do t[k] = nil end return t en
 local GetTime, InCombatLockdown = GetTime, InCombatLockdown
 local UnitExists, UnitGUID, UnitIsUnit, UnitClass, UnitName, UnitLevel =
       UnitExists, UnitGUID, UnitIsUnit, UnitClass, UnitName, UnitLevel
-local UnitIsPlayer, UnitIsDeadOrGhost, UnitIsConnected, UnitCanAssist, UnitIsPVP =
-      UnitIsPlayer, UnitIsDeadOrGhost, UnitIsConnected, UnitCanAssist, UnitIsPVP
 local SOON_DELAY = 0.1  -- event-driven refreshes are coalesced into one per 0.1s
 
 -- Key Bindings menu labels (Bindings.xml defines the binding itself)
@@ -69,8 +67,6 @@ do
 end
 
 local CLASSIC_FEATURES = X.classic
-local ALL, BUFF_DEFS = X.ALL, X.BUFF_DEFS
-local BLESSINGS = X.BLESSINGS
 -- (X.MANA / X.MELEE / X.TANKS / X.AURA_DEFS / X.BLESSING_PRIORITY are read
 -- through X at their few use sites, to keep main-chunk locals freed.)
 local db

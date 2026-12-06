@@ -15,7 +15,6 @@ local Readable = X.Readable
 local InRaid, InGroup = X.InRaid, X.InGroup
 local pending = core.Pending
 local bookState = core.BookState
-local scanCtl = core.ScanCtl
 local CLASSIC_FEATURES = X.classic
 local pairs, ipairs, next, type, select, pcall = pairs, ipairs, next, type, select, pcall
 local tostring, tonumber = tostring, tonumber
