@@ -62,9 +62,10 @@ Special rules for this project:
   `tools/check.ps1` on Windows.
 - **Publishing:** keep the Retail docs frozen at 1.7.0; only the Forever ZIP
   ships. Verify the release source against the tested tree. `release.yml` runs
-  on a `v*` tag matching the Forever TOC, publishes the ZIP and `SHA256SUMS.txt`,
-  and checks the downloaded assets against the packaged bytes. Do not treat a
-  successful upload as a verified release.
+  on a `v*` tag matching the Forever TOC: real luacheck 1.2.0 must pass first,
+  then the full gate (`tools/gate.sh`) and the packager run, the ZIP and
+  `SHA256SUMS.txt` are published, and the downloaded assets are checked against
+  the packaged bytes. Do not treat a successful upload as a verified release.
 - The German locale stays complete — `tools/localecheck.py` enforces it; new
   user-facing list tags need an `L[...]` entry and a deDE translation.
 - Licence is GPLv3 (upstream author Malikor). The SEAN-annex MIT default does
