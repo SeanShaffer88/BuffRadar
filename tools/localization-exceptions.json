@@ -1,7 +1,5 @@
 {
-  "BuffRadar.lua": {
-    "|cffaaaaaa#%d %.3f %s: %s|r": "Markup-only or numeric diagnostic trace format."
-  },
+  "BuffRadar.lua": {},
   "Config.lua": {
     "CLICK BuffRadarGroupButton:LeftButton": "Binding identifier passed to a keybinding API, not displayed prose.",
     "BUFFRADAR_TOGGLE": "Binding identifier passed to a keybinding API, not displayed prose.",
@@ -38,5 +36,8 @@
   "Window.lua": {
     "|cff00ff00": "Markup-only or numeric diagnostic trace format.",
     "|r": "Markup-only or numeric diagnostic trace format."
+  },
+  "Casting.lua": {
+    "|cffaaaaaa#%d %.3f %s: %s|r": "Markup-only or numeric diagnostic trace format."
   }
 }

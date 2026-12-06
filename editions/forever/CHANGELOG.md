@@ -2,6 +2,20 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## Unreleased — WoW: Forever
+
+- **Simpler internals, same buffing.** The addon's code is split into focused
+  modules (spellbook, roster scan, casting, events, macro; settings panels)
+  with no behavior change and the full local gate green. The largest file is
+  now the main window (~3,300 lines); the former ~6,400-line core is ~820.
+- **Simple Mode is the documented first step.** The Forever Player Guide now
+  opens with a Quick Start for `/br simple on`: minimal list + Cast Next +
+  essential toggles only, with every saved setting remembered and restored by
+  `/br simple off`. Lite Mode and Performance Mode stay one-command opt-ins.
+- **Field performance workflow documented.** `docs/PERF_FIELD.md` records how
+  to capture `/br perf` in a 40-player raid (worst-case scan budget: average
+  ≤2 ms, worst ≤8 ms) and where the numbers go.
+
 ## 1.31.0 — WoW: Forever
 
 - **One click back to the simple list.** `/br part all off` hides every extra

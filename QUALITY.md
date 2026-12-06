@@ -71,9 +71,16 @@ fixes, swatch border) is again presentation-only inside `UIStyle`,
 field evidence for what was wrong, and the fixed look is Unverified in
 game until his next pass, so no dimension moves. The skin smoke step
 grew to cover each fix.
+Re-scored after the modularization pass: Maintainability 3→4 and
+Modularity 3→4 on gate evidence (the core split into
+Spellbook/Scan/Casting/Events/Macro and Config/Assignments leaves no file
+over ~3,300 lines, with shared scan/cast state owned by the core and
+published on `X.Core`); **total 78→81**. The split is Unverified in game,
+so no other dimension moves. The 40-player `/br perf` field workflow is now
+documented in `docs/PERF_FIELD.md`.
 Scores are 0–5 per dimension (3 = meets the bar with evidence); the weighted
 total uses the §17 weights. A release under this regime requires: total ≥85,
-no dimension below 3, and no Fail. **The current total is 78** — the blockers
+no dimension below 3, and no Fail. **The current total is 81** — the blockers
 are named below as waivers with owners and follow-ups, not hidden.
 
 | Dimension (weight) | Score | Verdict | Evidence |
@@ -82,9 +89,9 @@ are named below as waivers with owners and follow-ups, not hidden.
 | Security & privacy (12) | 4 | Pass | Risk Tier 0: no network, no credentials, no data leaves the client; SavedVariables are local settings/stats only. Addon comms ride the game's group channel on one prefix; assignment/blessing-plan messages are trust-gated (leader/assistant; paladin for blessings). `SECURITY.md` present. |
 | Robustness (11) | 4 | Pass | SavedVariables v2→v24 migration and detached nested validation are smoke-tested, including future/over-limit preservation and explicit recovery; handlers are pcall-wrapped so one bad event can't kill the addon. |
 | Feature completeness (9) | 4 | Pass | Core purpose complete. The approved 50-item program is **complete** with **nothing parked**: 44 shipped by 1.9.0, three duplicates replaced in-batch (#23, #10, #15), and the three parked items built later (#8 and #19 in 1.14.0, #33 in 1.15.0). Three further suggestion lists are done except one platform limit recorded in `docs/SUGGESTIONS.md` (#13: the game does not let addons auto-cast, so out-of-range players get a notice instead). Not 5: that limit. |
-| Performance (8) | 4 | Pass (waiver closed 2026-11-16) | Budget defined 2026-11-16 (`docs/DECISIONS.md`) and enforced by the trial run on every push: a worst-case scan (every player missing every buff) reads ≤8 auras per player, grows linearly from 20 to 40 players, and averages <5 ms in the fake client (measured: ~5.75 reads per player, ~0.7 ms for 40 players). Scans are event-driven, coalesced to one per 0.1 s and ticked every 0.4 s; rows are pooled. Not 5: the in-game target (`/br perf` average ≤2 ms, worst ≤8 ms in a 40-player raid) has no field numbers yet. |
-| Maintainability (7) | 3 | **Waiver** (minor) | The TOC refactor moves window refresh, secure widgets, minimap, and the save schema out of the core. `BuffRadar.lua` is now ~5,300 lines, down from ~7,600 before the refactor; `Config.lua` is still ~4,100. All files compile with Lua 5.1's local and upvalue limits enforced. A Forever field test of the secure cast path is still required. |
-| Modularity (6) | 3 | Pass | Both TOCs load the same addon-private modules. SavedVariables owns DB load and migration, the core owns scan and cast decisions, and Window and Minimap own their frames. One private core interface replaces consumer-specific bridges. Some scan tables are still shared read-only by convention. |
+| Performance (8) | 4 | Pass (waiver closed 2026-11-16) | Budget defined 2026-11-16 (`docs/DECISIONS.md`) and enforced by the trial run on every push: a worst-case scan (every player missing every buff) reads ≤8 auras per player, grows linearly from 20 to 40 players, and averages <5 ms in the fake client (measured: ~5.75 reads per player, ~0.7 ms for 40 players). Scans are event-driven, coalesced to one per 0.1 s and ticked every 0.4 s; rows are pooled. The core split moved scan/cast code without touching the scan path. Not 5: the in-game target (`/br perf` average ≤2 ms, worst ≤8 ms in a 40-player raid) has no field numbers yet; the capture workflow is now documented in [docs/PERF_FIELD.md](docs/PERF_FIELD.md). |
+| Maintainability (7) | 4 | Pass | The core split (Spellbook/Scan/Casting/Events/Macro after `BuffRadar.lua`, `Assignments.lua` after `Config.lua`) leaves the largest file at `Window.lua` ~3,300 lines; `BuffRadar.lua` is ~820, `Config.lua` ~2,860, `Assignments.lua` ~2,730. Every file compiles with Lua 5.1's local and upvalue limits enforced with headroom (`tools/lualimits.py`). Not 5: `Window.lua` is still a single cohesive UI file above 3,000 lines. |
+| Modularity (6) | 4 | Pass | Both TOCs load the same addon-private modules. SavedVariables owns DB load and migration; the core owns shared state (`seen`, `pending`, `macro`, `bookState`, `scanCtl`) and publishes it plus each module's entry points on the narrow `X.Core` interface; `X.CfgUI` carries the settings widgets to `Assignments.lua`. Window and Minimap own their frames. Remaining shared tables are owned, published references rather than shared-by-convention. Not 5: the main window's row/frame code is still one module. |
 | UX & accessibility (6) | 4 | Pass (waiver closed 2026-11-16) | The UI is complete in code and smoke, and SEAN's in-game field test passed for every release through 1.15.31 on Forever (reported 2026-11-16). Not 5: no accessibility audit beyond the tag-symbol, reduced-motion and text-scale options. |
 | Scalability (5) | 3 | Pass | Host caps group size (40); scan cost is linear in roster size and throttled; the row pool is capped at 15 with overflow counted on the coverage line. 10x/100x testing is not applicable to a host-capped addon; the cap behaviour is smoke-tested. |
 | Idiomatic quality (5) | 4 | Pass | luacheck 1.2.0 at strict settings: 0 warnings / 0 errors; project checkers (compile, limits, locale) green; consistent style across the file. |
@@ -93,13 +100,14 @@ are named below as waivers with owners and follow-ups, not hidden.
 | Documentation (4) | 4 | Pass | Four-doc set per edition (README / FEATURES / DESCRIPTION / CHANGELOG) plus `tools/README.md`, in-game help covering every command, `SECURITY.md`, and `## TL;DR` openings on all three READMEs (added at adoption). Checked against the code at every release. |
 | Diagnostics & supportability (4) | 4 | Pass | `/br selftest` (versioned paste-able block), `/br debug`, `/br apicheck [export]` (client API probe), `/br buffcheck` (spell table vs live client), `/br perf` (separate CPU timing buckets and total addon memory), `/br why <name>` (the deciding listing check) and the Nearby Player Diagnostics panel. Local only; nothing is sent anywhere. Not 5: no stable error IDs — the game's error frame carries those. |
 
-**Total: 78 / 100.** No dimension is Fail and none is below 3. Both major
-waivers SEAN approved on 2026-10-25 are now closed: the UX field test
+**Total: 81 / 100.** No dimension is Fail and none is below 3. Both major
+waivers SEAN approved on 2026-10-25 are closed: the UX field test
 (passed through 1.15.31) and the performance budget (defined and
-gate-enforced, 2026-11-16). One minor waiver remains (Maintainability: the
-main file's length). The ≥85 release bar is not met; releases continue
+gate-enforced, 2026-11-16). The modularization pass moved Maintainability
+3→4 and Modularity 3→4 on gate evidence: `BuffRadar.lua` and `Config.lua`
+are split into focused modules with owned, published shared state (no file
+over ~3,300 lines). The ≥85 release bar is not met; releases continue
 under SEAN's standing approval. The honest path upward is real work:
-further shrinking `BuffRadar.lua` (maintainability 3→4, ≈+1.4), narrowing
-the shared scan state (modularity 3→4, ≈+1.2), in-game `/br perf` numbers from a
-40-player raid (performance 4→5, ≈+1.6), and the remaining 3-scored
-dimensions (scalability, self-documentation) each earning a 4.
+in-game `/br perf` numbers from a 40-player raid (performance 4→5, ≈+1.6,
+workflow in [docs/PERF_FIELD.md](docs/PERF_FIELD.md)) and the remaining
+3-scored dimensions (scalability, self-documentation) each earning a 4.

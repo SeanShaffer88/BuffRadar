@@ -12,8 +12,16 @@ Frozen foundation: both editions share the Lua source under `BuffRadar/`.
 Their `.toc` files declare load order; do not use `require` or add globals for
 module communication. `Forever.lua` identifies the shipping edition, `Data.lua` checks the client
 and initializes the addon namespace, and `SavedVariables.lua`
-owns the schema and publishes the live DB, `BuffRadar.lua` owns scanning and
-cast decisions, and `Window.lua` and `Minimap.lua` own their frames and caches.
+owns the schema and publishes the live DB. The core is split into focused
+modules loaded right after `BuffRadar.lua`: `Spellbook.lua` (known buffs,
+ranks, blessings, assignments), `Scan.lua` (roster scan, ignore list),
+`Casting.lua` (cast decisions, secure click path), `Events.lua` (coalesced
+refresh driver) and `Macro.lua` (keybinds, managed macro). `BuffRadar.lua`
+owns the shared state tables and publishes the addon-private `X.Core`
+interface; each module aliases what it needs at load and publishes its own
+entry points there. `Window.lua` and `Minimap.lua` own their frames and
+caches; `Config.lua` owns the settings shell and publishes widget helpers on
+`X.CfgUI` for `Assignments.lua`.
 Keep implementation state local and share entry points through the addon table.
 `BuffRadarAPI` is a versioned, read-only external interface, not a module bridge.
 Every feature is reachable through `/br` as well as through its settings control
@@ -54,9 +62,10 @@ Special rules for this project:
   `tools/check.ps1` on Windows.
 - **Publishing:** keep the Retail docs frozen at 1.7.0; only the Forever ZIP
   ships. Verify the release source against the tested tree. `release.yml` runs
-  on a `v*` tag matching the Forever TOC, publishes the ZIP and `SHA256SUMS.txt`,
-  and checks the downloaded assets against the packaged bytes. Do not treat a
-  successful upload as a verified release.
+  on a `v*` tag matching the Forever TOC: real luacheck 1.2.0 must pass first,
+  then the full gate (`tools/gate.sh`) and the packager run, the ZIP and
+  `SHA256SUMS.txt` are published, and the downloaded assets are checked against
+  the packaged bytes. Do not treat a successful upload as a verified release.
 - The German locale stays complete — `tools/localecheck.py` enforces it; new
   user-facing list tags need an `L[...]` entry and a deDE translation.
 - Licence is GPLv3 (upstream author Malikor). The SEAN-annex MIT default does
