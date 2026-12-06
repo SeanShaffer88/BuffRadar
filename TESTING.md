@@ -135,7 +135,9 @@ field pass — scan milliseconds, ticker cadence and memory — next to the ZIP
 digest. One release's numbers only show "within budget"; the sequence across
 validation records turns them into a trend line that catches slow regressions
 before players do. Copy the `/br perf` output verbatim rather than summarizing
-it.
+it. The expected 40-player worst-case capture workflow (form a 40-player raid,
+strip buffs, settle, `/br perf`, compare against the ≤2 ms average / ≤8 ms
+worst budget) is documented in [docs/PERF_FIELD.md](docs/PERF_FIELD.md).
 
 ### Safety and pause coverage in the fake client
 

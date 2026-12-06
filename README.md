@@ -150,7 +150,13 @@ The [Forever TOC](editions/forever/BuffRadar.toc) and the historical
   [SavedVariables](BuffRadar/SavedVariables.lua) validates and migrates
   `BuffRadarDB` on a detached copy; [Profiles](BuffRadar/Profiles.lua)
   handles settings and plan imports and exports.
-- [Core](BuffRadar/BuffRadar.lua) scans and builds the cast queue.
+- [Core](BuffRadar/BuffRadar.lua) owns shared state and publishes the
+  addon-private `X.Core` interface; [Spellbook](BuffRadar/Spellbook.lua) owns
+  known buffs, ranks, blessings and assignments, [Scan](BuffRadar/Scan.lua)
+  owns the roster scan and ignore list, [Casting](BuffRadar/Casting.lua) owns
+  cast decisions and the secure click path, [Events](BuffRadar/Events.lua)
+  owns the coalesced refresh driver, and [Macro](BuffRadar/Macro.lua) owns
+  keybinds and the managed cast macro.
   [Intelligence](BuffRadar/Intelligence.lua) owns adaptive cooldown-sweep cadence,
   forecasts and contextual priority. [Status](BuffRadar/Status.lua) publishes copies;
   [Debuffs](BuffRadar/Debuffs.lua) and [Readiness](BuffRadar/Readiness.lua)
@@ -158,8 +164,10 @@ The [Forever TOC](editions/forever/BuffRadar.toc) and the historical
   [Coordination](BuffRadar/Coordination.lua) handles group messages and plans.
 - [Window](BuffRadar/Window.lua) owns the main window and secure buttons.
   [Minimap](BuffRadar/Minimap.lua) owns the minimap and addon menu.
-  [Config](BuffRadar/Config.lua), [Wizard](BuffRadar/Wizard.lua), and
-  [Slash](BuffRadar/Slash.lua) handle settings, setup, and commands.
+  [Config](BuffRadar/Config.lua) owns the settings window shell and widgets,
+  [Assignments](BuffRadar/Assignments.lua) the assignment/coverage/prep/coordination
+  panels, [Wizard](BuffRadar/Wizard.lua) setup, and
+  [Slash](BuffRadar/Slash.lua) commands.
 
 - [Report a bug or request a feature](https://github.com/SeanShaffer88/BuffRadar/issues/new/choose).
   Use the [security policy](SECURITY.md) for private reports.

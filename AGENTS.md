@@ -12,8 +12,16 @@ Frozen foundation: both editions share the Lua source under `BuffRadar/`.
 Their `.toc` files declare load order; do not use `require` or add globals for
 module communication. `Forever.lua` identifies the shipping edition, `Data.lua` checks the client
 and initializes the addon namespace, and `SavedVariables.lua`
-owns the schema and publishes the live DB, `BuffRadar.lua` owns scanning and
-cast decisions, and `Window.lua` and `Minimap.lua` own their frames and caches.
+owns the schema and publishes the live DB. The core is split into focused
+modules loaded right after `BuffRadar.lua`: `Spellbook.lua` (known buffs,
+ranks, blessings, assignments), `Scan.lua` (roster scan, ignore list),
+`Casting.lua` (cast decisions, secure click path), `Events.lua` (coalesced
+refresh driver) and `Macro.lua` (keybinds, managed macro). `BuffRadar.lua`
+owns the shared state tables and publishes the addon-private `X.Core`
+interface; each module aliases what it needs at load and publishes its own
+entry points there. `Window.lua` and `Minimap.lua` own their frames and
+caches; `Config.lua` owns the settings shell and publishes widget helpers on
+`X.CfgUI` for `Assignments.lua`.
 Keep implementation state local and share entry points through the addon table.
 `BuffRadarAPI` is a versioned, read-only external interface, not a module bridge.
 Every feature is reachable through `/br` as well as through its settings control

@@ -9,6 +9,23 @@ buffs — with their portrait, class-colored name and icons of what they still n
 Click a name to buff them. Press one key (or one macro) to buff the next person.
 Your character comes first by default.
 
+## Quick Start: Simple Mode
+
+If you just want to buff people quickly, turn on **Simple Mode** once and the
+addon becomes a minimal list plus a single **Cast Next** button:
+
+- `/br simple on` (or the **Simple Mode** button at the top of the settings
+  window, `/br config`).
+- The main window keeps only the clickable list and the Cast Next control; the
+  title, counters, finder, strips and buttons are hidden.
+- Settings collapse to the essential Window tab; search, Actions and the
+  advanced raid/assignment/diagnostic tabs are hidden. `/br` shows only the
+  essential commands.
+- Nothing is deleted: every saved setting is remembered, and `/br simple off`
+  restores the full Power Mode exactly as you left it. Lite Mode
+  (`/br lite on`) and Performance Mode (`/br performance on`) remain
+  one-command opt-in reductions.
+
 ## New In 1.31.0
 
 - **One click back to the simple list** — `/br part all off` hides every
