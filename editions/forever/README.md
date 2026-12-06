@@ -26,6 +26,17 @@ addon becomes a minimal list plus a single **Cast Next** button:
   (`/br lite on`) and Performance Mode (`/br performance on`) remain
   one-command opt-in reductions.
 
+## New In 1.32.0
+
+- **Simple Mode quick start.** The guide opens with `/br simple on`: a plain
+  list of names plus one Cast Next button, and settings shrink to the
+  essentials. `/br simple off` restores everything you had saved.
+- **Same buffing, tidier code inside.** No behavior change — the internals are
+  reorganized into smaller modules and releases now pass an extra automated
+  code check before packaging.
+- **Speed promises documented.** How we measure `/br perf` in a full
+  40-player raid is written down in `docs/PERF_FIELD.md`.
+
 ## New In 1.31.0
 
 - **One click back to the simple list** — `/br part all off` hides every

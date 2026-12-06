@@ -71,6 +71,9 @@ fixes, swatch border) is again presentation-only inside `UIStyle`,
 field evidence for what was wrong, and the fixed look is Unverified in
 game until his next pass, so no dimension moves. The skin smoke step
 grew to cover each fix.
+Re-checked at the close of 1.32.0 (2026-12-06): **scores unchanged** — the
+release is the modularization pass plus docs and the release-workflow luacheck
+job, all Unverified in game, so no dimension may honestly move.
 Re-scored after the modularization pass: Maintainability 3→4 and
 Modularity 3→4 on gate evidence (the core split into
 Spellbook/Scan/Casting/Events/Macro and Config/Assignments leaves no file
