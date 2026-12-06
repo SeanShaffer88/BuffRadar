@@ -13,24 +13,18 @@ X.OnDBLoaded(function(value) db = value end)
 local L, Print = X.L, X.Print
 local Readable = X.Readable
 local InRaid, InGroup = X.InRaid, X.InGroup
-local seen, pending, macro = core.Seen, core.Pending, core.Macro
 local bookState = core.BookState
 local scanCtl = core.ScanCtl
-local scanDeadline = scanCtl.deadline
-local ALL, BUFF_DEFS, BLESSINGS, CLASSIC_FEATURES = X.ALL, X.BUFF_DEFS, X.BLESSINGS, X.classic
+local BUFF_DEFS, BLESSINGS, CLASSIC_FEATURES = X.BUFF_DEFS, X.BLESSINGS, X.classic
 local pairs, ipairs, next, type, select, pcall = pairs, ipairs, next, type, select, pcall
-local tostring, tonumber = tostring, tonumber
-local math_min, math_max, math_floor, math_ceil, math_huge = math.min, math.max, math.floor, math.ceil, math.huge
-local string_format, table_sort = string.format, table.sort
+local tostring = tostring
+local math_min, math_max = math.min, math.max
+local string_format = string.format
 local wipe = wipe or function(t) for k in pairs(t) do t[k] = nil end return t end
 local GetTime, InCombatLockdown = GetTime, InCombatLockdown
 local CombatLocked = core.CombatLocked
 local QueueRefresh  -- assigned to the event coalescer below (Soon)
-local iconCache = core.IconCache
 local SOON_DELAY, UPDATE_INTERVAL = core.SoonDelay, core.UpdateInterval
-local CollectEntries, entries = core.CollectEntries, core.Entries
-local myBuffs, known, Missing, Valid, OnCooldown = core.Buffs, core.Known, core.Missing, core.Valid, core.OnCooldown
-local InInstanceNow, PlayAlert = core.InInstance, core.PlayAlert
 local BuildBuffList = core.BuildBuffList
 local UnitIsDeadOrGhost, UnitIsPVP = UnitIsDeadOrGhost, UnitIsPVP
 -- Queue refresh

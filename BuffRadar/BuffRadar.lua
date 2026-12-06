@@ -34,11 +34,9 @@ local X = namespace.X
 -- Cached globals: hot paths (scans and aura reads) use these locals
 -- instead of a global-table lookup on every call.
 local _G = _G
-local pairs, ipairs, next, type, select, pcall = pairs, ipairs, next, type, select, pcall
-local tostring, tonumber = tostring, tonumber
-local math_min, math_max, math_floor, math_ceil, math_huge = math.min, math.max, math.floor, math.ceil, math.huge
-local string_format = string.format
-local table_sort = table.sort
+local pairs, ipairs, type, select, pcall = pairs, ipairs, type, select, pcall
+local tostring = tostring
+local math_floor, math_huge = math.floor, math.huge
 local wipe = wipe or function(t) for k in pairs(t) do t[k] = nil end return t end
 local GetTime, InCombatLockdown = GetTime, InCombatLockdown
 local UnitExists, UnitGUID, UnitIsUnit, UnitClass, UnitName, UnitLevel =

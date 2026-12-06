@@ -2,7 +2,7 @@
 -- blockers and offers, reagent estimates, and the secure cast click path.
 -- Copyright (C) 2026 Malikor. GPLv3 or later.
 
-local ADDON, namespace = ...
+local _, namespace = ...
 local X = namespace.X
 local core = X.Core
 local _G = _G
@@ -13,14 +13,13 @@ X.OnDBLoaded(function(value) db = value end)
 local L, Print = X.L, X.Print
 local Readable = X.Readable
 local InRaid, InGroup = X.InRaid, X.InGroup
-local seen, pending, macro = core.Seen, core.Pending, core.Macro
+local pending = core.Pending
 local bookState = core.BookState
 local scanCtl = core.ScanCtl
-local scanDeadline = scanCtl.deadline
-local ALL, BUFF_DEFS, BLESSINGS, CLASSIC_FEATURES = X.ALL, X.BUFF_DEFS, X.BLESSINGS, X.classic
+local CLASSIC_FEATURES = X.classic
 local pairs, ipairs, next, type, select, pcall = pairs, ipairs, next, type, select, pcall
 local tostring, tonumber = tostring, tonumber
-local math_min, math_max, math_floor, math_ceil, math_huge = math.min, math.max, math.floor, math.ceil, math.huge
+local math_floor, math_huge = math.floor, math.huge
 local string_format, table_sort = string.format, table.sort
 local wipe = wipe or function(t) for k in pairs(t) do t[k] = nil end return t end
 local GetTime, InCombatLockdown = GetTime, InCombatLockdown
@@ -762,7 +761,7 @@ end
 
 -- Configured-rule copies have their own bounded review, never blocker undo.
 do
-  local A, serial, pending = {}, 0, nil
+  local A, serial, staged = {}, 0, nil
   X.AssignmentCopy=A
   local function Ready()
     if not CLASSIC_FEATURES or not db then return false,"unavailable" end
@@ -835,31 +834,31 @@ do
     if not owned then return nil,reason end
     serial=serial+1;owned.model.id=serial
     owned.db,owned.generation=db,X.Preferences.Generation()
-    pending=owned
+    staged=owned
     return X.Recovery.Copy(owned.model)
   end
   function A.Review(draft)
     local ready,why=Ready();if not ready then return nil,why end
-    if type(draft)~="table" or not pending or not Readable(draft.id) or draft.id~=pending.model.id then return nil,"invalid" end
-    if pending.db~=db or pending.generation~=X.Preferences.Generation() then return nil,"generation" end
-    local old=pending.model
+    if type(draft)~="table" or not staged or not Readable(draft.id) or draft.id~=staged.model.id then return nil,"invalid" end
+    if staged.db~=db or staged.generation~=X.Preferences.Generation() then return nil,"generation" end
+    local old=staged.model
     local current,reason=Build(old.kind,old.source,old.dest)
     if not current then return nil,reason end
     if current.model.incomplete then return nil,"unavailable" end
-    if not SameSnapshot(current.sourceRow,pending.sourceRow) or not SameSnapshot(current.destRow,pending.destRow)
-      or not SameSnapshot(current.state,pending.state) then return nil,"conflict" end
+    if not SameSnapshot(current.sourceRow,staged.sourceRow) or not SameSnapshot(current.destRow,staged.destRow)
+      or not SameSnapshot(current.state,staged.state) then return nil,"conflict" end
     return X.Recovery.Copy(old)
   end
   function A.Apply(draft)
     local reviewed,why=A.Review(draft);if not reviewed then return false,why end
-    local model=pending.model
+    local model=staged.model
     local nextMap=X.Recovery.Copy(db.buffAssignments)
     if not nextMap then return false,"limit" end
     local row=nextMap[model.dest.class] or {}
     for _,change in ipairs(model.changes) do row[change.slot]=X.CopyAssignment(change.after) end
     nextMap[model.dest.class]=next(row) and row or nil
     if not SameSnapshot(nextMap,X.CopyAssignments(nextMap)) then return false,"invalid" end
-    if #model.changes==0 then pending=nil;return true end
+    if #model.changes==0 then staged=nil;return true end
     local oldMap,oldUndo,oldRevision,oldConflicts=db.buffAssignments,X.blockerUndo,X.blockerProfileRevision,X.assignmentGroupConflicts
     db.buffAssignments=nextMap
     X.blockerUndo,X.assignmentGroupConflicts=nil,nil
@@ -869,9 +868,9 @@ do
       db.buffAssignments,X.blockerUndo,X.blockerProfileRevision,X.assignmentGroupConflicts=oldMap,oldUndo,oldRevision,oldConflicts
       pcall(X.SettingsChanged,{profile=true});return false,"invalid"
     end
-    pending=nil;return true
+    staged=nil;return true
   end
-  X.OnDBLoaded(function() pending=nil end)
+  X.OnDBLoaded(function() staged=nil end)
 end
 
 function X.ApplyBlockerEdit(action, value, previous)

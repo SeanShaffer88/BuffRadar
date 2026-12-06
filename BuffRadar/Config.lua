@@ -1,7 +1,7 @@
 -- BuffRadar - settings window, controls and keyboard navigation.
 -- Copyright (C) 2026 Malikor. GPLv3 or later.
 
-local addonName, ns = ...
+local _, ns = ...
 local X = ns.X
 local core = X.Core
 X.cfgReg = {}

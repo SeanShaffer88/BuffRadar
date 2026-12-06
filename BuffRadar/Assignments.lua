@@ -12,15 +12,11 @@ local db
 X.OnDBLoaded(function(value) db = value end)
 
 local L, Print = X.L, X.Print
-local Refresh, PlayAlert = X.Refresh, core.PlayAlert
-local IsOn = core.IsOn
-local myBuffs = core.Buffs
-local Ignore = X.Ignore
-local DEFAULTS = X.Settings.Defaults
+local Refresh = X.Refresh
 local CLASSIC_FEATURES = X.classic
 local pairs, ipairs, type, tonumber, tostring, pcall = pairs, ipairs, type, tonumber, tostring, pcall
-local math_floor, math_min, math_max = math.floor, math.min, math.max
-local string_format, table_sort = string.format, table.sort
+local math_floor, math_min = math.floor, math.min
+local table_sort = table.sort
 local wipe = wipe or function(t) for k in pairs(t) do t[k] = nil end return t end
 local GetTime, InCombatLockdown = GetTime, InCombatLockdown
 

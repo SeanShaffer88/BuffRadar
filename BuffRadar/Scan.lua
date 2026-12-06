@@ -3,7 +3,7 @@
 -- tables and scan results on X.Core for the other core modules.
 -- Copyright (C) 2026 Malikor. GPLv3 or later.
 
-local ADDON, namespace = ...
+local _, namespace = ...
 local X = namespace.X
 local core = X.Core
 local _G = _G
@@ -14,14 +14,13 @@ X.OnDBLoaded(function(value) db = value end)
 local L, Print = X.L, X.Print
 local Readable = X.Readable
 local InRaid, InGroup = X.InRaid, X.InGroup
-local seen, pending, macro = core.Seen, core.Pending, core.Macro
+local seen = core.Seen
 local bookState = core.BookState
 local scanCtl = core.ScanCtl
-local scanDeadline = scanCtl.deadline
-local ALL, BUFF_DEFS, BLESSINGS, CLASSIC_FEATURES = X.ALL, X.BUFF_DEFS, X.BLESSINGS, X.classic
-local pairs, ipairs, next, type, select, pcall = pairs, ipairs, next, type, select, pcall
-local tostring, tonumber = tostring, tonumber
-local math_min, math_max, math_floor, math_ceil, math_huge = math.min, math.max, math.floor, math.ceil, math.huge
+local CLASSIC_FEATURES = X.classic
+local pairs, ipairs, next, type, pcall = pairs, ipairs, next, type, pcall
+local tonumber = tonumber
+local math_min, math_floor, math_ceil, math_huge = math.min, math.floor, math.ceil, math.huge
 local string_format, table_sort = string.format, table.sort
 local wipe = wipe or function(t) for k in pairs(t) do t[k] = nil end return t end
 local GetTime, InCombatLockdown = GetTime, InCombatLockdown
