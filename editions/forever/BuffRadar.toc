@@ -19,6 +19,11 @@ SavedVariables.lua
 Recovery.lua
 Updates.lua
 BuffRadar.lua
+Spellbook.lua
+Scan.lua
+Casting.lua
+Events.lua
+Macro.lua
 Intelligence.lua
 Preferences.lua
 Status.lua
