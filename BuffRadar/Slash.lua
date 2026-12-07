@@ -15,7 +15,7 @@ local IsOn, FriendlyPlatesOn = core.IsOn, X.FriendlyPlatesOn
 local InGroup, InInstanceNow, InMajorCity = X.InGroup, core.InInstance, core.InMajorCity
 local MakeMacro, OpenKeybinds = core.MakeMacro, core.OpenKeybinds
 local RefreshMinimapButton = X.RefreshMinimapButton
-local SpellName, UpdateCounter, QueueRefresh = core.SpellName, X.UpdateCounter, core.QueueRefresh
+local UpdateCounter, QueueRefresh = X.UpdateCounter, core.QueueRefresh
 local myBuffs, myBlessing = core.Buffs, core.BlessingsByClass
 local Ignore = X.Ignore
 local BLESSINGS, BUFF_DEFS = X.BLESSINGS, X.BUFF_DEFS
@@ -859,12 +859,12 @@ local function HandleSlash(msg)
     local trimmed = (arg or ""):gsub("%s+self%s*$", "")  -- gsub returns a count too
     local id = tonumber(trimmed)
     if sub == "add" and X.Settings.PositiveID(id) then
-      local msg, changed = X.AddCustomSpell(id, (arg or ""):match("%s+self%s*$") ~= nil)
-      Print(msg)
+      local reply, changed = X.AddCustomSpell(id, (arg or ""):match("%s+self%s*$") ~= nil)
+      Print(reply)
       if changed then Refresh() end
     elseif sub == "remove" and id then
-      local msg, changed = X.RemoveCustomSpell(id)
-      Print(msg)
+      local reply, changed = X.RemoveCustomSpell(id)
+      Print(reply)
       if changed then Refresh() end
     elseif sub == "list" or sub == "" then
       Print(X.CustomSpellsStatus())
