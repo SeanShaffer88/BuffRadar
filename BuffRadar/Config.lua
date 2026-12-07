@@ -1534,6 +1534,70 @@ local function BuildConfig()
   local prioHint = buffs:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   prioHint:SetPoint("TOPLEFT", 14, -414)
   prioHint:SetText(L["Your own buff order: /br prio"])
+  -- Custom watched spells (1.33.0): the settings home for /br custom, so
+  -- add-by-ID and the self-only flag are reachable without the slash help.
+  section(buffs, L["Custom watched spells"], 14, -444)
+  cfg.customLabel = buffs:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  cfg.customLabel:SetPoint("TOPLEFT", 14, -470)
+  cfg.customLabel:SetText(L["Custom spell ID"])
+  cfg.customSelfOnly = false
+  cfg.customBox = X.PanelWidget("EditBox", nil, buffs, "InputBoxTemplate")
+  cfg.customBox:SetSize(80, 20)
+  cfg.customBox:SetPoint("TOPLEFT", 126, -468)
+  cfg.customBox:SetAutoFocus(false)
+  cfg.customBox:SetMaxLetters(7)
+  cfg.customBox:SetNumeric(true)
+  cfg.customBox:SetScript("OnEnterPressed", function(box)
+    local id = tonumber(box:GetText())
+    if id then
+      local msg, changed = X.AddCustomSpell(id, cfg.customSelfOnly)
+      if changed then box:SetText("") end
+      Print(msg)
+      if changed then Refresh() end
+    end
+    box:ClearFocus()
+    RefreshConfig()
+  end)
+  cfg.customBox:SetScript("OnEscapePressed", function(box) box:ClearFocus() end)
+  K.RegisterEdit(cfg.customBox, buffs, L["Custom spell ID"], function() return cfg.customBox:GetText() end)
+  RegisterSearch(cfg.customBox, buffs, L["Custom spell ID"])
+  X.CfgAlias(cfg.customBox, { "/br custom", "custom buff", "spell id", "tracking", "find herbs" })
+  Tip(cfg.customBox, L["Custom spell ID"],
+    L["Type the numeric spell ID of any buff spell you know, then press Enter or Add. Find Herbs is 2580 and Find Minerals is 2583. Same as /br custom add <spell ID>."])
+  cfg.customSelfCheck = MakeCheck(buffs, L["Self only"],
+    function() return cfg.customSelfOnly end,
+    function(v) cfg.customSelfOnly = v end)
+  cfg.customSelfCheck:SetPoint("TOPLEFT", 216, -467)
+  Tip(cfg.customSelfCheck, L["Self only"],
+    L["Watch this buff only on your own row -- right for gathering trackings you want back after a death. It applies to the next Add. Same as /br custom add <spell ID> self."])
+  cfg.customAddBtn = MakeButton(buffs, L["Add custom buff"], 120, function()
+    local msg, changed = X.AddCustomSpell(tonumber(cfg.customBox:GetText()), cfg.customSelfOnly)
+    if changed then cfg.customBox:SetText("") end
+    Print(msg)
+    if changed then Refresh() end
+    RefreshConfig()
+  end)
+  cfg.customAddBtn:SetPoint("TOPLEFT", 320, -467)
+  cfg.customRemoveBtn = MakeButton(buffs, L["Remove"], 80, function()
+    local id = tonumber(cfg.customBox:GetText())
+    if id then
+      local msg, changed = X.RemoveCustomSpell(id)
+      if changed then cfg.customBox:SetText("") end
+      Print(msg)
+      if changed then Refresh() end
+      RefreshConfig()
+    else
+      Print(L["Usage: /br custom add|remove|list <spell ID> [self]"])
+    end
+  end)
+  cfg.customRemoveBtn:SetPoint("TOPLEFT", 448, -467)
+  Tip(cfg.customRemoveBtn, L["Remove"],
+    L["Takes the numeric spell ID in the field off the custom watch list. Same as /br custom remove <spell ID>."])
+  cfg.customListText = buffs:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  cfg.customListText:SetPoint("TOPLEFT", 14, -496)
+  cfg.customListText:SetWidth(550)
+  cfg.customListText:SetJustifyH("LEFT")
+  cfg.customListText:SetText(X.CustomSpellsStatus())
   cfg.blessingButton = MakeButton(buffs, L["Blessings by class"], 190, OpenBlessingPanel)
   cfg.blessingButton:SetPoint("TOPRIGHT", -15, -346)
   if CLASSIC_FEATURES then
@@ -2752,6 +2816,7 @@ local function FillConfig()
   cfg.rebuffHeads[2]:SetShown(#items > 8)
   if not cfg.rebuffDefault:HasFocus() then cfg.rebuffDefault:Revert() end
   cfg.noBuffs:SetShown(#items == 0)
+  cfg.customListText:SetText(X.CustomSpellsStatus())
   cfg.selfCheck:Update()
   X.AssignmentUI.Update()
   if X.RefreshRankCapSettings then X.RefreshRankCapSettings() end

@@ -593,3 +593,23 @@ colors, a font (the game's Arial Narrow, Morpheus, Skurri) and an edge (the
 game's tooltip, dialog or gold dialog border); no media files ship. Themes
 without the fields, and saved themes, keep the flat two-color look. The
 existing dark Parchment keeps its id; the light one is Quest Scroll.
+
+## 2026-12-07 — Custom buffs by ID: self-only watches (unreleased)
+
+A CurseForge player could not find how to add custom buffs by ID and wanted
+gathering trackings back after a death. The slash command has existed since
+1.6.0 but was reachable only through `/br help`, and customs were always
+"everyone" watches, so a solo tracking nagged on every group row (or never
+checked the own row with Buff myself first off). Picked: a **Custom watched
+spells** row on the Buffs settings (type ID, Enter or Add, a Self only
+checkbox, Remove, live list) plus an optional `[self]` suffix on
+`/br custom add`. Self-only rides the existing `buff.self` paths
+(`who="you"`), so Missing() checks the own row regardless of includeSelf and
+never the group's; range-based auto-detection of "personal" buffs was
+rejected because the Classic API cannot read other units' tracking auras
+reliably. The flag lives in a new saved key `customSelfSpells` (ID -> true,
+sanitized like customSpells, dbVersion 33) instead of table entries in
+`customSpells`, which would have churned the support-scrub fixtures and the
+`/br status` count. Shared add/remove/status live in Spellbook.lua so the
+slash command and the settings buttons cannot drift; both routes have smoke
+steps. Unverified in game.

@@ -618,8 +618,11 @@ each needs in-game evidence or a sharper definition, recorded in
 - **Consumables watch** (`/br consumables`): flask and food counts
   on the coverage line (no Augment Rune on this client).
 - **Custom watched spells** (`/br custom add|remove|list <spell ID>`):
-  watch any buff spell you know. Per character; not carried by
-  settings export or named profiles.
+  watch any buff spell you know. `add <spell ID> self` (or the
+  **Self only** checkbox) watches it on your own row only — gathering
+  trackings come back after a death and other players never get the
+  rows. Add and remove from Settings → Buffs as well. Per character;
+  not carried by settings export or named profiles.
 - **Coverage uptime** (`/br uptime`): the share of grouped scans this
   session that found nobody missing anything; resets when the group
   ends.

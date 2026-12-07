@@ -190,15 +190,21 @@ function BuildBuffList()
 
   -- Custom watched spells (1.6.0): any spell you know can join the list.
   -- A spell whose name matches a built-in buff is skipped -- it is already
-  -- watched, and listing it twice would double its rows.
+  -- watched, and listing it twice would double its rows. The self-only subset
+  -- (1.33.0, db.customSelfSpells) rides the buff.self paths like the aura
+  -- watch below: it is checked and cast on your own row whatever includeSelf
+  -- says, so a gathering tracking comes back after a death, while group
+  -- members never get its rows.
   for _, id in ipairs(db and db.customSpells or {}) do
     local n = SpellName(id, nil)
     if n and KnowsSpell(id, n) then
       local dup = false
       for _, b in ipairs(myBuffs) do if b.name == n then dup = true break end end
       if not dup then
+        local selfOnly = db.customSelfSpells and db.customSelfSpells[id] or nil
         myBuffs[#myBuffs + 1] = { key = "CUSTOM" .. id, name = n, names = { n },
-                                  classes = ALL, default = true, custom = id }
+                                  classes = ALL, default = true, custom = id,
+                                  self = selfOnly, who = selfOnly and "you" or "everyone" }
       end
     end
   end
@@ -269,6 +275,73 @@ function BuildBuffList()
   bookState.cacheReady = bookState.bookCount > 0 and bookComplete
 end
 end -- BuildBuffList block
+
+-- Custom watched spells, one shared implementation for /br custom (1.6.0)
+-- and the Buffs tab controls (1.33.0) so both paths behave the same. Each
+-- returns the message to print and whether anything changed, so callers
+-- refresh the window only when the list actually moved.
+function X.AddCustomSpell(id, selfOnly)
+  if not X.Settings.PositiveID(id) then
+    return L["Usage: /br custom add|remove|list <spell ID> [self]"], false
+  end
+  local have = false
+  for _, x in ipairs(db.customSpells) do
+    if x == id then have = true break end
+  end
+  local flagged = db.customSelfSpells and db.customSelfSpells[id] or false
+  if have and flagged == (selfOnly and true or false) then
+    return L["That spell is already on the custom list."], false
+  end
+  if not have then
+    if #db.customSpells >= 20 then
+      return L["The custom list is full (20 spells)."], false
+    end
+    db.customSpells[#db.customSpells + 1] = id
+  end
+  if selfOnly then
+    db.customSelfSpells[id] = true
+  else
+    db.customSelfSpells[id] = nil
+  end
+  pcall(BuildBuffList)
+  return string_format(L["Custom spell added: %s -- watched from now on if you know it."],
+                       tostring(SpellName(id, id))), true
+end
+
+function X.RemoveCustomSpell(id)
+  if not id then
+    return L["Usage: /br custom add|remove|list <spell ID> [self]"], false
+  end
+  local gone = false
+  for i = #db.customSpells, 1, -1 do
+    if db.customSpells[i] == id then
+      table.remove(db.customSpells, i)
+      gone = true
+    end
+  end
+  if gone then
+    db.customSelfSpells[id] = nil
+    db.enabled["CUSTOM" .. id], db.rebuffPer["CUSTOM" .. id] = nil, nil
+    pcall(BuildBuffList)
+    return L["Custom spell removed."], true
+  end
+  return L["That spell is not on the custom list."], false
+end
+
+-- The one list of custom watched spells, shared by /br custom list and the
+-- Buffs tab's watch line; self-only entries say so after their ID (1.33.0).
+function X.CustomSpellsStatus()
+  if #db.customSpells == 0 then
+    return L["No custom spells. /br custom add <spell ID> watches one."]
+  end
+  local parts = {}
+  for _, x in ipairs(db.customSpells) do
+    local mark = db.customSelfSpells and db.customSelfSpells[x]
+    parts[#parts + 1] = tostring(SpellName(x, x)) .. " (" .. x
+      .. (mark and (", " .. L["Self only"]) or "") .. ")"
+  end
+  return string_format(L["Custom spells: %s"], table.concat(parts, ", "))
+end
 
 function X.HasKnownBlessings()
   return CLASSIC_FEATURES and next(blessKnown) ~= nil

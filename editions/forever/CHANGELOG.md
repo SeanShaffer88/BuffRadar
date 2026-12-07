@@ -2,6 +2,22 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.33.0 — WoW: Forever
+
+- **Custom buffs by ID, findable in settings.** The Buffs settings now
+  have a **Custom watched spells** row: type a spell ID, press Enter or
+  **Add custom buff**, and it joins the watch list — the same as
+  `/br custom add <spell ID>`. **Remove** takes it off again and the
+  line below lists what is watched. (Player request: "Is there a way to
+  add custom buffs by ID? I've been looking for it but can't find it.")
+- **Self-only custom watches.** `/br custom add <spell ID> self` — or
+  the **Self only** checkbox before adding — watches the spell on your
+  own row only: it is checked and cast for you whatever "Buff myself
+  first" says, and other players never get its rows. Built for the
+  gathering-trackings case (Find Herbs, Find Minerals) you want back
+  right after dying; clicking your row casts it on you like any other
+  self buff.
+
 ## 1.32.0 — WoW: Forever
 
 - **New Quick Start: Simple Mode.** If you just want to buff people quickly,

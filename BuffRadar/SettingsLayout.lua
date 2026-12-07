@@ -393,6 +393,7 @@ function S.Attach(cfg,options)
   end
   self:AddText("alerts","keys",cfg.keyText);self:AddText("alerts","keys",cfg.keyText2)
   self:AddText("buffs","known",cfg.noBuffs)
+  self:AddText("buffs","known",cfg.customListText)
   if r then self:AddText("readiness","debuffs",r.noRules)end
   self:AddText("data","ignored",cfg.ignoreText);self:AddText("data","stats",cfg.statsText);self:AddText("data","profiles",cfg.profileText)
   for key,destination in pairs(information)do
