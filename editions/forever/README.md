@@ -603,7 +603,10 @@ checks.
 - **Consumables watch:** the coverage line counts recognised flask and food
   auras (read-only — no rows). An unreadable aura check is unknown, not missing.
 - **Custom watched spells:** watch any buff spell you know
-  (`/br custom add <spell ID>`), offered to everyone it suits.
+  (`/br custom add <spell ID>`), offered to everyone it suits; add the
+  `[self]` suffix for a personal watch that comes back after a death
+  (gathering trackings). The same add/remove controls live in
+  Settings → Buffs → Known Buffs.
 - **Coverage uptime:** the share of grouped scans this session that
   found nobody missing anything, on the coverage line and via
   `/br uptime`.
@@ -745,7 +748,7 @@ outside a capital, or turn off the default city pause with `/br cities`.
 | `/br everyone` · `/br strict context\|always\|lenient` | Greyed rows for dead, offline and far players · when consumable reminders nag |
 | `/br history` | Your last 50 casts through BuffRadar |
 | `/br consumables` · `/br uptime` | Flask/food counts on the coverage line · coverage uptime % |
-| `/br custom add\|remove\|list <spell ID>` | Watch any buff spell you know |
+| `/br custom add\|remove\|list <spell ID> [self]` | Watch any buff spell you know; `[self]` watches it on your own row only |
 | `/br preset raid\|dungeon\|solo` · `/br autoprofile <context> <profile>` | Shipped presets · load a profile by context |
 | `/br resetpos` | Reset the window position (also clears the per-character spot) |
 | `/br signore <name>` · `/br unsignore <name>` | Ignore a player for this session only (or Shift-right-click a row) |

@@ -4,7 +4,7 @@
 
 local _, ns = ...
 local X = ns.X
-local DB_VERSION = 32
+local DB_VERSION = 33
 local PROFILE_MAX_BYTES = 4000
 local MIN_WIDTH, MAX_WIDTH = 180, 400
 
@@ -188,6 +188,7 @@ local DEFAULTS = {
   consumStrict = "context", -- consumable reminders: "context" | "always" | "lenient" (1.30.0)
   buffLocks = {},      -- players always listed as missing a buff: key -> { [BUFF] = true } (1.30.0)
   customSpells = {},   -- extra spell IDs to watch, added with /br custom (1.6.0)
+  customSelfSpells = {}, -- self-only subset of those IDs: spell ID -> true, /br custom add <id> self (1.33.0)
   customGroup = {},    -- your own group-cast pairs: spell name -> group spell name, /br grouppair (1.15.0)
   stats = {},          -- all-time casts per spell name: name -> count
 }
@@ -439,6 +440,23 @@ local function CopyCustomSpells(value)
   return clean
 end
 
+-- Self-only custom watches are a flag set over the same IDs CopyCustomSpells
+-- already bounds (1..2000000, capped at 20); a key maps to true, anything else
+-- is dropped (1.33.0).
+local function CopyCustomSelfSpells(value)
+  local clean = {}
+  if type(value) ~= "table" then return clean end
+  local n = 0
+  for id in pairs(value) do
+    if IsNumber(id) and id >= 1 and id <= 2000000 then
+      n = n + 1
+      if n > 20 then break end
+      clean[math.floor(id)] = true
+    end
+  end
+  return clean
+end
+
 local MAX_GROUP_PAIRS = 20
 local function ValidGroupPair(single, group)
   local function ValidSpell(name)
@@ -574,6 +592,7 @@ local TABLE_FIELDS = {
   end,
   history = CopyHistory,
   customSpells = CopyCustomSpells,
+  customSelfSpells = CopyCustomSelfSpells,
   customGroup = CopyCustomGroup,
   customThemes = CopyCustomThemes,
   rowColors = function(value)
@@ -691,6 +710,8 @@ local function Migrate(saved)
   if previous < 31 then saved.showRoleTabs = saved.showStrip ~= false end
   -- v32 adds showEveryone / tooltipCasters / consumStrict / buffLocks;
   -- the defaults need no transform.
+  -- v33 adds the self-only custom watch flags (customSelfSpells); the empty
+  -- default needs no transform and Sanitize bounds any tampered values.
   if not X.classic then
     if saved.castMethod == "id" or saved.castMethod == "rank" then saved.castMethod = "target" end
     saved.groupCast = false

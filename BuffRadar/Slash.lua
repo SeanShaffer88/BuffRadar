@@ -15,7 +15,7 @@ local IsOn, FriendlyPlatesOn = core.IsOn, X.FriendlyPlatesOn
 local InGroup, InInstanceNow, InMajorCity = X.InGroup, core.InInstance, core.InMajorCity
 local MakeMacro, OpenKeybinds = core.MakeMacro, core.OpenKeybinds
 local RefreshMinimapButton = X.RefreshMinimapButton
-local SpellName, UpdateCounter, QueueRefresh = core.SpellName, X.UpdateCounter, core.QueueRefresh
+local UpdateCounter, QueueRefresh = X.UpdateCounter, core.QueueRefresh
 local myBuffs, myBlessing = core.Buffs, core.BlessingsByClass
 local Ignore = X.Ignore
 local BLESSINGS, BUFF_DEFS = X.BLESSINGS, X.BUFF_DEFS
@@ -850,44 +850,26 @@ local function HandleSlash(msg)
     Print(string.format(L["Consumables on the coverage line %s"], OnOff(db.consumables)))
     Refresh()
   elseif cmd == "custom" then
+    -- "add [self]" marks the spell self-only (1.33.0): it is checked and cast
+    -- on your own row only, the gathering-tracking case, and the flag travels
+    -- with the ID through the settings UI too. The suffix is stripped before
+    -- parsing, so an unknown word still falls through to the usage.
     local sub, arg = rest:match("^(%S*)%s*(.-)%s*$")
     sub = (sub or ""):lower()
-    local id = tonumber(arg)
+    local trimmed = (arg or ""):gsub("%s+self%s*$", "")  -- gsub returns a count too
+    local id = tonumber(trimmed)
     if sub == "add" and X.Settings.PositiveID(id) then
-      local have = false
-      for _, x in ipairs(db.customSpells) do if x == id then have = true break end end
-      if have then Print(L["That spell is already on the custom list."])
-      elseif #db.customSpells >= 20 then Print(L["The custom list is full (20 spells)."])
-      else
-        db.customSpells[#db.customSpells + 1] = id
-        pcall(BuildBuffList)
-        Print(string.format(L["Custom spell added: %s -- watched from now on if you know it."], tostring(SpellName(id, id))))
-        Refresh()
-      end
+      local reply, changed = X.AddCustomSpell(id, (arg or ""):match("%s+self%s*$") ~= nil)
+      Print(reply)
+      if changed then Refresh() end
     elseif sub == "remove" and id then
-      local gone = false
-      for i = #db.customSpells, 1, -1 do
-        if db.customSpells[i] == id then table.remove(db.customSpells, i); gone = true end
-      end
-      if gone then
-        local key = "CUSTOM" .. id
-        db.enabled[key], db.rebuffPer[key] = nil, nil
-        pcall(BuildBuffList)
-        Print(L["Custom spell removed."])
-        Refresh()
-      else Print(L["That spell is not on the custom list."]) end
+      local reply, changed = X.RemoveCustomSpell(id)
+      Print(reply)
+      if changed then Refresh() end
     elseif sub == "list" or sub == "" then
-      if #db.customSpells == 0 then
-        Print(L["No custom spells. /br custom add <spell ID> watches one."])
-      else
-        local parts = {}
-        for _, x in ipairs(db.customSpells) do
-          parts[#parts + 1] = tostring(SpellName(x, x)) .. " (" .. x .. ")"
-        end
-        Print(string.format(L["Custom spells: %s"], table.concat(parts, ", ")))
-      end
+      Print(X.CustomSpellsStatus())
     else
-      Print(L["Usage: /br custom add|remove|list <spell ID>"])
+      Print(L["Usage: /br custom add|remove|list <spell ID> [self]"])
     end
   elseif cmd == "assign" then
     local akey, aname = rest:match("^(%S*)%s*(.-)%s*$")

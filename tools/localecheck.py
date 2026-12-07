@@ -14,7 +14,7 @@ OPTIONS = {
     "align": {"left", "center", "right"},
     "soundoffer": {"on", "off"},
     "part": {"title", "count", "tabs", "strip", "finder", "border", "portraits", "icons", "marks", "rowboxes", "next", "counter", "tip", "buttons", "all", "on", "off"},
-    "custom": {"add", "remove", "list"},
+    "custom": {"add", "remove", "list", "self"},
     "supplies": {"on", "off", "target", "limits", "preview"},
     "profile": {"save", "load", "delete", "list", "share", "full"},
     "prefs": {"undo"},
