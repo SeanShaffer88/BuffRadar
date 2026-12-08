@@ -2011,7 +2011,7 @@ else
       self=true, also={}, who="you", on=true },
     { key="SHADOW_PROT",     id=976,   name="Shadow Protection",
       also={ {27683, "Prayer of Shadow Protection"} }, groupCast={ 27683, "Prayer of Shadow Protection" },
-      classes=ALL, who="everyone (situational)", on=false },
+      classes=ALL, who="everyone", on=true },
     -- Druid
     { key="MARK_OF_THE_WILD", id=1126,  name="Mark of the Wild",
       also={ {21849, "Gift of the Wild"} }, groupCast={ 21849, "Gift of the Wild" },
