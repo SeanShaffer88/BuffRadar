@@ -2,6 +2,15 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.33.1 — WoW: Forever
+
+- **Shadow Protection now shows up by default.** Priests told us Shadow
+  Protection never appeared in the list. It was the one priest buff that
+  started turned off, and for long-time users it was also limited to
+  dungeons and raids. Both limits are gone: it now starts on, for
+  everyone, everywhere — the same as Fortitude. If you liked the old
+  limit, `/br context SHADOW_PROT instance` brings it back.
+
 ## 1.33.0 — WoW: Forever
 
 - **Custom buffs by ID, findable in settings.** The Buffs settings now
