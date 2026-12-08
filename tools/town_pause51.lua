@@ -55,7 +55,7 @@ return function(step,fresh,TestClient,LoadClient)
   end)
   step('town pause: schema migration preferences profiles undo and future guard',function()
     local f=New({dbVersion=27,pauseInCities=false,rankCap={FORTITUDE=1}})
-    assert(f.db.dbVersion==33 and f.db.pauseInTowns==false and f.db.pauseInCities==false and f.db.rankCap.FORTITUDE==1)
+    assert(f.db.dbVersion==34 and f.db.pauseInTowns==false and f.db.pauseInCities==false and f.db.rankCap.FORTITUDE==1)
     local history=f.X.Preferences.Usage().transactions
     f.slash('towns on');assert(f.db.pauseInTowns and f.X.Preferences.Usage().transactions==history+1)
     assert(f.X.Preferences.Undo() and not f.db.pauseInTowns)
