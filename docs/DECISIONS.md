@@ -613,3 +613,15 @@ sanitized like customSpells, dbVersion 33) instead of table entries in
 `/br status` count. Shared add/remove/status live in Spellbook.lua so the
 slash command and the settings buttons cannot drift; both routes have smoke
 steps. Unverified in game.
+
+## 2026-12-07 — Shadow Protection on by default (1.33.1)
+
+A player reported that Shadow Protection never showed up (GitHub issue
+#102). It was the only priest buff shipped off by default, and the v10
+migration had also seeded an instance-only context limit for upgraders,
+so even priests who turned it on only saw it inside instances. The spell
+entry itself was correct; the two defaults stacked into "never shows".
+Picked: SHADOW_PROT now ships on=true with no context limit, and
+dbVersion 34 clears the seeded "instance" value on upgrade (a hand-set
+limit from before the upgrade cannot be told apart from the seed and is
+cleared with it; /br context can set it again). Unverified in game.
