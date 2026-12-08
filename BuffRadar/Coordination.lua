@@ -1275,8 +1275,9 @@ end
 -- Per-buff context (1.8.0): a buff can be limited to raids or to
 -- instances (dungeons, raids, battlegrounds) and is then simply not
 -- offered anywhere else. Set with /br context KEY raid|instance|always.
--- On Forever, Shadow Protection ships with the instance limit as its
--- default (the resistance-context rule) until the user changes it.
+-- Shadow Protection once shipped with the instance limit as its default
+-- on Forever (the v10 resistance-context rule); since 1.33.1 it ships
+-- with no limit, like every other buff, until the user sets one.
 function X.ContextOK(key)
   local c = db and db.buffContext and db.buffContext[key]
   if not c then return true end

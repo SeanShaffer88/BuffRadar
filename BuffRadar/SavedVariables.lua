@@ -4,7 +4,7 @@
 
 local _, ns = ...
 local X = ns.X
-local DB_VERSION = 33
+local DB_VERSION = 34
 local PROFILE_MAX_BYTES = 4000
 local MIN_WIDTH, MAX_WIDTH = 180, 400
 
@@ -712,6 +712,8 @@ local function Migrate(saved)
   -- the defaults need no transform.
   -- v33 adds the self-only custom watch flags (customSelfSpells); the empty
   -- default needs no transform and Sanitize bounds any tampered values.
+  -- v34 clears the v10 Shadow Protection instance seed (see below): the
+  -- buff is on by default everywhere now, so the seeded limit goes away.
   if not X.classic then
     if saved.castMethod == "id" or saved.castMethod == "rank" then saved.castMethod = "target" end
     saved.groupCast = false
@@ -721,6 +723,17 @@ local function Migrate(saved)
   -- Forever shadow protection became an instance-only default in v10.
   if previous < 10 and X.classic and saved.buffContext.SHADOW_PROT == nil then
     saved.buffContext.SHADOW_PROT = "instance"
+  end
+  -- v34 removes that seed again: Shadow Protection is on by default
+  -- everywhere, so a seeded "instance" limit is cleared on this upgrade.
+  -- It runs after the v10 seed above, so even a pre-v10 save ends up
+  -- clear. A hand-set "instance" limit from before this upgrade cannot
+  -- be told apart from the seed and is cleared with it; /br context can
+  -- set it again. Limits set after the upgrade are never touched. The
+  -- clear is not edition-gated: the value means the same on both, and a
+  -- save carried across editions should not keep the seed either.
+  if previous < 34 and saved.buffContext.SHADOW_PROT == "instance" then
+    saved.buffContext.SHADOW_PROT = nil
   end
   -- v11 added the wizard; genuine existing users should not see the hint.
   if previous >= 5 and previous < 11 then saved.wizardSeen = true end
