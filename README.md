@@ -1,3 +1,16 @@
+# BuffRadar
+
+See who needs your buffs in WoW: Forever. Click to cast, or coordinate assignments with other BuffRadar users.
+
+Download the add-on ZIP. The guide below links to installation and explains which functions depend on your class, group, or combat state.
+
+[Downloads](https://github.com/SeanShaffer88/BuffRadar/releases)
+
+**First use:** Open the add-on after signing in. Select a player who needs a buff, then use the on-screen control to cast it.
+
+<details>
+<summary>Full guide and reference</summary>
+
 <p align="center"><img src="BuffRadar/Media/logo.png" alt="BuffRadar logo" width="160"></p>
 
 # BuffRadar — Smart Buffing, Assignments & Raid Readiness
@@ -212,3 +225,5 @@ and the tested artifact.
 
 Copyright © 2026 Sean Shaffer. BuffRadar is free software under the GNU General Public
 License, version 3 or (at your option) any later version — see [LICENSE](LICENSE).
+
+</details>
