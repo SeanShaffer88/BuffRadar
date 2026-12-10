@@ -2,14 +2,28 @@
 
 See who needs your buffs in WoW: Forever. Click to cast, or coordinate assignments with other BuffRadar users.
 
+**On this page:** [Start here](#start-here) · [Guide](#help-and-reference)
+
+## Start here
+
 Download the add-on ZIP. The guide below links to installation and explains which functions depend on your class, group, or combat state.
 
 [Downloads](https://github.com/SeanShaffer88/BuffRadar/releases)
 
 **First use:** Open the add-on after signing in. Select a player who needs a buff, then use the on-screen control to cast it.
 
+## Getting Started
+
+1. Install BuffRadar for WoW: Forever and open it with `/br`.
+2. Enable friendly nameplates with `/br plates` to help detect players outside your group. `/br nearby` opens discovery controls and explanations; `/br plates restore` restores recorded nameplate changes.
+3. Open `/br config` or `/br wizard` to choose what you want to track.
+4. Click a player, bind Cast Next Buff through `/br key` or `/br gamepad`, or create the action-bar macro with `/br macro`.
+5. Use `/br coverage`, `/br prep` and `/br readiness` when preparing a group.
+
+## Help and reference
+
 <details>
-<summary>Full guide and reference</summary>
+<summary>Usage and troubleshooting</summary>
 
 <p align="center"><img src="BuffRadar/Media/logo.png" alt="BuffRadar logo" width="160"></p>
 
@@ -122,14 +136,6 @@ Save named profiles, use Solo, Dungeon or Raid presets, and choose profiles for 
 Keep permanent or session-only ignores. Review session and all-time cast counts, totals by spell, recent cast history, coverage uptime and records of players seen missing buffs. Copy statistics or a group-status summary for your own records or sharing.
 
 English, German, French, Spanish, Russian and Simplified Chinese interface text is included, and an automated check confirms every language pack covers the full English string set.
-
-## Getting Started
-
-1. Install BuffRadar for WoW: Forever and open it with `/br`.
-2. Enable friendly nameplates with `/br plates` to help detect players outside your group. `/br nearby` opens discovery controls and explanations; `/br plates restore` restores recorded nameplate changes.
-3. Open `/br config` or `/br wizard` to choose what you want to track.
-4. Click a player, bind Cast Next Buff through `/br key` or `/br gamepad`, or create the action-bar macro with `/br macro`.
-5. Use `/br coverage`, `/br prep` and `/br readiness` when preparing a group.
 
 ## Useful Things to Know
 
