@@ -26,14 +26,14 @@ TOC remains a test fixture; 1.7.0 was the last Retail release.
   whisper exactly the players missing that buff, confirm before anything is
   sent; asked rows carry the "asked" tag.
 
-**Verification:** automated checks; live behavior remains **Unverified**.
+**Verification:** automated checks, and **Verified in game** on Forever 1.60.1 build 71346 (2026-12-11, maintainer field test of the 1.33.1 ZIP).
 
 ## 1.29.2: Quest Scroll Readability
 
 - Quest Scroll rows are dark leather strips with light names; on light
   themes the cast counter numbers use the theme's dark ink.
 
-**Verification:** automated checks; live behavior remains **Unverified**.
+**Verification:** automated checks, and **Verified in game** on Forever 1.60.1 build 71346 (2026-12-11, maintainer field test of the 1.33.1 ZIP).
 
 ## 1.29.1: Every Option in Settings, Numbers-Only Cast Counter
 
@@ -47,7 +47,7 @@ TOC remains a test fixture; 1.7.0 was the last Retail release.
 - Fix: a theme font is removed when you switch to a theme without one.
   Quest Scroll uses the normal font and darker unselected tabs.
 
-**Verification:** automated checks; live behavior remains **Unverified**.
+**Verification:** automated checks, and **Verified in game** on Forever 1.60.1 build 71346 (2026-12-11, maintainer field test of the 1.33.1 ZIP).
 
 ## 1.29.0: Show on Window, Themes and Alert Sounds
 
@@ -69,7 +69,7 @@ TOC remains a test fixture; 1.7.0 was the last Retail release.
 - **Busy-sound offer** (`/br soundoffer on|off`): six alert sounds in two
   minutes ask once whether to turn the sound off; never during combat.
 
-**Verification:** automated checks; live behavior remains **Unverified**.
+**Verification:** automated checks, and **Verified in game** on Forever 1.60.1 build 71346 (2026-12-11, maintainer field test of the 1.33.1 ZIP).
 
 ## 1.28.0: Urgent Sort, Plan Tools and Minimal Grid Polish
 
@@ -104,7 +104,7 @@ TOC remains a test fixture; 1.7.0 was the last Retail release.
 - **Show at most** (`/br max <0-15>`, 0 = as many as fit) caps how many
   players the list or grid shows; the rest stay reachable by scrolling.
 
-**Verification:** automated checks; live behavior remains **Unverified**.
+**Verification:** automated checks, and **Verified in game** on Forever 1.60.1 build 71346 (2026-12-11, maintainer field test of the 1.33.1 ZIP).
 
 ## 1.27.1: Settings Visual Fixes
 

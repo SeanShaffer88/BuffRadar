@@ -625,3 +625,12 @@ Picked: SHADOW_PROT now ships on=true with no context limit, and
 dbVersion 34 clears the seeded "instance" value on upgrade (a hand-set
 limit from before the upgrade cannot be told apart from the seed and is
 cleared with it; /br context can set it again). Unverified in game.
+
+## 2026-12-11 — Field pass of the 1.28.0–1.30.0 checklist sections
+The maintainer ran the 1.28.0, 1.29.0, 1.29.1, 1.29.2, 1.29.3 and 1.30.0
+checklist sections on Forever 1.60.1 build 71346 with the published 1.33.1
+ZIP (the installed copy matched all 48 packaged files); all passed. Decision:
+record them as Verified against the 1.33.1 ZIP rather than each section's
+original candidate, since a later build carries the same features. Older
+sections (1.27.1 and earlier) and 1.32.0–1.33.x, which have no checklist
+section yet, stay Unverified.

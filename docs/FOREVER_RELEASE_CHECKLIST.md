@@ -2,6 +2,87 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## Open sections
+
+Sections marked **Unverified** below: 1.33.2, 1.33.1, 1.33.0, 1.32.0,
+1.27.1, 1.27.0, 1.26.0, 1.25.1, 1.24.1, 1.24.0 (partly; see its notes),
+1.23.1, 1.16.1, 1.15.37, 1.15.35 and General Release Checks. These record no
+result at all: 1.22.0, Controller support, 1.21.0, 1.16.2, 1.16.0, 1.15.34,
+1.15.30 and 1.15.17–1.15.29. Run the newest first; a later pass does not
+cover an older section's checks unless that section says so. Update this list
+whenever a section passes.
+
+## 1.33.2 Maintenance patch
+
+Use `BuffRadar-1.33.2-Forever.zip`, SHA-256
+`1b770459eeb815bac58eacff6da32bc51ab61627dbec85705d6910c1bbe6ce5c` (the
+published `v1.33.2` asset). **Unverified** in the native client.
+
+- Secure cast path first: in a party and in a raid, click a listed name and
+  press the Cast Next key; each casts on the right player. After combat ends,
+  the list catches up and casting works again.
+- Quick Setup with settings saved by a newer BuffRadar (or any save it
+  refuses): it shows the reason, keeps your choices open and changes nothing.
+  It never reports success when nothing was saved.
+- `/br simple on` with `/br pill` on and everyone buffed: the window stays
+  visible (the pill does not replace it). `/br simple off`: the pill works
+  again in Full Mode. `/br hide` then `/br show` in each mode: the window
+  hides and returns, and the settings show the same state.
+- First-run banner: its tooltip says Quick Setup and clicking it opens Quick
+  Setup.
+- With friendly nameplates off, `/br plates` works in Simple Mode; other
+  advanced commands stay hidden there. Nameplates never change by themselves
+  or during combat.
+- On a German, French, Spanish, Russian or Simplified Chinese client: the
+  per-buff rebuff tooltip, coverage notes, copied cast statistics, Discord
+  summary, wipe report and `/br apicheck` show translated text with no raw
+  keys or broken `%` codes.
+
+## 1.33.1 Shadow Protection on by default
+
+Use `BuffRadar-1.33.1-Forever.zip`, SHA-256
+`d910a996ea41d63d547181b05790b8d04023e40252d0ff760a64a7c675464269` (the
+published `v1.33.1` asset). **Unverified** in the native client.
+
+- On a priest with fresh settings: players missing Shadow Protection are
+  listed everywhere, outside instances too.
+- On a priest whose settings predate 1.33.1 (Shadow Protection off or limited
+  to instances): after upgrading it is on and listed everywhere.
+- `/br context SHADOW_PROT instance` restores the instance-only limit; it
+  survives `/reload`.
+
+## 1.33.0 Custom buffs by ID
+
+Use `BuffRadar-1.33.0-Forever.zip`, SHA-256
+`b34d8a3817933971086366d4d38b852ccb50e1513b36ca5ee233ec0923e3e50e` (the
+published `v1.33.0` asset). **Unverified** in the native client.
+
+- Settings → Buffs → **Custom watched spells**: type a known buff's spell ID
+  and press Enter (and separately **Add custom buff**); it joins the list
+  below and players missing it are listed. **Remove** takes it off.
+- `/br custom add <spell ID>`, `/br custom list`, `/br custom remove <spell
+  ID>` match the settings row.
+- `/br custom add <spell ID> self` (or **Self only** before adding) with a
+  tracking spell such as Find Herbs: only your own row appears, even with
+  "Buff myself first" off. Die and release: your row returns and clicking it
+  casts the spell on you. Other players never get a row for it.
+
+## 1.32.0 Simple Mode and modular internals
+
+Use `BuffRadar-1.32.0-Forever.zip`, SHA-256
+`eb08c2c6ef3268466510e6623651bc21fef9cdc69741ff6396d2b2fbac6458c1` (the
+published `v1.32.0` asset). **Unverified** in the native client.
+
+- `/br simple on`: the window is a plain list of names with one **Cast Next**
+  button, and settings show only the essentials. Click-casting and Cast Next
+  work. `/br simple off` restores every window part and setting as before.
+- The module reorganization: log in, `/reload`, join and leave a group, and
+  enter combat with BuffRadar open; no Lua errors appear and the list, the
+  settings and the minimap button behave as in 1.31.0.
+- In a 40-player raid, follow [PERF_FIELD.md](PERF_FIELD.md) and paste the
+  `/br perf` lines into the validation record: average scan at most 2 ms,
+  worst at most 8 ms.
+
 ## 1.31.0 One-click simple look
 
 Use `BuffRadar-1.31.0-Forever.zip`, SHA-256
@@ -17,7 +98,7 @@ documented. Recorded in the
 
 Use `BuffRadar-1.30.0-Forever.zip` and the exact digest recorded in the
 [1.30.0 validation record](FOREVER_1.30.0_VALIDATION.md).
-**Unverified** in the native client.
+**Verified in the native client:** field-tested by the maintainer on 2026-12-11 on WoW: Forever client 1.60.1 build 71346 (Interface 16001) with the published `BuffRadar-1.33.1-Forever.zip` (SHA-256 `d910a996ea41d63d547181b05790b8d04023e40252d0ff760a64a7c675464269`; the installed copy matched all 48 packaged files); every check in this section passed.
 
 - `/br hold <name> <BUFF>` on a player who already has the buff: their row
   stays listed as missing it and the tooltip explains the hold. `/br unhold
@@ -45,7 +126,7 @@ Use `BuffRadar-1.30.0-Forever.zip` and the exact digest recorded in the
 
 Use `BuffRadar-1.29.3-Forever.zip` and the exact digest recorded in the
 [1.29.3 validation record](FOREVER_1.29.3_VALIDATION.md).
-**Unverified** in the native client.
+**Verified in the native client:** field-tested by the maintainer on 2026-12-11 on WoW: Forever client 1.60.1 build 71346 (Interface 16001) with the published `BuffRadar-1.33.1-Forever.zip` (SHA-256 `d910a996ea41d63d547181b05790b8d04023e40252d0ff760a64a7c675464269`; the installed copy matched all 48 packaged files); every check in this section passed.
 
 - Set `/br groupcast 30`, open settings and confirm the value stays 30. The
   threshold slider allows 2–40. Open several settings pages and confirm saved
@@ -70,7 +151,7 @@ Use `BuffRadar-1.29.3-Forever.zip` and the exact digest recorded in the
 Candidate and offline verification are recorded in
 [1.29.2 validation](FOREVER_1.29.2_VALIDATION.md). Candidate:
 `BuffRadar-1.29.2-Forever.zip`, SHA-256 `5edd202127f5b3eef661eaab30fe8bfbe63b2f0a73d83c9f7ea338d6f00297bf`.
-**Unverified** in the native client.
+**Verified in the native client:** field-tested by the maintainer on 2026-12-11 on WoW: Forever client 1.60.1 build 71346 (Interface 16001) with the published `BuffRadar-1.33.1-Forever.zip` (SHA-256 `d910a996ea41d63d547181b05790b8d04023e40252d0ff760a64a7c675464269`; the installed copy matched all 48 packaged files); every check in this section passed.
 
 - `/br theme scroll` with players listed: names readable on dark strips,
   with class colors on and off; the cast counter numbers are dark.
@@ -87,7 +168,7 @@ Candidate and offline verification are recorded in
 Candidate and offline verification are recorded in
 [1.29.1 validation](FOREVER_1.29.1_VALIDATION.md). Candidate:
 `BuffRadar-1.29.1-Forever.zip`, SHA-256 `714958fa1091a9bef7cef87f96deb9ff3962470b5c7a92466dbc4d70a2f66764`.
-Everything below is **Unverified** in the native client.
+**Verified in the native client:** field-tested by the maintainer on 2026-12-11 on WoW: Forever client 1.60.1 build 71346 (Interface 16001) with the published `BuffRadar-1.33.1-Forever.zip` (SHA-256 `d910a996ea41d63d547181b05790b8d04023e40252d0ff760a64a7c675464269`; the installed copy matched all 48 packaged files); every check in this section passed.
 
 - Settings → Window → Window Layout: Lock the window, Text size, Shift-snap,
   Remember scale per specialization, Symbols for row tags, Reduce motion.
@@ -108,7 +189,7 @@ Everything below is **Unverified** in the native client.
 Candidate and offline verification are recorded in
 [1.29.0 validation](FOREVER_1.29.0_VALIDATION.md). Candidate:
 `BuffRadar-1.29.0-Forever.zip`, SHA-256 `4413da8afd4445abb78c7ab245be271596fa26fddf5554ed96cc859559307862`.
-Everything below is **Unverified** in the native client.
+**Verified in the native client:** field-tested by the maintainer on 2026-12-11 on WoW: Forever client 1.60.1 build 71346 (Interface 16001) with the published `BuffRadar-1.33.1-Forever.zip` (SHA-256 `d910a996ea41d63d547181b05790b8d04023e40252d0ff760a64a7c675464269`; the installed copy matched all 48 packaged files); every check in this section passed.
 
 - `/br part` lists fourteen parts, each on. Turn each one off in turn
   (`/br part <name> off`) and check that only that part disappears and the
@@ -139,7 +220,7 @@ Everything below is **Unverified** in the native client.
 Candidate and offline verification are recorded in
 [1.28.0 validation](FOREVER_1.28.0_VALIDATION.md). Candidate:
 `BuffRadar-1.28.0-Forever.zip`, SHA-256 `5f079fe97f9679b3116459f7a9596004e6a6d902544e15e54feaaf537e8f74a2`.
-Everything below is **Unverified** in the native client.
+**Verified in the native client:** field-tested by the maintainer on 2026-12-11 on WoW: Forever client 1.60.1 build 71346 (Interface 16001) with the published `BuffRadar-1.33.1-Forever.zip` (SHA-256 `d910a996ea41d63d547181b05790b8d04023e40252d0ff760a64a7c675464269`; the installed copy matched all 48 packaged files); every check in this section passed.
 
 - `/br sort urgent`: with several players listed, the one whose buff runs
   out soonest is at the top; players with no readable timer come after.
