@@ -1490,8 +1490,7 @@ local function BuildConfig()
   -- the all-buffs time below; a number overrides it for that buff only.
   cfg.buffChecks = {}
   local cols = { 10, 302 }
-  local rebuffTip = "Offer this buff again when less than this many seconds of it remain. " ..
-    "Leave empty to use the all-buffs time below. Press Enter to save, Esc to cancel."
+  local rebuffTip = L["Offer this buff again when less than this many seconds of it remain. Leave empty to use the all-buffs time below. Press Enter to save, Esc to cancel."]
   for i = 1, 16 do
     local cb = MakeCheck(buffs, "", function() return false end, function() end)
     local col = (i <= 8) and 1 or 2

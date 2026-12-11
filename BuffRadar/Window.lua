@@ -2235,7 +2235,7 @@ local function ExpiringGroupBuffs()
     end
   end
   if worstKey then
-    local nm = worstKey == "BLESSINGS" and "Blessings" or worstKey
+    local nm = worstKey == "BLESSINGS" and L["Blessings"] or worstKey
     if worstKey ~= "BLESSINGS" then
       for _, def in ipairs(myBuffs) do
         if def.key == worstKey then nm = def.name break end
@@ -2288,7 +2288,7 @@ function RenderCoverage(entries, n)
       if entries[i].isSelf then selfListed = true break end
     end
     if not selfListed then
-      parts[#parts + 1] = "your weapon has no enchant"
+      parts[#parts + 1] = L["Your weapon has no enchant"]
     end
   end
   -- World-buff watch (1.8.0): your active world buffs, with time left.
@@ -2299,7 +2299,7 @@ function RenderCoverage(entries, n)
   -- Healer drinking (1.8.0): healers sitting down to drink between
   -- pulls — the group waits for them, not the other way round.
   if db.drinkWatch and not db.liteMode and CoverOn("drink") and (X.drinkHealers or 0) > 0 then
-    parts[#parts + 1] = X.drinkHealers == 1 and "Healer drinking"
+    parts[#parts + 1] = X.drinkHealers == 1 and L["Healer drinking"]
       or string_format(L["%d healers drinking"], X.drinkHealers)
   end
   -- Pull countdown (1.15.0): while a pull timer runs (Extras tracks it
@@ -2383,7 +2383,10 @@ function X.RenderQueue(entries, n, sessionShow, wasAfterCombat)
   -- All-buffed pill (1.6.0): in a group with nobody missing anything, the
   -- window can collapse to the pill until someone needs a buff again (or
   -- the pill is clicked for a peek).
-  local pillMode = db.pill and not db.minimalChrome and n == 0 and X.InGroup() and not db.hidden
+  -- The pill replaces the window in Full Mode only. In Simple Mode the
+  -- simple mask hides the pill itself, so a pill collapse there would hide
+  -- the entire window; db.pill stays saved and applies again on return.
+  local pillMode = db.pill and not db.simpleMode and not db.minimalChrome and n == 0 and X.InGroup() and not db.hidden
     and core.ScanConfirmsGroupBuffed() and GetTime() > (pillPeek or 0)
   if pillMode and pill then
     SetTextIfChanged(pill.text, "|cff33ccffBuff|rRadar · "
@@ -2653,7 +2656,7 @@ local function BuildStatusLabels()
   frame.restrictText = restrictText
 
   -- Onboarding hint (1.27.0): a one-line prompt until the first successful
-  -- cast (or wizard run) opens the First Cast Guide on click.
+  -- cast (or wizard run); a click opens Quick Setup.
   local onboard = CreateFrame("Button", nil, frame)
   onboard:SetHeight(13)
   onboard.text = onboard:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -2665,7 +2668,7 @@ local function BuildStatusLabels()
   end)
   onboard:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(L["Open the First Cast Guide"])
+    GameTooltip:AddLine(L["Open Quick Setup"])
     GameTooltip:Show()
   end)
   onboard:SetScript("OnLeave", function() GameTooltip:Hide() end)

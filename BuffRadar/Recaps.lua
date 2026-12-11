@@ -346,8 +346,8 @@ function X.WipeCheck()
   local note = X.GroupCoverageNote(report)
   if note then lines[#lines + 1] = note end
   if unavailable > 0 then
-    lines[#lines + 1] = string.format("Death status could not be verified for %d %s.",
-      unavailable, unavailable == 1 and "player" or "players")
+    lines[#lines + 1] = string.format(L[unavailable == 1 and "Death status could not be verified for %d player."
+      or "Death status could not be verified for %d players."], unavailable)
   end
   X.lastWipe = lines
   Print(string.format(L["Wipe report: %d of %d died. %s"], dead, total,
@@ -359,7 +359,7 @@ function X.WipeCheck()
   if #lines > 12 then Print(string.format(L["  +%d more"], #lines - 12)) end
   if people > 0 and X.AmLead() then
     local sent, failure = X.SendGroupReport(string.format(
-      "BuffRadar wipe report: %d of %d died. %d %s missing buffs (%d buffs needed).%s",
+      L["BuffRadar wipe report: %d of %d died. %d %s missing buffs (%d buffs needed).%s"],
       dead, total, people, people == 1 and L["person is"] or L["people are"], report.buffs,
       note and (" " .. note) or ""))
     if not sent then Print(string.format(L["Local only — not sent: %s"], failure)) end

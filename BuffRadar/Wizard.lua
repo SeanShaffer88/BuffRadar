@@ -83,7 +83,14 @@ end
 
 local function FinishSetup(w)
   if InCombatLockdown() or X.PlayerSuspended() or not w.draft or w.page ~= 3 then return end
-  X.ApplyPreset(w.draft.activity)
+  local ok, why = X.ApplyPreset(w.draft.activity)
+  if not ok then
+    -- A refused preset (for example a save from a newer version) must not
+    -- report success or apply the remaining choices: stay on the review
+    -- page with the draft intact and every live setting unchanged.
+    Print(why or L["Quick Setup could not be applied."])
+    return
+  end
   if not CLASSIC_FEATURES then db.groupCast = false end
   db.sortMode, db.forecastSeconds, db.smartPriority = DraftSettings(w.draft)
   db.scanThrottle = w.draft.activity == "raid"
@@ -610,7 +617,7 @@ end
 
 -- Stats export (1.8.0): the cast statistics as copyable text.
 function X.StatsText()
-  local lines = { "BuffRadar cast statistics" }
+  local lines = { L["BuffRadar cast statistics"] }
   lines[#lines + 1] = string_format(L["Casts: %d this session, %d all-time"],
     X.sessionCasts, db.castsTotal or 0)
   if X.upTotal > 0 then
@@ -621,7 +628,7 @@ function X.StatsText()
   for k, n in pairs(db.stats or {}) do srows[#srows + 1] = { k = k, n = n } end
   table.sort(srows, function(a, b) return a.n > b.n end)
   if #srows > 0 then
-    lines[#lines + 1] = "By spell:"
+    lines[#lines + 1] = L["By spell:"]
     for i = 1, math_min(10, #srows) do
       lines[#lines + 1] = string_format("  %s: %d", srows[i].k, srows[i].n)
     end
@@ -650,11 +657,11 @@ end
 function X.DiscordText()
   local report = X.GroupBuffReport()
   local note = X.GroupCoverageNote(report)
-  local lines = { "**BuffRadar — group buff check**" }
+  local lines = { L["**BuffRadar — group buff check**"] }
   if #report.people == 0 and not note then
-    lines[#lines + 1] = "All checked buffs are present."
+    lines[#lines + 1] = L["All checked buffs are present."]
   elseif #report.people > 0 then
-    lines[#lines + 1] = "Still needs buffs:"
+    lines[#lines + 1] = L["Still needs buffs:"]
     for _, person in ipairs(report.people) do
       lines[#lines + 1] = "- " .. person.name .. " — " .. table.concat(person.buffs, ", ")
     end

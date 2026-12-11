@@ -2,6 +2,32 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.33.2 — WoW: Forever
+
+Maintenance patch. No new features. Layout, settings, and casting do not change.
+
+- **Quick Setup no longer reports success when it saves nothing.** If your
+  settings come from a newer version, Quick Setup now shows the reason. It
+  keeps your choices open. It does not change your settings.
+- **Simple Mode no longer hides the whole window.** The all-buffed pill now
+  replaces the window in Full Mode only. Your pill choice stays saved. It
+  works again when you switch back to Full Mode. `/br show` and `/br hide`
+  now update the same visibility state as the window.
+- **Help points to the right place.** The first-run banner tooltip now says
+  Quick Setup. That is the window the banner opens. `/br plates` now works
+  in Simple Mode. The addon recommends this command when friendly nameplates
+  are off. Other advanced commands stay hidden in Simple Mode. Nameplates
+  never change on their own. Nameplates never change in combat.
+- **More text uses your client language.** German, French, Spanish, Russian,
+  and Simplified Chinese now cover the per-buff rebuff tooltip, coverage
+  notes (Blessings, a missing weapon enchant, one healer drinking), copied
+  cast statistics and Discord summaries, wipe reports, and the readable
+  parts of `/br apicheck`. The Forever add-on list text now has a version
+  for each of these languages.
+
+Live party, raid, battleground, and post-combat casting are **Unverified**
+in this patch. They need a test in the game.
+
 ## 1.33.1 — WoW: Forever
 
 - **Shadow Protection now shows up by default.** Priests told us Shadow

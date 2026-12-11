@@ -63,7 +63,8 @@
     "  /br milestone on|off|<n>  - a chat note every n casts (off by default)": "Literal command syntax; machine command names and options must remain unchanged.",
     "  %s (%s): %s": "Pure formatting pattern",
     "|cffffffff%d|r / |cffffffff%d|r": "Pure formatting pattern",
-    "%d / %d": "Pure formatting pattern"
+    "%d / %d": "Pure formatting pattern",
+    "no": "Spanish negation is spelled the same as English"
   },
   "frFR": {
     "%d ms": "Numeric SI unit pattern",

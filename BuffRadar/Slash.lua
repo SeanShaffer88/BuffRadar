@@ -24,8 +24,10 @@ local CLASSIC_FEATURES = X.classic
 local MIN_WIDTH, MAX_WIDTH = X.Settings.MinWidth, X.Settings.MaxWidth
 -- Simple Mode exposes only one-click buffing and the mode switches. Advanced
 -- commands remain implemented and documented, but hidden from that surface.
+-- plates stays allowed: the addon itself recommends /br plates as the
+-- recovery path when friendly nameplates are off, in every mode.
 local simpleAllowed = {
-  [""]=true, show=true, hide=true, config=true, help=true, simple=true, performance=true,
+  [""]=true, show=true, hide=true, config=true, help=true, simple=true, performance=true, plates=true,
   status=true, sound=true, mute=true, minimap=true, minimapstatus=true, visual=true,
   lite=true, macro=true, key=true, gamepad=true,
 }
@@ -305,8 +307,10 @@ local function HandleSlash(msg)
     end
   elseif cmd == "show" then
     db.hidden, sessionShow = false, true
+    core.SetSessionShow(sessionShow)
   elseif cmd == "hide" then
     db.hidden, sessionShow = true, false
+    core.SetSessionShow(sessionShow)
   elseif cmd == "simple" or cmd == "performance" then
     local key = cmd == "simple" and "simpleMode" or "performanceMode"
     local action = rest:lower()

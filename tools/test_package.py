@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import runpy
 import shutil
 import subprocess
@@ -46,6 +47,16 @@ class PackageTest(TestCase):
         root_report = json.loads(result.stdout)
         self.assertTrue(root_report["source_matched"])
         self.assertFalse(root_report["runtime_checked"])
+
+    def test_forever_toc_carries_localized_notes_for_every_shipped_locale(self):
+        toc = self.toc.read_text(encoding="utf-8")
+        english = re.search(r"^## Notes:[ \t]*(.*)$", toc, re.MULTILINE).group(1).strip()
+        self.assertTrue(english)
+        for code in ("deDE", "frFR", "esES", "ruRU", "zhCN"):
+            values = re.findall(rf"^## Notes-{code}:[ \t]*(.*)$", toc, re.MULTILINE)
+            self.assertEqual(len(values), 1, code)
+            self.assertTrue(values[0].strip(), code)
+            self.assertNotEqual(values[0].strip(), english, code)
 
     def test_package_plan_validates_release_without_writing_files(self):
         tools = self.project / "tools"

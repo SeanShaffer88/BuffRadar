@@ -17,7 +17,7 @@ audit_tests = lua.execute(Path(__file__).with_name("audit51.lua").read_text(enco
 support_tests = lua.execute(Path(__file__).with_name("support51.lua").read_text(encoding="utf-8"))
 audit_tests = lua.eval("function(a,b) return function(...) a(...); b(...) end end")(audit_tests, support_tests)
 for module in ("core-eight51.lua", "views-supplies51.lua", "ui-eight51.lua", "five-core51.lua", "five-ui51.lua", "audit-deadlines51.lua", "audit-ui51.lua", "rank_caps51.lua", "rank_settings51.lua", "town_pause51.lua", "town_settings51.lua", "flat_window51.lua", "flat_settings51.lua", "settings_polish51.lua", "ui_followup51.lua", "mode_transitions51.lua", "wow_settings51.lua", "sidebar_clicks51.lua", "why_self51.lua", "restricted51.lua",
-               "audit_profiles51.lua", "audit_window51.lua", "audit_core51.lua", "audit_1293.lua"):
+               "audit_profiles51.lua", "audit_window51.lua", "audit_core51.lua", "audit_1293.lua", "maint_patch51.lua"):
     path = Path(__file__).with_name(module)
     extra = lua.execute(path.read_text(encoding="utf-8"))
     audit_tests = lua.eval("function(a,b) return function(...) a(...); b(...) end end")(audit_tests, extra)
@@ -596,7 +596,7 @@ step("pull timer: probe counts sightings; flash fires with casts outstanding (1.
   firePull("CHAT_MSG_ADDON", "D5", "PT\t10", "RAID", "Nobody-Elsewhere")
   assert(NS.X.pullProbe.d5 == 1, "DBM PT message not counted by the probe")
   local diagnostic = NS.X.ApiCheck(false)
-  assert(diagnostic:find("START_TIMER seen 0", 1, true) and diagnostic:find("DBM PT seen 1", 1, true),
+  assert(diagnostic:find(string.format(NS.X.L["  Pull timers: START_TIMER seen %d (timerTypes: %s), DBM PT seen %d"], 0, "?", 1), 1, true),
     "D5-only pull activity was missing from diagnostics")
   NS.X.tally = { FORTITUDE = { total = 5, miss = 2 } }
   firePull("START_TIMER", 2, 10, 10)
@@ -2317,7 +2317,7 @@ step("/br summary and /br apicheck export (1.13.0)", function()
   if not NS.X.ApiCheck then return end -- optional Extras.lua
   env.SlashCmdList.BUFFRADAR("apicheck export")
   local f = env.BuffRadarExportFrame
-  assert(f and f.editBox:GetText():find("API check", 1, true), "apicheck export text missing")
+  assert(f and f.editBox:GetText():find(NS.X.L["API check -- client %s build %s interface %s:"]:match("^(.-)%%s"), 1, true), "apicheck export text missing")
   assert(not f.editBox:GetText():find("|c", 1, true), "color codes leaked into the export")
 end)
 step("settings export/import round-trip (1.4.0)", function()
@@ -5229,7 +5229,7 @@ step("drinking healers are tagged and counted (1.8.0)", function()
     "drinking tag missing: " .. tostring(set.row.tag.text))
   local line
   for _, fs in ipairs(env.__fontstrings) do
-    if type(fs.text) == "string" and fs.text:find("Healer drinking", 1, true) then line = fs.text end
+    if type(fs.text) == "string" and fs.text:find(NS.X.L["Healer drinking"], 1, true) then line = fs.text end
   end
   assert(line, "coverage line does not count the drinking healer")
   env.SlashCmdList.BUFFRADAR("drink")
@@ -5358,7 +5358,7 @@ step("stats export and Discord summary render (1.8.0)", function()
   db.stats[spell] = 5
   env.SlashCmdList.BUFFRADAR("stats export")
   local text = env.BuffRadarExportFrame.editBox.text
-  assert(type(text) == "string" and text:find("BuffRadar cast statistics", 1, true),
+  assert(type(text) == "string" and text:find(NS.X.L["BuffRadar cast statistics"], 1, true),
     "stats export has no header")
   assert(text:find(spell .. ": 5", 1, true), "stats export missing the spell count")
   env.IsSpellInRange = function() return 1 end
@@ -9979,8 +9979,8 @@ step("1.12.0 diagnostics: apicheck, buffcheck, perf, settings diff", function()
   local X = NS.X
   local n = #chat
   env.SlashCmdList.BUFFRADAR("apicheck")
-  assert(chatSince(n, "API check"), "no apicheck header")
-  assert(chatSince(n, "weapon-enchant candidates"), "no weapon-enchant discovery line")
+  assert(chatSince(n, NS.X.L["API check -- client %s build %s interface %s:"]:match("^(.-)%%s")), "no apicheck header")
+  assert(chatSince(n, NS.X.L["  weapon-enchant candidates: %s"]:match("^(.-)%%s")), "no weapon-enchant discovery line")
   n = #chat
   env.SlashCmdList.BUFFRADAR("buffcheck")
   assert((chatSince(n,NS.X.L["Buff check needs C_Spell.GetSpellName or GetSpellInfo; neither exists on this client."]) or chatTemplate(n,"Buff check: all %d spell ids in the buff table exist on this client.") or chatTemplate(n,"Buff check: %d of %d spell ids are unknown here (data may still be loading -- retry in a few seconds):")), "no buffcheck result")
@@ -10034,8 +10034,8 @@ step("apicheck readability tier tells restricted apart from absent", function()
   if not NS.X.ApiCheck then return end -- optional Extras.lua
   local n = #chat
   env.SlashCmdList.BUFFRADAR("apicheck")
-  assert(chatSince(n, "readability on"), "no readability section")
-  assert(chatSince(n, "range verdict"), "no range verdict line")
+  assert(chatSince(n, NS.X.L["  readability on %s (%s), spell %s:"]:match("^(.-)%%s")), "no readability section")
+  assert(chatSince(n, NS.X.L["  range verdict: %s for this unit."]:match("^(.-)%%s")), "no range verdict line")
 
   -- A value the client refuses to describe has to read as restricted, not as
   -- a working answer. Telling those apart is the whole point of this tier:
@@ -10051,8 +10051,8 @@ step("apicheck readability tier tells restricted apart from absent", function()
   env.CheckInteractDistance = function() return protected end
   n = #chat
   env.SlashCmdList.BUFFRADAR("apicheck")
-  assert(chatSince(n, "restricted"), "a restricted result was not reported as restricted")
-  assert(chatSince(n, "no range API answers"),
+  assert(chatSince(n, NS.X.L["restricted"]), "a restricted result was not reported as restricted")
+  assert(chatSince(n, NS.X.L["  range verdict: no range API answers for this unit, so it cannot be listed."]),
     "no verdict when every range API refuses to answer")
 
   -- and a readable fallback is credited rather than ignored
@@ -10062,7 +10062,7 @@ step("apicheck readability tier tells restricted apart from absent", function()
   env.CheckInteractDistance = function() return true end
   n = #chat
   env.SlashCmdList.BUFFRADAR("apicheck")
-  assert(chatSince(n, "interaction distance answers"),
+  assert(chatSince(n, NS.X.L["interaction distance answers"]),
     "a readable interact-distance answer was not credited")
   env.C_Spell, env.IsSpellInRange = prevModern, prevLegacy
   env.UnitInRange, env.CheckInteractDistance = prevGroup, prevInteract

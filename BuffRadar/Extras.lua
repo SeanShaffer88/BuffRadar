@@ -193,52 +193,64 @@ local function Has(path)
   return true
 end
 
-local function Yes(v) return v and "|cff00ff00yes|r" or "|cffff4040no|r" end
+local function Yes(v) return v and ("|cff00ff00" .. L["yes"] .. "|r") or ("|cffff4040" .. L["no"] .. "|r") end
 
 -- An API that exists is not the same as an API that answers. This client can
 -- hand back values that cannot be read, and a presence check cannot tell the
 -- difference, so each one is called and its result classified. "restricted"
 -- is the case that breaks features while every presence check still says yes.
-local function Answers(api, ...)
+-- The classification is a machine code, never display text: verdicts compare
+-- codes, and AnswerText maps a code to its translated word only for display.
+local function AnswerCode(api, ...)
   if type(api) ~= "function" then return "absent" end
   local ok, value = pcall(api, ...)
-  if not ok then return "|cffff4040errors|r" end
+  if not ok then return "errors" end
   if type(value) == "nil" then return "nil" end
-  if X.Readable and not X.Readable(value) then return "|cffff4040restricted|r" end
-  return "|cff00ff00readable|r"
+  if X.Readable and not X.Readable(value) then return "restricted" end
+  return "readable"
 end
+
+local ANSWER_COLORS = { errors = "|cffff4040", restricted = "|cffff4040", readable = "|cff00ff00" }
+local function AnswerText(code)
+  local word = L[code] or code
+  local color = ANSWER_COLORS[code]
+  return color and (color .. word .. "|r") or word
+end
+
+local function Answers(api, ...) return AnswerText(AnswerCode(api, ...)) end
 
 -- The most informative unit is a player outside your group, because that is
 -- the case the group-range API refuses to describe. Prefer the target, then
 -- any player nameplate, and fall back to the player.
 local function ProbeUnit()
   if X.UnitPresent("target") and X.ReadUnitBool(UnitIsPlayer, "target") == true
-     and X.IsSelf("target") == false then return "target", "your target" end
+     and X.IsSelf("target") == false then return "target", L["your target"] end
   for i = 1, 40 do
     local u = "nameplate" .. i
     if X.UnitPresent(u) and X.ReadUnitBool(UnitIsPlayer, u) == true then
-      return u, "a player nameplate"
+      return u, L["a player nameplate"]
     end
   end
-  return "player", "yourself -- target a nearby player for a fuller picture"
+  return "player", L["yourself -- target a nearby player for a fuller picture"]
 end
 
 -- Which rung of the range chain, if any, gives a readable answer for a unit.
+-- Readability is decided by the AnswerCode result, never by display text.
 local function RangeVerdict(unit, spell)
-  if Answers(C_Spell and C_Spell.IsSpellInRange, spell, unit):find("readable") then
-    return "spell range answers"
+  if AnswerCode(C_Spell and C_Spell.IsSpellInRange, spell, unit) == "readable" then
+    return L["spell range answers"]
   end
-  if Answers(IsSpellInRange, spell, unit):find("readable") then
-    return "legacy spell range answers"
+  if AnswerCode(IsSpellInRange, spell, unit) == "readable" then
+    return L["legacy spell range answers"]
   end
   if type(UnitInRange) == "function" then
     local ok, inRange, checked = pcall(UnitInRange, unit)
     if ok and X.Readable and X.Readable(checked) and checked == true
-       and X.Readable(inRange) then return "group range answers" end
+       and X.Readable(inRange) then return L["group range answers"] end
   end
   -- Possibly protected in combat, where a blocked call cannot be caught.
-  if not InCombatLockdown() and Answers(CheckInteractDistance, unit, 4):find("readable") then
-    return "interaction distance answers"
+  if not InCombatLockdown() and AnswerCode(CheckInteractDistance, unit, 4) == "readable" then
+    return L["interaction distance answers"]
   end
   return nil  -- nothing answered
 end
@@ -264,7 +276,7 @@ function X.ApiCheck(export)
     lines[#lines + 1] = plain or text
     if not export then Print(text) end
   end
-  out(string.format("API check -- client %s build %s interface %s:", tostring(ver), tostring(build), tostring(iface)))
+  out(string.format(L["API check -- client %s build %s interface %s:"], tostring(ver), tostring(build), tostring(iface)))
   local missing = 0
   for _, path in ipairs(WANT) do
     local ok = Has(path)
@@ -289,14 +301,14 @@ function X.ApiCheck(export)
     end
   end
   table.sort(hits)
-  out("  weapon-enchant candidates: " .. (#hits > 0 and table.concat(hits, ", ") or "none found"))
-  out(string.format("  %d of %d listed APIs missing. A missing optional API is handled; missing ones BuffRadar needs are marked in /br debug.", missing, #WANT))
+  out(string.format(L["  weapon-enchant candidates: %s"], #hits > 0 and table.concat(hits, ", ") or L["none found"]))
+  out(string.format(L["  %d of %d listed APIs missing. A missing optional API is handled; missing ones BuffRadar needs are marked in /br debug."], missing, #WANT))
   -- Readability tier: the presence table above cannot see a restricted
   -- result, which is the failure that actually hides players from the list.
   local unit, unitWhy = ProbeUnit()
   local buffs = X.Core.Buffs
   local spell = (buffs and buffs[1] and buffs[1].name) or "Arcane Intellect"
-  out(string.format("  readability on %s (%s), spell %s:", unit, unitWhy, spell))
+  out(string.format(L["  readability on %s (%s), spell %s:"], unit, unitWhy, spell))
   local PROBES = {
     { "C_Spell.IsSpellInRange", C_Spell and C_Spell.IsSpellInRange, spell, unit },
     { "IsSpellInRange", IsSpellInRange, spell, unit },
@@ -314,7 +326,7 @@ function X.ApiCheck(export)
     { "UnitGroupRolesAssigned", UnitGroupRolesAssigned, unit },
   }
   for _, p in ipairs(PROBES) do
-    local state = p.combatProtected and InCombatLockdown() and "skipped in combat"
+    local state = p.combatProtected and InCombatLockdown() and AnswerText("skipped in combat")
       or Answers(p[2], p[3], p[4])
     out(string.format("    %-24s %s", p[1], state),
         string.format("    %-24s %s", p[1], (state:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))))
@@ -323,41 +335,41 @@ function X.ApiCheck(export)
   if type(UnitInRange) == "function" then
     local okR, inRange, checked = pcall(UnitInRange, unit)
     local function state(v)
-      if not okR then return "errors" end
-      if type(v) == "nil" then return "nil" end
-      return (X.Readable and not X.Readable(v)) and "restricted" or "readable"
+      if not okR then return L["errors"] end
+      if type(v) == "nil" then return L["nil"] end
+      return (X.Readable and not X.Readable(v)) and L["restricted"] or L["readable"]
     end
     out(string.format("    %-24s inRange %s, checked %s", "UnitInRange",
       state(inRange), state(checked)))
   else
-    out(string.format("    %-24s absent", "UnitInRange"))
+    out(string.format("    %-24s %s", "UnitInRange", L["absent"]))
   end
   local verdict = RangeVerdict(unit, spell)
   if verdict then
-    out("  range verdict: " .. verdict .. " for this unit.")
+    out(string.format(L["  range verdict: %s for this unit."], verdict))
   else
-    out("  |cffff4040range verdict: no range API answers for this unit, so it cannot be listed.|r",
-        "  range verdict: no range API answers for this unit, so it cannot be listed.")
-    out("    /br assumerange lists players anyway, with their range shown as estimated.")
+    out("  |cffff4040" .. L["  range verdict: no range API answers for this unit, so it cannot be listed."] .. "|r",
+        L["  range verdict: no range API answers for this unit, so it cannot be listed."])
+    out(L["    /br assumerange lists players anyway, with their range shown as estimated."])
   end
   -- UNIT_AURA payload probe (1.14.0, Brief 2): what this client actually
   -- sends, counted by the event driver since login.
   local probe = X.auraProbe
   if probe and probe.seen then
-    out(string.format("  UNIT_AURA payloads seen: %d (full %d, with adds %d, with removals %d, with updates %d, skipped by fast aura %d)",
+    out(string.format(L["  UNIT_AURA payloads seen: %d (full %d, with adds %d, with removals %d, with updates %d, skipped by fast aura %d)"],
       probe.seen, probe.full or 0, probe.added or 0, probe.removed or 0, probe.updated or 0, probe.skipped or 0))
   else
-    out("  UNIT_AURA payloads seen: none yet (cast or receive a buff, then run this again)")
+    out(L["  UNIT_AURA payloads seen: none yet (cast or receive a buff, then run this again)"])
   end
   local pp = X.pullProbe
   if pp and ((pp.stSeen or 0) > 0 or (pp.d5 or 0) > 0) then
     local types = {}
     for ty in pairs(pp.stTypes or {}) do types[#types + 1] = tostring(ty) end
     table.sort(types)
-    out(string.format("  Pull timers: START_TIMER seen %d (timerTypes: %s), DBM PT seen %d",
+    out(string.format(L["  Pull timers: START_TIMER seen %d (timerTypes: %s), DBM PT seen %d"],
       pp.stSeen, #types > 0 and table.concat(types, ", ") or "?", pp.d5 or 0))
   else
-    out("  Pull timers: none seen yet (start a /countdown or a boss-mod /pull in a group, then run this again)")
+    out(L["  Pull timers: none seen yet (start a /countdown or a boss-mod /pull in a group, then run this again)"])
   end
   if export then X.ShowExport(table.concat(lines, "\n"), false, L["Copy Support Report"]) end
   return table.concat(lines, "\n")
