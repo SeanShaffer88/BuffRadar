@@ -10,6 +10,13 @@ reported 0/0. The one-click simple look (`/br part all off|on` and the Show on
 window buttons) is **Verified in game** on Forever 1.60.1 build 71309
 (2026-12-05, maintainer field test).
 
+Field pass (2026-12-11): the maintainer ran the 1.28.0, 1.29.0, 1.29.1,
+1.29.2, 1.29.3 and 1.30.0 checklist sections on Forever 1.60.1 build 71346
+with the published `BuffRadar-1.33.1-Forever.zip` (SHA-256
+`d910a996ea41d63d547181b05790b8d04023e40252d0ff760a64a7c675464269`); all
+passed. Those features are **Verified in game**; the Unverified notes in the
+earlier records below are superseded for them.
+
 Earlier record (1.30.0):
 Current evidence is recorded in [1.30.0 validation](docs/FOREVER_1.30.0_VALIDATION.md).
 Candidate `BuffRadar-1.30.0-Forever.zip`, SHA-256

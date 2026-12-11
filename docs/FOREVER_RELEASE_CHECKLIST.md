@@ -17,7 +17,7 @@ documented. Recorded in the
 
 Use `BuffRadar-1.30.0-Forever.zip` and the exact digest recorded in the
 [1.30.0 validation record](FOREVER_1.30.0_VALIDATION.md).
-**Unverified** in the native client.
+**Verified in the native client:** field-tested by the maintainer on 2026-12-11 on WoW: Forever client 1.60.1 build 71346 (Interface 16001) with the published `BuffRadar-1.33.1-Forever.zip` (SHA-256 `d910a996ea41d63d547181b05790b8d04023e40252d0ff760a64a7c675464269`; the installed copy matched all 48 packaged files); every check in this section passed.
 
 - `/br hold <name> <BUFF>` on a player who already has the buff: their row
   stays listed as missing it and the tooltip explains the hold. `/br unhold
@@ -45,7 +45,7 @@ Use `BuffRadar-1.30.0-Forever.zip` and the exact digest recorded in the
 
 Use `BuffRadar-1.29.3-Forever.zip` and the exact digest recorded in the
 [1.29.3 validation record](FOREVER_1.29.3_VALIDATION.md).
-**Unverified** in the native client.
+**Verified in the native client:** field-tested by the maintainer on 2026-12-11 on WoW: Forever client 1.60.1 build 71346 (Interface 16001) with the published `BuffRadar-1.33.1-Forever.zip` (SHA-256 `d910a996ea41d63d547181b05790b8d04023e40252d0ff760a64a7c675464269`; the installed copy matched all 48 packaged files); every check in this section passed.
 
 - Set `/br groupcast 30`, open settings and confirm the value stays 30. The
   threshold slider allows 2–40. Open several settings pages and confirm saved
@@ -70,7 +70,7 @@ Use `BuffRadar-1.29.3-Forever.zip` and the exact digest recorded in the
 Candidate and offline verification are recorded in
 [1.29.2 validation](FOREVER_1.29.2_VALIDATION.md). Candidate:
 `BuffRadar-1.29.2-Forever.zip`, SHA-256 `5edd202127f5b3eef661eaab30fe8bfbe63b2f0a73d83c9f7ea338d6f00297bf`.
-**Unverified** in the native client.
+**Verified in the native client:** field-tested by the maintainer on 2026-12-11 on WoW: Forever client 1.60.1 build 71346 (Interface 16001) with the published `BuffRadar-1.33.1-Forever.zip` (SHA-256 `d910a996ea41d63d547181b05790b8d04023e40252d0ff760a64a7c675464269`; the installed copy matched all 48 packaged files); every check in this section passed.
 
 - `/br theme scroll` with players listed: names readable on dark strips,
   with class colors on and off; the cast counter numbers are dark.
@@ -87,7 +87,7 @@ Candidate and offline verification are recorded in
 Candidate and offline verification are recorded in
 [1.29.1 validation](FOREVER_1.29.1_VALIDATION.md). Candidate:
 `BuffRadar-1.29.1-Forever.zip`, SHA-256 `714958fa1091a9bef7cef87f96deb9ff3962470b5c7a92466dbc4d70a2f66764`.
-Everything below is **Unverified** in the native client.
+**Verified in the native client:** field-tested by the maintainer on 2026-12-11 on WoW: Forever client 1.60.1 build 71346 (Interface 16001) with the published `BuffRadar-1.33.1-Forever.zip` (SHA-256 `d910a996ea41d63d547181b05790b8d04023e40252d0ff760a64a7c675464269`; the installed copy matched all 48 packaged files); every check in this section passed.
 
 - Settings → Window → Window Layout: Lock the window, Text size, Shift-snap,
   Remember scale per specialization, Symbols for row tags, Reduce motion.
@@ -108,7 +108,7 @@ Everything below is **Unverified** in the native client.
 Candidate and offline verification are recorded in
 [1.29.0 validation](FOREVER_1.29.0_VALIDATION.md). Candidate:
 `BuffRadar-1.29.0-Forever.zip`, SHA-256 `4413da8afd4445abb78c7ab245be271596fa26fddf5554ed96cc859559307862`.
-Everything below is **Unverified** in the native client.
+**Verified in the native client:** field-tested by the maintainer on 2026-12-11 on WoW: Forever client 1.60.1 build 71346 (Interface 16001) with the published `BuffRadar-1.33.1-Forever.zip` (SHA-256 `d910a996ea41d63d547181b05790b8d04023e40252d0ff760a64a7c675464269`; the installed copy matched all 48 packaged files); every check in this section passed.
 
 - `/br part` lists fourteen parts, each on. Turn each one off in turn
   (`/br part <name> off`) and check that only that part disappears and the
@@ -139,7 +139,7 @@ Everything below is **Unverified** in the native client.
 Candidate and offline verification are recorded in
 [1.28.0 validation](FOREVER_1.28.0_VALIDATION.md). Candidate:
 `BuffRadar-1.28.0-Forever.zip`, SHA-256 `5f079fe97f9679b3116459f7a9596004e6a6d902544e15e54feaaf537e8f74a2`.
-Everything below is **Unverified** in the native client.
+**Verified in the native client:** field-tested by the maintainer on 2026-12-11 on WoW: Forever client 1.60.1 build 71346 (Interface 16001) with the published `BuffRadar-1.33.1-Forever.zip` (SHA-256 `d910a996ea41d63d547181b05790b8d04023e40252d0ff760a64a7c675464269`; the installed copy matched all 48 packaged files); every check in this section passed.
 
 - `/br sort urgent`: with several players listed, the one whose buff runs
   out soonest is at the top; players with no readable timer come after.
