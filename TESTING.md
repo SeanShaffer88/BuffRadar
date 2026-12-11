@@ -1,7 +1,22 @@
 # Testing and verification
 
-**Version:** BuffRadar 1.31.0 · WoW: Forever · Interface 16001 · Release
+**Version:** BuffRadar 1.33.2 · WoW: Forever · Interface 16001 · Release
 
+Releases 1.32.0, 1.33.0, 1.33.1 and 1.33.2 passed the CI gate on `main` and
+were published with these digests:
+
+| Release | SHA-256 of `BuffRadar-<version>-Forever.zip` | In game |
+| --- | --- | --- |
+| 1.33.2 | `1b770459eeb815bac58eacff6da32bc51ab61627dbec85705d6910c1bbe6ce5c` | **Unverified** |
+| 1.33.1 | `d910a996ea41d63d547181b05790b8d04023e40252d0ff760a64a7c675464269` | Installed for the 2026-12-11 field pass; its own checks **Unverified** |
+| 1.33.0 | `b34d8a3817933971086366d4d38b852ccb50e1513b36ca5ee233ec0923e3e50e` | **Unverified** |
+| 1.32.0 | `eb08c2c6ef3268466510e6623651bc21fef9cdc69741ff6396d2b2fbac6458c1` | **Unverified** |
+
+Their game checks are the 1.32.0–1.33.2 sections of
+[the release checklist](docs/FOREVER_RELEASE_CHECKLIST.md), which also lists
+every section still open.
+
+Earlier record (1.31.0):
 Current evidence is recorded in [1.31.0 validation](docs/FOREVER_1.31.0_VALIDATION.md).
 Candidate `BuffRadar-1.31.0-Forever.zip`, SHA-256
 `cfb35617c335bb360f84b4781547edc5d2607df9b8145509afb118111e87ff2e`. The offline
