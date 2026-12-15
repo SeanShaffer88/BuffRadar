@@ -8193,8 +8193,9 @@ step("Forever nearby blessing complement respects caster ownership and explicit 
     offers(wisdom)
     local details, groupMissing = { cooldown = {}, cooldowns = {} }, {}
     X.Core.Missing(unit, groupMissing, true, false, "why", details)
-    assert(not table.concat(groupMissing):find(wisdom, 1, true) and not details.blessing,
-      "world option affected a grouped recipient")
+    local offered = table.concat(groupMissing, ",")
+    assert(offered:find(wisdom, 1, true) and not offered:find(kings, 1, true) and details.blessing,
+      "a grouped Paladin covered by another Paladin's Kings was not offered an alternative")
 
     assert(X.SaveProfile("ComplementAudit"), "could not save complement setting")
     local shared = assert(X.ProfileShareText("ComplementAudit", "full"))

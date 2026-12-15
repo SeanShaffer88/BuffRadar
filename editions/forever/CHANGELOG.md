@@ -2,6 +2,14 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.33.3 — WoW: Forever
+
+- **Paladins in your party or raid now get a second blessing offered.** When
+  another Paladin already gave someone your preferred blessing, BuffRadar
+  offers your next fitting one. Before, this only worked for players outside
+  your group. Blessing plans and class/role rules still come first.
+  `/br bless complement off` turns it off. **Unverified** in game.
+
 ## 1.33.2 — WoW: Forever
 
 Maintenance patch. No new features. Layout, settings, and casting do not change.

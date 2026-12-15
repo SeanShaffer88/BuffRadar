@@ -7,7 +7,7 @@
 ## Notes-ruRU: Кликабельный список игроков в радиусе, которым полезны ваши усиления. Кликните имя, нажмите клавишу или используйте макрос, чтобы усилить их.
 ## Notes-zhCN: 可点击的范围内玩家列表，显示可受益于你的增益的玩家。点击名字、按键或使用宏来为他们施放增益。
 ## Author: Malikor
-## Version: 1.33.2
+## Version: 1.33.3
 ## SavedVariables: BuffRadarDB
 ## IconTexture: Interface\AddOns\BuffRadar\Media\icon.png
 ## Category: Combat
