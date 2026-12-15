@@ -1268,8 +1268,7 @@ local function Missing(unit, out, isGroup, isSelf, report, detail)
   if CLASSIC_FEATURES then
     bl, blessingSource = X.BlessingForClass(class, (isGroup or isSelf) and unit, assignment, proposal, member, blessingDetail)
     if blessingDetail then
-      blessingDetail.complementScope = not db.blessingComplement and "off" or isGroup and "group"
-        or isSelf and "self" or (assignment ~= nil or blessingSource) and "explicit" or "eligible"
+      blessingDetail.complementScope = not db.blessingComplement and "off" or isSelf and "self" or (assignment ~= nil or blessingSource) and "explicit" or "eligible"
       detail.blessingChoice = blessingDetail
     end
   end
@@ -1296,7 +1295,7 @@ local function Missing(unit, out, isGroup, isSelf, report, detail)
     out[#out + 1] = bl.name
   elseif blessingEligible then
     local covered
-    if db.blessingComplement and not isGroup and isSelf == false and assignment == nil and not blessingSource then
+    if db.blessingComplement and isSelf == false and assignment == nil and not blessingSource then
       local preferred = bl
       bl, covered = X.ComplementWorldBlessing(unit, class, preferred, blessingDetail)
       if report == "why" and bl ~= preferred then detail.blessing = L["Blessing: complement another Paladin"] end

@@ -978,7 +978,7 @@ local function OpenBlessingPanel()
       function() return db.blessingComplement end, X.SetBlessingComplement)
     panel.complement:SetPoint("TOPLEFT", 18, -321)
     Tip(panel.complement, L["Complement Nearby Blessings"],
-      L["Offer a different known blessing outside your group if another Paladin already provides your preferred blessing. Explicit rules still take precedence."])
+      L["Offer a different known blessing if another Paladin already provides your preferred blessing. Explicit rules still take precedence."])
     local hint = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     hint:SetPoint("TOPLEFT", 22, -355)
     hint:SetWidth(442)

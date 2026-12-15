@@ -215,7 +215,7 @@ Use `/br why NAME` with a visible friendly player to explain the current pause
 separately from that player's buff needs. For Paladins it distinguishes all
 detected blessings from the preferred and effective choice, then explains
 assignment/plan/preference precedence and blessing complement decisions.
-Complement applies to nearby players outside your group; unreadable ownership
+Complement applies to other players, grouped or not; unreadable ownership
 cannot establish a safe alternative. Class defaults alone do not show every
 detected blessing.
 
@@ -471,7 +471,7 @@ checks.
   normal blessing exception for a member of your current group.
   **Complement Nearby Blessings** is on by default; use its checkbox or
   `/br bless complement off` to disable it. It picks a different known
-  class-appropriate blessing when an ungrouped player already has your
+  class-appropriate blessing when a player, in your group or not, already has your
   preferred blessing from another Paladin, including its Greater version.
   It does not override group plans or explicit class/role assignments.
 - **Class & Role Assignments** (optional): from Settings → Buffs, open
@@ -737,7 +737,7 @@ outside a capital, or turn off the default city pause with `/br cities`.
 | `/br profile save\|load\|delete\|list <name>` | Named settings profiles |
 | `/br watch` · `/br taxi` | Alert when your single-target buff drops · pause on flight paths |
 | `/br bless <CLASS> <BLESSING> [name]` | Plan which blessing each class gets |
-| `/br bless complement on\|off` | Toggle alternate blessings for ungrouped players already covered by another Paladin |
+| `/br bless complement on\|off` | Toggle alternate blessings for players already covered by another Paladin |
 | `/br bless player <target\|name> <BLESSING\|DEFAULT>` | Set or clear a normal blessing exception for a member of your current group |
 | `/br ready show\|hide\|next\|prev` | Show, hide, or scroll the local ready-check detail |
 | `/br assign <BUFF> <name\|none>` | Leader assigns a buff to one player (rows float/sink by owner) |
