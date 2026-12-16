@@ -1428,6 +1428,14 @@ local function BuildConfig()
   Tip(cfg.fallCheck, L["Buff falls off in combat"],
     L["Play the 'Buff fell off' alert sound when a watched group buff that was up at the start of a fight is gone at the first scan after it. Single-target buffs keep their own drop alert above."])
 
+  if X.classic then
+    cfg.petChatCheck = MakeCheck(alerts, L["Pet readiness reminders in chat"],
+      function() return db.petChat ~= false end,
+      function(v) X.SetPreference("petChat", v, "ui") end)
+    cfg.petChatCheck:SetPoint("TOPLEFT", 296, -200)
+    WrapCheckLabel(cfg.petChatCheck)
+  end
+
   section(alerts, L["Cast counter"], 10, -136)
   cfg.counterCheck = MakeCheck(alerts, L["Show cast counter in the window"],
     function() return db.showCounter end,
@@ -2649,6 +2657,7 @@ local function FillConfig()
   end
   cfg.muteInstCheck:Update()
   if cfg.watchCheck then cfg.watchCheck:Update() end
+  if cfg.petChatCheck then cfg.petChatCheck:Update() end
   cfg.counterCheck:Update()
   if cfg.milestoneCheck then cfg.milestoneCheck:Update() end
   if cfg.restrictChecklistCheck then cfg.restrictChecklistCheck:Update() end

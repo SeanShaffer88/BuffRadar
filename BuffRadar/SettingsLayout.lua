@@ -8,7 +8,7 @@ local Owner = {}; Owner.__index = Owner
 local pageOrder = {"look","alerts","buffs","behavior","data","readiness"}
 local definitions = {
   look={{"theme","Theme & Color"},{"size","Size & Spacing"},{"layout","Window Layout"},{"parts","Show on window"},{"visibility","Visibility"},{"positions","Positions & Tools"}},
-  alerts={{"new","New Name Alert"},{"drops","Buff Drops"},{"sounds","Other Alert Sounds"},{"keys","Casting Shortcuts"},{"counter","Cast Counter"}},
+  alerts={{"new","New Name Alert"},{"drops","Buff Drops"},{"sounds","Other Alert Sounds"},{"chat","Chat Reminders"},{"keys","Casting Shortcuts"},{"counter","Cast Counter"}},
   buffs={{"known","Known Buffs"},{"self","Self & Order"},{"rebuff","Rebuff Timing"},{"ranks","Spell Ranks"},{"duties","Class & Group Duties"}},
   behavior={{"pause","Where To Pause"},{"watches","Optional Watches"},{"scan","Scan Options"},{"casting","Casting & Order"},{"coordination","Group Coordination"}},
   data={{"ignored","Ignored Players"},{"stats","Casts by spell (all-time)"},{"profiles","Settings Profiles"},{"share","Share & Restore"},{"presets","Activity Presets"}},
@@ -23,7 +23,7 @@ local fields = {
     "part_marks","part_rowboxes","part_next","part_counter","part_tip","part_buttons","partsSimpleBtn","partsAllBtn"},
   visibility={"pillCheck","minimapCheck","fadeSlider","autoHideCheck","roleFilterBtn"},
   positions={"charPointCheck","panelPointCheck","dailyBtn","wizardBtn"},
-  new={"soundCheck","soundBtn","muteInstCheck","soundOfferCheck"}, drops={"watchCheck","fallCheck"}, counter={"counterCheck"},
+  new={"soundCheck","soundBtn","muteInstCheck","soundOfferCheck"}, drops={"watchCheck","fallCheck"}, chat={"petChatCheck"}, counter={"counterCheck"},
   self={"selfCheck","contextBuffBtn","contextModeBtn"},rebuff={"rebuffDefault"},ranks={"rankButton"},duties={"blessingButton","assignmentButton","thornsOutdoors"},
   pause={"groupCheck","cityCheck","townCheck","bgCheck","taxiCheck"},
   watches={"consCheck","petsCheck","auraCheck","worldCheck","drinkCheck","weaponCheck","deathCheck","wipeCheck"},

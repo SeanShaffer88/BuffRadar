@@ -196,3 +196,20 @@ There is one deliberate low-frequency `C_Timer.NewTicker` (1.5 seconds). It main
 | Rank caps (`/br rank`): capped rank cast from rows, Cast next buff, the bar macro and macro mode; `max` restores the highest rank | NOT RUN | New in 1.21.0 |
 
 For the complete safety, cast, pause, and evidence procedure, follow [`docs/FIELD_TEST.md`](docs/FIELD_TEST.md). Record each result as `PASS`, `FAIL`, or `NOT RUN`; include the exact ZIP digest and redact player names before sharing logs. Do not convert a pending test into a pass based on the offline suite.
+
+
+## Forever: pet readiness messages in chat
+
+1. On a Hunter or Warlock, start with **Pet readiness reminders in chat**
+   selected in **Settings → Alerts**. A missing pet can show a chat reminder.
+   On a Hunter, an unhappy pet can also show a reminder.
+2. Enter /br petchat off outside combat. Repeat the pet check. Verify that
+   the pet reminders do not appear. Open the Personal checklist and verify
+   that it still shows your pet status. Verify that /br pets still controls
+   the group pet rows.
+3. Reload the UI and verify that the reminders are still off. Enter
+   /br petchat on and verify that the reminders return. Other readiness
+   reminders must not change.
+
+The Lua 5.1 fixture covers these controls and simulated events. The live
+Forever check remains open until it runs in the game.
