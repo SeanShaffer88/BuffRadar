@@ -173,7 +173,7 @@ function R.Check(trigger)
   if not X.classic or not db then return end
   local entry = trigger == "entry"
   local checkpoint = trigger == "ready" or entry
-  if not checkpoint and trigger ~= "pet" then return end
+  if not checkpoint and (trigger ~= "pet" or db.petChat == false) then return end
   if entry then
     local context = X.Context()
     local inside = context == "dungeon" or context == "raid"
@@ -205,7 +205,7 @@ function R.Check(trigger)
   if class == "PALADIN" and checkpoint and SealState() == false then
     AddMissing(L["Paladin seal"])
   end
-  if class == "HUNTER" or class == "WARLOCK" then
+  if db.petChat ~= false and (class == "HUNTER" or class == "WARLOCK") then
     local pet = X.ReadUnitBool(UnitExists, "pet")
     if pet == false then
       AddMissing(L["Active pet"])

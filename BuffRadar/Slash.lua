@@ -1143,6 +1143,20 @@ local function HandleSlash(msg)
     db.focusWatch = not db.focusWatch
     Print(string.format(L["Focus target watch line %s"], OnOff(db.focusWatch)))
     Refresh()
+  elseif cmd == "petchat" then
+    if not CLASSIC_FEATURES then return end
+    local action = rest:lower()
+    if action == "on" or action == "off" then
+      local ok, why = X.SetPreference("petChat", action == "on", "slash")
+      if not ok then
+        Print(L[why == "future" and "Unavailable with settings from a newer addon version." or "Unavailable"])
+        return
+      end
+    elseif action ~= "" then
+      Print(L["Usage: /br petchat on|off"])
+      return
+    end
+    Print(string.format(L["Pet readiness reminders in chat: %s"], OnOff(db.petChat ~= false)))
   elseif cmd == "pets" then
     db.pets = not db.pets
     Print(string.format(L["Group pets on the list %s — pets get rows for Fortitude, Mark of the Wild and Arcane Intellect."], OnOff(db.pets)))
@@ -1688,6 +1702,7 @@ local function HandleSlash(msg)
     Print(L["  /br scroll up|down  - move through a long buff list"])
     Print(L["  /br focus  - focus target watch line"])
     Print(L["  /br pets  - list group pets   /br context KEY raid|instance|always  - limit a buff"])
+    if CLASSIC_FEATURES then Print(L["Usage: /br petchat on|off"]) end
     if CLASSIC_FEATURES then
       Print(L["  /br aura  - aura/aspect watch   /br worldbuff  - world-buff watch   /br drink  - drinking healers"])
       Print(L["  /br thornsoutdoors [on|off]  - offer Thorns to any class in the open world"])

@@ -118,4 +118,62 @@ return function(step, fresh, _, _, forever)
       X.Readiness.Check('ready');assert(count()==3,'ready-check reminders changed')
     end
   end)
+
+  step('pet chat: mute personal reminders without changing other checks or pet rows', function()
+    if not forever then return end
+    local f=fresh({pets=true},false)
+    local X,c,db=f.X,f.client,f.db
+    local oldExists=c.UnitExists
+    local pet, mood=false, 1
+    c.UnitExists=function(unit) if unit=='pet' then return pet end;return oldExists(unit) end
+    c.C_PetInfo={GetPetHappiness=function()return mood end}
+    X.UnitClassToken=function()return 'HUNTER' end
+    f.O.UnitIsDeadOrGhost=function()return false end
+    local function mentions(text, since)
+      for i=since+1,#f.messages do
+        if f.messages[i]:find(text,1,true) then return true end
+      end
+      return false
+    end
+    assert(db.petChat==true,'existing users must keep the default')
+    local before=#f.messages
+    f.event('UNIT_PET','player')
+    assert(mentions(X.L['Active pet'],before),'default reminder missing')
+    f.slash('petchat off')
+    assert(db.petChat==false and db.pets==true,'chat and group rows share a setting')
+    local persisted=fresh({petChat=db.petChat,pets=db.pets},false)
+    assert(persisted.db.petChat==false and persisted.db.pets==true,'reload lost the choice')
+    db.consumables=false;db.weaponWatch=true
+    X.WeaponCoatingState=function()return 'missing' end
+    before=#f.messages
+    f.event('UNIT_PET','player')
+    pet=true;f.event('UNIT_HAPPINESS','pet')
+    X.Readiness.Check('ready')
+    assert(not mentions(X.L['Active pet'],before) and not mentions(X.L['Pet happiness'],before),
+      'muted pet reminder printed')
+    assert(mentions(X.L['Temporary weapon coating'],before),'other readiness reminders were muted')
+    local personal=assert(X.Readiness.Personal())
+    local active, happiness=false,false
+    for _,row in ipairs(personal.personal)do
+      if row.text==X.L['Active pet'] then active=true end
+      if row.text==X.L['Pet happiness'] then happiness=true end
+    end
+    assert(active and happiness,'personal readiness display changed')
+    X.OpenConfig(true)
+    local cfg=c.BuffRadarConfig
+    local widget=assert(cfg.petChatCheck)
+    assert(cfg.settingsLayout.rows[widget].page=='alerts','not shown in Alerts')
+    assert(not widget:GetChecked(),'setting does not reflect chat choice')
+    cfg.tabBtns.alerts:Click()
+    widget:SetChecked(true)
+    widget:GetScript('OnClick')(widget)
+    assert(db.petChat==true and db.pets==true,'checkbox did not re-enable pet chat')
+    before=#f.messages
+    X.Readiness.Check('pet')
+    assert(mentions(X.L['Pet happiness'],before),'pet happiness reminder did not resume')
+    X.UnitClassToken=function()return 'WARLOCK' end
+    pet=false;before=#f.messages
+    X.Readiness.Check('pet')
+    assert(mentions(X.L['Active pet'],before),'Warlock reminder did not resume')
+  end)
 end

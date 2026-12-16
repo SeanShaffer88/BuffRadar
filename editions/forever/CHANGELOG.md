@@ -2,6 +2,10 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## Unreleased
+
+- Add a switch for pet readiness messages in chat. It does not change pet rows or the Personal checklist.
+
 ## 1.33.3 — WoW: Forever
 
 - **Paladins in your party or raid now get a second blessing offered.** When

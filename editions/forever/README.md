@@ -392,6 +392,11 @@ Settings also provides recovery and update-notice links.
 
 ## Readiness
 
+To stop pet readiness messages in chat, enter `/br petchat off`.
+You can also clear **Pet readiness reminders in chat** in **Settings → Alerts**.
+The Personal checklist and group pet rows do not change. Use `/br petchat on`
+to turn the messages on again.
+
 Open **Settings → Readiness** for these controls. Combat restrictions on
 click-to-buff casts still apply.
 
