@@ -12,6 +12,16 @@ result at all: 1.22.0, Controller support, 1.21.0, 1.16.2, 1.16.0, 1.15.34,
 cover an older section's checks unless that section says so. Update this list
 whenever a section passes.
 
+## 1.33.4 Pet readiness chat
+
+**In-game: PASS (reported for the test ZIP).** Sean reported that the
+pet chat test version passed on December 16, 2026. The test ZIP SHA-256 is
+`dd296ec41c8b3c4b9f55e60294852bfac67ae242830d842f0dce619aad670776`.
+The client build and individual test results were not supplied with the
+report. The 1.33.4 candidate uses the same Lua and bindings. The TOC
+version and changelog differ. This is not an in-game test of the final
+ZIP or of unrelated checks.
+
 ## 1.33.3 Grouped blessing complement
 
 Candidate `BuffRadar-1.33.3-Forever.zip`, SHA-256 `2631bc1f1fe4f268269e8319bb7058887f2b123fc82b49489944e2867b403617`. Windows/POSIX package parity: **PASS** in [CI run 272](https://github.com/SeanShaffer88/BuffRadar/actions/runs/49665724566).

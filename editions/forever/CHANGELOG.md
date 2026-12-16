@@ -2,9 +2,12 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
-## Unreleased
+## 1.33.4 — WoW: Forever
 
-- Add a switch for pet readiness messages in chat. It does not change pet rows or the Personal checklist.
+- To stop pet readiness reminders in chat, enter /br petchat off.
+  You can also clear **Pet readiness reminders in chat** in **Settings → Alerts**.
+  This does not change group pet rows, the Personal checklist or other alerts.
+  Enter /br petchat on to turn the reminders on again.
 
 ## 1.33.3 — WoW: Forever
 
