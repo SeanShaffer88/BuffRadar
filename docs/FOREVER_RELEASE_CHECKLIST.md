@@ -12,6 +12,14 @@ result at all: 1.22.0, Controller support, 1.21.0, 1.16.2, 1.16.0, 1.15.34,
 cover an older section's checks unless that section says so. Update this list
 whenever a section passes.
 
+## 1.33.3 Grouped blessing complement
+
+Candidate `BuffRadar-1.33.3-Forever.zip`, SHA-256 `2631bc1f1fe4f268269e8319bb7058887f2b123fc82b49489944e2867b403617`. Windows/POSIX package parity: **PASS** in [CI run 272](https://github.com/SeanShaffer88/BuffRadar/actions/runs/49665724566).
+
+**In-game: PASS (reported)** — WoW: Forever 1.60.1.71427; maintainer report, with no separate scenario log attached.
+
+- Grouped blessing complement for a recipient covered by another Paladin's preferred blessing: an eligible alternative was offered. **PASS (reported).**
+
 ## 1.33.2 Maintenance patch
 
 Use `BuffRadar-1.33.2-Forever.zip`, SHA-256
