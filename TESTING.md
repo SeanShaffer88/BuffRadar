@@ -2,7 +2,7 @@
 
 **Version:** BuffRadar 1.33.3 · WoW: Forever · Interface 16001 · Release
 
-1.33.3 (grouped blessing complement) passed the offline gate; in game **Unverified**.
+1.33.3 (grouped blessing complement) passed the offline gate and Windows/POSIX package parity. In-game checks: **PASS (reported)** on WoW: Forever 1.60.1.71427. Tested candidate ZIP SHA-256: `2631bc1f1fe4f268269e8319bb7058887f2b123fc82b49489944e2867b403617`; see the [1.33.3 release checklist](docs/FOREVER_RELEASE_CHECKLIST.md#1333-grouped-blessing-complement).
 
 Releases 1.32.0, 1.33.0, 1.33.1 and 1.33.2 passed the CI gate on `main` and
 were published with these digests:
