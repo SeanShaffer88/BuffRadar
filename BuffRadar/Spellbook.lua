@@ -916,8 +916,9 @@ end
 -- unit that has YOUR copy (found with the "PLAYER" aura filter, i.e. cast by
 -- you), and core.CollectEntries then drops that buff from everyone else's row.
 -- If the game can't tell whose it is, nothing is dropped (the old behavior).
--- keep/drop are scratch lists reused by core.CollectEntries.
-local Single = { holder = {}, spell = {}, keep = {}, drop = {} }
+-- keep/drop are scratch lists reused by core.CollectEntries; strip is its
+-- pooled {unit, spell} pair list for the holder pass.
+local Single = { holder = {}, spell = {}, keep = {}, drop = {}, strip = {} }
 
 do -- one bounded helpful-aura observation, no aura state kept across units
   local english = not GetLocale or GetLocale() == "enUS" or GetLocale() == "enGB"

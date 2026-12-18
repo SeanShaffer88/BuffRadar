@@ -766,6 +766,22 @@ do
   end
 end
 
+-- The buddy split hashes a GUID by its byte sum. The sum never changes for
+-- a GUID, so cache it across scans instead of re-adding every byte on every
+-- scan; the cache is bounded and simply resets when full.
+local guidHash, guidHashCount = {}, 0
+local function GuidByteSum(guid)
+  local s = guidHash[guid]
+  if s == nil then
+    s = 0
+    for j = 1, #guid do s = s + guid:byte(j) end
+    if guidHashCount >= 512 then wipe(guidHash); guidHashCount = 0 end
+    guidHash[guid] = s
+    guidHashCount = guidHashCount + 1
+  end
+  return s
+end
+
 local function CollectEntries()
   X.Status.Attempt()
   X.BeginCoverageEvidence()
@@ -850,15 +866,34 @@ local function CollectEntries()
   if next(Single.holder) then
     local keep, drop = Single.keep, Single.drop
     wipe(keep); wipe(drop)
+    -- Flatten the holder map once per scan into pooled {unit, spell} pairs,
+    -- then strip each row's missing list with one in-place compaction pass
+    -- instead of a table.remove scan per holder per row.
+    local strip, nStrip = Single.strip, 0
+    for key, holderUnit in pairs(Single.holder) do
+      local spell = Single.spell[key]
+      if spell then
+        nStrip = nStrip + 1
+        local s = strip[nStrip]
+        if s then s.unit, s.spell = holderUnit, spell
+        else strip[nStrip] = { unit = holderUnit, spell = spell } end
+      end
+    end
     for i = 1, nEntries do
       local e = entries[i]
-      for key, holderUnit in pairs(Single.holder) do
-        if e.unit ~= holderUnit then
-          local m, spell = e.missing, Single.spell[key]
-          for j = #m, 1, -1 do
-            if m[j] == spell then table.remove(m, j) end
+      local m = e.missing
+      local n = #m
+      if n > 0 and nStrip > 0 then
+        local w = 0
+        for j = 1, n do
+          local spell = m[j]
+          local stripIt = false
+          for k = 1, nStrip do
+            if strip[k].spell == spell and strip[k].unit ~= e.unit then stripIt = true break end
           end
+          if not stripIt then w = w + 1; m[w] = spell end
         end
+        for j = n, w + 1, -1 do m[j] = nil end
       end
       if e.missing[1] then keep[#keep + 1] = e else drop[#drop + 1] = e end
     end
@@ -970,9 +1005,7 @@ local function CollectEntries()
       and X.SameUser(db.pinned, e.fullName or "")) or nil
     e.buddy = nil
     if users and not e.isSelf and not e.rezzed then
-      local s = 0
-      for j = 1, #e.guid do s = s + e.guid:byte(j) end
-      if s % #users ~= myIdx - 1 then e.buddy = true end
+      if GuidByteSum(e.guid) % #users ~= myIdx - 1 then e.buddy = true end
     end
   end
   if nEntries > 1 then table_sort(entries, EntryOrder) end

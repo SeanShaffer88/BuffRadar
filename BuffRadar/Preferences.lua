@@ -31,13 +31,12 @@ local function Clone(v, depth, budget)
   return out
 end
 local function Copy(v) return Clone(v,0,{nodes=0,bytes=0}) end
-local function Equal(a,b)
-  if type(a)~=type(b) then return false end
-  if type(a)~="table" then return a==b end
-  for k,v in pairs(a) do if not Equal(v,b[k]) then return false end end
-  for k in pairs(b) do if a[k]==nil then return false end end
-  return true
-end
+-- Equal is shared with Recovery (loaded earlier in both TOCs): the two
+-- implementations were identical, so only one remains. Clone above stays
+-- local on purpose -- its byte weights, string cap and limits are tuned
+-- for session history and deliberately differ from Recovery's
+-- restore-point budget, so the two Clone functions are not interchangeable.
+local Equal = X.Recovery.Equal
 local function Path(key)
   if type(key)~="string" or #key>96 then return end
   local root,member=key:match("^([%a]+)%.(.+)$")

@@ -452,6 +452,7 @@ local UI_TICK_INTERVAL = UPDATE_INTERVAL
 local Soon, StartTicker
 local sweepTicksRemaining = 0  -- adaptive cooldown-sweep policy; primary queue refreshes are event-driven
 local cooldownSweepState = {}
+local sweepPresent, sweepCache = {}, {} -- pooled CooldownSweep scratch, wiped per sweep
 
 local function QueuedRefresh()
   refreshQueued = false
@@ -540,7 +541,9 @@ local function CooldownSweep()
     if next(cooldownSweepState) then wipe(cooldownSweepState) end
     return false
   end
-  local changed, present, cache = false, {}, {}
+  local changed, present, cache = false, sweepPresent, sweepCache
+  wipe(present)
+  wipe(cache)
   for i = 1, #core.Buffs do
     local buff = core.Buffs[i]
     local name = buff and buff.name
@@ -987,6 +990,9 @@ driver:SetScript("OnEvent", function(self, event, arg1, ...)
     X.Debuffs.Apply()
     X.SyncCastMacro(true) -- migrate the built-in macro, but never arm a prior session's queue
     Print(L["loaded. Type /br to show the window."])
+    if X.unverifiedInterface then
+      Print(string_format(L["This client runs Interface %d, newer than the verified Interface %d. BuffRadar keeps working, but this build is untested; please report problems."], X.unverifiedInterface, X.packagedInterface))
+    end
     if not db.wizardSeen then
       Print(L["New to BuffRadar? Run /br wizard for Quick Setup."])
     end
