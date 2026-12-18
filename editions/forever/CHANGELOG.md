@@ -2,6 +2,26 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.33.5 — WoW: Forever
+
+Maintenance patch. No new features.
+
+- **A newer game build no longer turns BuffRadar off.** Before, any client
+  update past Interface 16001 disabled casting until a new BuffRadar
+  release shipped. Now BuffRadar keeps working on a newer build and prints
+  one warning at login that the build is untested. An older build, or the
+  wrong package on the wrong client, still disables casting as before.
+- **Less work in the background.** The cooldown sweep and the group scan
+  reuse their scratch tables instead of building new ones on every pass,
+  and each player's buddy-split share is worked out once and remembered
+  instead of on every scan.
+- **Lighter login on most clients.** Each language file now loads only on
+  its own client language instead of building its full text table on
+  every client.
+
+Live party, raid, battleground, and post-combat casting are **Unverified**
+in this patch. They need a test in the game.
+
 ## 1.33.4 — WoW: Forever
 
 - To stop pet readiness reminders in chat, enter /br petchat off.

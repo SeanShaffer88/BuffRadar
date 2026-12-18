@@ -2,6 +2,7 @@
 -- Locale keys are checked against the canonical English table.
 -- Copyright (C) 2026 Malikor. GPLv3 or later.
 local _, NS = ...
+if GetLocale and GetLocale() ~= "esES" then return end
 NS.Locales = NS.Locales or {}
 NS.Locales.esES = {
   ["There are too many buff assignments. Clear one before adding another."] = "Hay demasiadas asignaciones de beneficios. Borra una antes de añadir otra.",
@@ -178,6 +179,7 @@ NS.Locales.esES = {
   ["BuffRadar memory: %.0f KB (game-reported total)."] = "Memoria de BuffRadar: %.0f KB (total indicado por el juego).",
   ["BuffRadar memory: unavailable on this client."] = "Memoria de BuffRadar: no disponible en este cliente.",
   ["BuffRadar requires the Forever package on Interface 16001. Casting is disabled."] = "BuffRadar requiere el paquete Forever para la Interfaz 16001. El lanzamiento de hechizos está desactivado.",
+  ["This client runs Interface %d, newer than the verified Interface %d. BuffRadar keeps working, but this build is untested; please report problems."] = "Este cliente usa la interfaz %d, más reciente que la interfaz verificada %d. BuffRadar sigue funcionando, pero esta versión no está probada; informa de cualquier problema.",
   ["BuffRadar settings"] = "Ajustes de BuffRadar",
   ["Buffs"] = "Beneficios",
   ["Buffs ignored"] = "Beneficios ignorados",

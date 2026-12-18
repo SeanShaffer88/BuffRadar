@@ -306,6 +306,7 @@ local L = {
   ["  /br coverage  - read-only buff coverage by raid subgroup"] = "  /br coverage  - read-only buff coverage by raid subgroup",
   ["  /br minimapstatus · /br visual · /br lite · /br stats memory · /br status [export] · /br feedback"] = "  /br minimapstatus · /br visual · /br lite · /br stats memory · /br status [export] · /br feedback",
   ["BuffRadar requires the Forever package on Interface 16001. Casting is disabled."] = "BuffRadar requires the Forever package on Interface 16001. Casting is disabled.",
+  ["This client runs Interface %d, newer than the verified Interface %d. BuffRadar keeps working, but this build is untested; please report problems."] = "This client runs Interface %d, newer than the verified Interface %d. BuffRadar keeps working, but this build is untested; please report problems.",
   ["Some slots unknown"] = "Some slots unknown",
   ["Buff falls off in combat"] = "Buff falls off in combat",
   ["With more than 8 people on the list, the rows split into two side-by-side columns and the window widens, instead of growing one tall column. Same as /br twocol."] = "With more than 8 people on the list, the rows split into two side-by-side columns and the window widens, instead of growing one tall column. Same as /br twocol.",
@@ -1910,9 +1911,25 @@ local ok, iface = pcall(function()
   local _, _, _, interface = GetBuildInfo()
   return tonumber(interface)
 end)
-local CLASSIC_FEATURES = ok and ns.ForeverInterface == iface and iface ~= nil
+-- Forever interface policy: a verified interface (Forever.lua lists them)
+-- runs as checked. A newer interface from the same 1.x client line also
+-- runs -- the feature set is the Forever one and every API use stays
+-- feature-detected -- but it is flagged unverified, so login warns once
+-- instead of casting dying silently on every client bump. An older
+-- interface, or a different client line entirely, stays unsupported.
+local CLASSIC_FEATURES
+do
+  local known = ok and iface ~= nil and ns.ForeverInterfaces ~= nil
+    and ns.ForeverInterfaces[iface] == true
+  local newer = ok and iface ~= nil and ns.ForeverInterface ~= nil
+    and not known and iface > ns.ForeverInterface and iface < 20000
+  CLASSIC_FEATURES = known or newer
+  X.unverifiedInterface = newer and iface or nil
+end
 X.classic = CLASSIC_FEATURES
 X.supported = CLASSIC_FEATURES or (ok and not ns.ForeverInterface and iface == 120105)
+X.clientInterface = ok and iface or nil
+X.packagedInterface = ns.ForeverInterface
 
 X.friendlyPlateCVars = { "nameplateShowFriendlyPlayers", "nameplateShowFriends" }
 X.friendlyPlateNamesCVar = "nameplateShowOnlyNameForFriendlyPlayerUnits"

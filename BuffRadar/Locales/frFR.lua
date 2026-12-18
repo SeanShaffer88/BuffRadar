@@ -2,6 +2,7 @@
 -- Locale keys are checked against the canonical English table.
 -- Copyright (C) 2026 Malikor. GPLv3 or later.
 local _, NS = ...
+if GetLocale and GetLocale() ~= "frFR" then return end
 NS.Locales = NS.Locales or {}
 NS.Locales.frFR = {
   ["There are too many buff assignments. Clear one before adding another."] = "Il y a trop d’attributions de buffs. Supprimez-en une avant d’en ajouter une autre.",
@@ -178,6 +179,7 @@ NS.Locales.frFR = {
   ["BuffRadar memory: %.0f KB (game-reported total)."] = "Mémoire de BuffRadar : %.0f KB (total indiqué par le jeu).",
   ["BuffRadar memory: unavailable on this client."] = "Mémoire de BuffRadar : indisponible sur ce client.",
   ["BuffRadar requires the Forever package on Interface 16001. Casting is disabled."] = "BuffRadar nécessite le paquet Forever pour l’Interface 16001. Le lancement de sorts est désactivé.",
+  ["This client runs Interface %d, newer than the verified Interface %d. BuffRadar keeps working, but this build is untested; please report problems."] = "Ce client utilise l'interface %d, plus récente que l'interface vérifiée %d. BuffRadar continue de fonctionner, mais cette version n'est pas testée ; signalez tout problème.",
   ["BuffRadar settings"] = "Paramètres de BuffRadar",
   ["Buffs"] = "Buffs",
   ["Buffs ignored"] = "Améliorations ignorées",

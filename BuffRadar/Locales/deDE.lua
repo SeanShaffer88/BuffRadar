@@ -12,6 +12,7 @@
 -- tools\check.ps1 reports keys BuffRadar doesn't use and mismatched %d / %s.
 
 local _, NS = ...
+if GetLocale and GetLocale() ~= "deDE" then return end
 NS.Locales = NS.Locales or {}
 NS.Locales.deDE = {
   ["There are too many buff assignments. Clear one before adding another."] = "Es gibt zu viele Buff-Zuweisungen. Entferne eine, bevor du eine weitere hinzufügst.",
@@ -171,6 +172,7 @@ NS.Locales.deDE = {
   ["Buff scan interrupted. Waiting for a fresh scan."] = "Buff-Prüfung unterbrochen. Warte auf eine neue Prüfung.",
   ["A newer BuffRadar save was preserved. Changes are for this session only."] = "Neuere BuffRadar-Einstellungen wurden bewahrt. Änderungen gelten nur für diese Sitzung.",
   ["BuffRadar requires the Forever package on Interface 16001. Casting is disabled."] = "BuffRadar benötigt das Forever-Paket mit Interface 16001. Zauber sind deaktiviert.",
+  ["This client runs Interface %d, newer than the verified Interface %d. BuffRadar keeps working, but this build is untested; please report problems."] = "Dieser Client läuft mit Interface %d, neuer als das geprüfte Interface %d. BuffRadar arbeitet weiter, aber diese Version ist ungetestet; bitte melde Probleme.",
   ["Find"] = "Suchen",
   ["Find in this tab (Esc to close)"] = "In diesem Tab suchen (Esc schließt)",
   ["Matches: %d"] = "Treffer: %d",
