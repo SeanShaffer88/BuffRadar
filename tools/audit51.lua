@@ -95,7 +95,7 @@ return function(step, fresh, testClient, loadClient, forever)
     local cases = {
       { 16000, "/click BuffRadarNextButton", parked },
       { forever and 120105 or 16001, "/say My own macro", "/say My own macro" },
-      { 16002, parked .. "\n/click BuffRadarMacroButton\n/cast [@party1,help,nodead] Fortitude", parked, true },
+      { forever and 20000 or 16002, parked .. "\n/click BuffRadarMacroButton\n/cast [@party1,help,nodead] Fortitude", parked, true },
     }
     for _, case in ipairs(cases) do
       local c, messages = testClient()
@@ -117,6 +117,17 @@ return function(step, fresh, testClient, loadClient, forever)
       end
       assert(not next(driver.events) and c.GetMacroBody(i) == case[3])
     end
+  end)
+
+  step("audit: a newer Forever interface warns once and keeps working", function()
+    if not forever then return end
+    local f = fresh({}, false, function(c)
+      c.GetBuildInfo = function() return "1.60.2", "71428", "", 16002 end
+    end)
+    assert(f.X.supported and f.X.classic and f.X.unverifiedInterface == 16002)
+    assert(f.db and f.client.BuffRadarFrame)
+    assert(mentions(f.messages, string.format(f.X.L["This client runs Interface %d, newer than the verified Interface %d. BuffRadar keeps working, but this build is untested; please report problems."], 16002, 16001)) == 1)
+    assert(mentions(f.messages, f.X.L["BuffRadar requires the Forever package on Interface 16001. Casting is disabled."]) == 0)
   end)
 
   step("audit: detached nested saves, future-version preservation and rejected placement", function()

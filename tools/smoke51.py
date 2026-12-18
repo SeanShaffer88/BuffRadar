@@ -131,7 +131,15 @@ step("TOC modules initialize in the private namespace", function()
   assert(X.InitSync and X.OnAddonMsg and X.OnRoster and X.WizardPage and X.RefreshConfig
     and X.OpenConfig and env.SlashCmdList.BUFFRADAR and X.OnOff and X.DeathRecap and X.WipeCheck
     and X.Export and X.Import and X.ApplyPreset, "feature module did not publish its entry points")
-  assert(NS.Locales and NS.Locales.deDE, "locale pack did not stay in the addon namespace")
+  local loc = env.GetLocale and env.GetLocale() or "enUS"
+  if loc ~= "enUS" then
+    assert(NS.Locales and NS.Locales[loc], "locale pack did not stay in the addon namespace")
+  end
+  if NS.Locales then
+    for code in pairs(NS.Locales) do
+      assert(code == loc, "a foreign locale pack registered on this client")
+    end
+  end
 end)
 step("SavedVariables are not opened by module loading or profile validation", function()
   local X = NS.X
