@@ -3,6 +3,7 @@
 -- Copyright (C) 2026 Malikor. GPLv3 or later.
 
 local _, NS = ...
+if GetLocale and GetLocale() ~= "zhCN" then return end
 NS.Locales = NS.Locales or {}
 NS.Locales.zhCN = {
   ["There are too many buff assignments. Clear one before adding another."] = "增益分配过多。请先清除一项，再添加新的分配。",
@@ -179,6 +180,7 @@ NS.Locales.zhCN = {
   ["BuffRadar memory: %.0f KB (game-reported total)."] = "BuffRadar 内存：%.0f KB（游戏报告的总量）。",
   ["BuffRadar memory: unavailable on this client."] = "BuffRadar 内存：此客户端无法提供数据。",
   ["BuffRadar requires the Forever package on Interface 16001. Casting is disabled."] = "Interface 16001 需要 Forever 版 BuffRadar。施法已禁用。",
+  ["This client runs Interface %d, newer than the verified Interface %d. BuffRadar keeps working, but this build is untested; please report problems."] = "此客户端使用的界面为 %d,比已验证的界面 %d 更新。BuffRadar 会继续运行,但此版本未经测试;如遇问题请报告。",
   ["BuffRadar settings"] = "BuffRadar 设置",
   ["Buffs"] = "增益",
   ["Buffs ignored"] = "已忽略的增益",

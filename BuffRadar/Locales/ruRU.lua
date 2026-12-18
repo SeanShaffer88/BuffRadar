@@ -3,6 +3,7 @@
 -- Copyright (C) 2026 Malikor. GPLv3 or later.
 
 local _, NS = ...
+if GetLocale and GetLocale() ~= "ruRU" then return end
 NS.Locales = NS.Locales or {}
 NS.Locales.ruRU = {
   ["There are too many buff assignments. Clear one before adding another."] = "Слишком много назначений усилений. Удалите одно, прежде чем добавить новое.",
@@ -179,6 +180,7 @@ NS.Locales.ruRU = {
   ["BuffRadar memory: %.0f KB (game-reported total)."] = "Память BuffRadar: %.0f КБ (всего по данным игры).",
   ["BuffRadar memory: unavailable on this client."] = "Память BuffRadar: данные недоступны в этом клиенте.",
   ["BuffRadar requires the Forever package on Interface 16001. Casting is disabled."] = "Для Interface 16001 требуется сборка BuffRadar для Forever. Наложение усилений отключено.",
+  ["This client runs Interface %d, newer than the verified Interface %d. BuffRadar keeps working, but this build is untested; please report problems."] = "Этот клиент работает с интерфейсом %d — новее проверенного интерфейса %d. BuffRadar продолжит работу, но эта версия не тестировалась; сообщайте о проблемах.",
   ["BuffRadar settings"] = "Настройки BuffRadar",
   ["Buffs"] = "Баффы",
   ["Buffs ignored"] = "Усиления игнорируются",
