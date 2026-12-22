@@ -18,8 +18,9 @@ Candidate `BuffRadar-1.33.6-Forever.zip`, SHA-256
 `2749d99f68eabe7c6382cd610587423d566c86949f14d63dc40f85d50af043cf`
 (2,749,530 bytes). The offline gate passed with 4,188 fake-client steps;
 Luacheck 1.2.0 reported 0 warnings and 0 errors across 38 Lua files.
-Package verification passed. Windows/POSIX package parity is pending release
-PR CI.
+Package verification passed. Windows/POSIX package parity passed on candidate
+commit `2292c0059f7c2d0e071ca02362285f1cd83632fc` in
+[release PR CI run 51157158763](https://github.com/SeanShaffer88/BuffRadar/actions/runs/51157158763).
 
 **In-game: Unverified.** No live-client check was run. This release changes
 no gameplay behavior. Existing open game checks remain open.

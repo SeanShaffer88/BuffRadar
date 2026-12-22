@@ -6,8 +6,10 @@
 - Package: `BuffRadar-1.33.6-Forever.zip`
 - SHA-256: `2749d99f68eabe7c6382cd610587423d566c86949f14d63dc40f85d50af043cf`
 - Size: 2,749,530 bytes
+- Source commit: `2292c0059f7c2d0e071ca02362285f1cd83632fc`
 - Package verifier: **PASS** — 48 files, 38 TOC entries, 7 bindings; simulated startup passed.
-- Windows/POSIX package parity: **Pending** release PR CI.
+- Windows/POSIX package parity: **PASS** in
+  [release PR CI run 51157158763](https://github.com/SeanShaffer88/BuffRadar/actions/runs/51157158763).
 
 ## Offline checks
 
