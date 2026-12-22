@@ -7,6 +7,12 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
+## 1.33.6: Maintenance
+
+No user-facing features or gameplay behavior changed. The module boundaries
+and 15-button viewport are documented more clearly, with offline regression
+coverage for overflow and lockdown. Live-client behavior remains **Unverified**.
+
 ## 1.30.0: Buff Locks, Show Everyone, Strict Reminders, Assist, Caster Attribution, Single-Buff Ask
 
 - **Buff locks** (`/br hold <name> <BUFF>`, release with `/br unhold`): a
