@@ -1,6 +1,16 @@
 # Testing and verification
 
-**Version:** BuffRadar 1.33.3 · WoW: Forever · Interface 16001 · Release
+**Version:** BuffRadar 1.33.6 · WoW: Forever · Interface 16001 · Release candidate
+
+Candidate `BuffRadar-1.33.6-Forever.zip` SHA-256:
+`2749d99f68eabe7c6382cd610587423d566c86949f14d63dc40f85d50af043cf`
+(2,749,530 bytes). The offline gate passed with 4,188 fake-client steps;
+Luacheck 1.2.0 reported 0 warnings and 0 errors across 38 Lua files.
+Package verification simulated startup with 48 files, 38 TOC entries and
+7 bindings. Windows/POSIX package parity is pending release PR CI. Live
+party, raid, battleground and post-combat casting remain **Unverified**;
+no live-client check was run. See the
+[1.33.6 validation record](docs/FOREVER_1.33.6_VALIDATION.md).
 
 1.33.3 (grouped blessing complement) passed the offline gate and Windows/POSIX package parity. In-game checks: **PASS (reported)** on WoW: Forever 1.60.1.71427. Tested candidate ZIP SHA-256: `2631bc1f1fe4f268269e8319bb7058887f2b123fc82b49489944e2867b403617`; see the [1.33.3 release checklist](docs/FOREVER_RELEASE_CHECKLIST.md#1333-grouped-blessing-complement).
 

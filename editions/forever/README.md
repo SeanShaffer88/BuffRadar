@@ -26,6 +26,12 @@ addon becomes a minimal list plus a single **Cast Next** button:
   (`/br lite on`) and Performance Mode (`/br performance on`) remain
   one-command opt-in reductions.
 
+## New In 1.33.6
+
+Maintenance release. No gameplay behavior changed. Module ownership and the
+15-button viewport are documented more clearly, and offline checks cover
+overflow paging and combat lockdown. Live casting remains **Unverified**.
+
 ## New In 1.32.0
 
 - **Simple Mode quick start.** The guide opens with `/br simple on`: a plain

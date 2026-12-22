@@ -76,14 +76,12 @@ frames, no guessing who you missed.
 `/br` shows or hides the window, `/br config` opens settings, `/br help`
 lists every command.
 
-## What's new in 1.29
+## What's new in 1.33.6
 
-- **Make it yours:** switch off any part of the window, nine new themes, six
-  more alert sounds, and every option now has a control in settings.
-- **A tidier cast counter:** just the numbers, with details on hover.
-- **1.29.2 fixes:** profiles saved before 1.29 load again, no more blocked
-  actions from `/br growup` or the pill during a fight, buttons always come
-  back after combat, and Quest Scroll is readable with players listed.
+Maintenance release. No gameplay behavior or settings changed. The addon
+continues to show overflow beyond its fixed row pool; this release documents
+that behavior and adds offline regression coverage. Live casting remains
+**Unverified**.
 
 The full history is in the
 [changelog](https://github.com/SeanShaffer88/BuffRadar/blob/main/editions/forever/CHANGELOG.md).

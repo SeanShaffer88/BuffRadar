@@ -2,6 +2,18 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.33.6 — WoW: Forever
+
+Maintenance patch. No new features or gameplay changes.
+
+- The module guide now explains ownership and load order. Offline regression
+  checks make the fixed 15-button pool and overflow paging explicit.
+- Tests cover safe casting, combat lockdown, Simple Mode, recovery, and the
+  final visible range. No user-facing strings changed.
+
+Live party, raid, battleground, and post-combat casting are **Unverified**
+in this patch. They still need a test in the game.
+
 ## 1.33.5 — WoW: Forever
 
 Maintenance patch. No new features.

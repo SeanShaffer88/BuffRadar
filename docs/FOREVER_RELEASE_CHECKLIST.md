@@ -4,13 +4,25 @@ Run this against the exact candidate ZIP after CI passes. Record the version, cl
 
 ## Open sections
 
-Sections marked **Unverified** below: 1.33.2, 1.33.1, 1.33.0, 1.32.0,
+Sections marked **Unverified** below: 1.33.6, 1.33.2, 1.33.1, 1.33.0, 1.32.0,
 1.27.1, 1.27.0, 1.26.0, 1.25.1, 1.24.1, 1.24.0 (partly; see its notes),
 1.23.1, 1.16.1, 1.15.37, 1.15.35 and General Release Checks. These record no
 result at all: 1.22.0, Controller support, 1.21.0, 1.16.2, 1.16.0, 1.15.34,
 1.15.30 and 1.15.17–1.15.29. Run the newest first; a later pass does not
 cover an older section's checks unless that section says so. Update this list
 whenever a section passes.
+
+## 1.33.6 Maintenance patch
+
+Candidate `BuffRadar-1.33.6-Forever.zip`, SHA-256
+`2749d99f68eabe7c6382cd610587423d566c86949f14d63dc40f85d50af043cf`
+(2,749,530 bytes). The offline gate passed with 4,188 fake-client steps;
+Luacheck 1.2.0 reported 0 warnings and 0 errors across 38 Lua files.
+Package verification passed. Windows/POSIX package parity is pending release
+PR CI.
+
+**In-game: Unverified.** No live-client check was run. This release changes
+no gameplay behavior. Existing open game checks remain open.
 
 ## 1.33.4 Pet readiness chat
 
