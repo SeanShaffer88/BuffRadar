@@ -1,6 +1,6 @@
--- BuffRadar - roster scan: unit sources, the ignore list, entry collection,
--- coverage reports and the incremental fast-aura filter. Publishes the roster
--- tables and scan results on X.Core for the other core modules.
+-- BuffRadar - roster scan: unit sources, ignore filtering, entry collection,
+-- coverage and incremental fast-aura checks. Owns the canonical scan result
+-- and reusable entry records, then publishes them to consumers through X.Core.
 -- Copyright (C) 2026 Malikor. GPLv3 or later.
 
 local _, namespace = ...

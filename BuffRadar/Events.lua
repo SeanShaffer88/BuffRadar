@@ -1,5 +1,6 @@
--- BuffRadar - the event driver, coalesced refresh scheduler, UI tick and
--- spell-data requests. Owns Refresh/QueueRefresh and publishes them.
+-- BuffRadar - event driver and refresh lifecycle. Owns event coalescing,
+-- bounded UI/readiness ticks, spell-data requests and the public Refresh/
+-- QueueRefresh entry points used by the other private modules.
 -- Copyright (C) 2026 Malikor. GPLv3 or later.
 
 local ADDON, namespace = ...

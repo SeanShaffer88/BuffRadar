@@ -1,5 +1,6 @@
 -- BuffRadar - Data: buff tables, class sets, blessings, presets and themes.
--- Initializes the private namespace before settings and core load.
+-- Bootstrap: creates X, the English catalog, settings defaults and shared data
+-- before SavedVariables and runtime modules load. Locale packs register first.
 -- Copyright (C) 2026 Malikor. GPLv3 or later.
 
 local _, ns = ...

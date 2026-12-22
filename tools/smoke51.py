@@ -7799,7 +7799,8 @@ step("scrolling virtualizes secure rows without moving the cast queue", function
   local X, db, O = NS.X, env.BuffRadarDB, env.__over
   local saved, savedOverrides = {}, {}
   local fields = { "includeSelf", "hidden", "groupOnly", "autoHide", "pauseInCities", "sortMode", "nameTrim",
-    "viewMode", "twoCol", "castMethod", "modClick", "groupCast", "roleFilter", "locked", "clickThrough", "showRealm" }
+    "viewMode", "twoCol", "castMethod", "modClick", "groupCast", "roleFilter", "locked", "clickThrough", "showRealm",
+    "maxShown" }
   for _, field in ipairs(fields) do saved[field] = db[field] end
   for key, value in pairs(O) do savedOverrides[key] = value end
   local oldRaid, oldGroup, oldMembers = env.IsInRaid, env.IsInGroup, env.GetNumGroupMembers
@@ -7850,6 +7851,13 @@ step("scrolling virtualizes secure rows without moving the cast queue", function
     end
     return false
   end
+  local function shownRowCount()
+    local shown = 0
+    for i = 1, 15 do
+      if env["BuffRadarRow" .. i]:IsShown() then shown = shown + 1 end
+    end
+    return shown
+  end
   local ok, err = pcall(function()
     env.IsInRaid, env.IsInGroup = function() return true end, function() return true end
     env.GetNumGroupMembers = function() return count + 1 end
@@ -7878,6 +7886,8 @@ step("scrolling virtualizes secure rows without moving the cast queue", function
     position(head, "raid1")
     position(tail, "raid15")
     assert(visibleRange(1, 15, 20), "initial viewport range is missing")
+    assert(shownRowCount() == 15 and not env.BuffRadarRow16,
+      "the initial overflow page did not use exactly the fixed 15-row pool")
     assert(frame:IsMouseWheelEnabled() and head:IsMouseWheelEnabled(), "overflow viewport did not enable wheel input")
     assert(nextButton:GetAttribute("unit") == "raid1", "next was not armed for the queue head")
     assert(groupButton:GetAttribute("unit") == "raid1", "group cast was not armed for the queue head")
@@ -7937,7 +7947,28 @@ step("scrolling virtualizes secure rows without moving the cast queue", function
     for _ = 1, 25 do scroll(frame, -1) end
     position(head, "raid6")
     position(tail, "raid20")
+    assert(visibleRange(6, 20, 20) and shownRowCount() == 15,
+      "the final overflow page did not expose the last 15 of 20 entries")
     assert(not env.BuffRadarRow16, "scrolling expanded the secure row pool")
+    local bottomOffset = X.rowOffset
+    scroll(frame, -1)
+    assert(X.rowOffset == bottomOffset and visibleRange(6, 20, 20),
+      "scrolling past the final row did not clamp at the last page")
+
+    for _ = 1, 25 do scroll(frame, 1) end
+    db.maxShown = 8
+    refresh()
+    position(head, "raid1")
+    assert(visibleRange(1, 8, 20) and shownRowCount() == 8,
+      "maxShown did not create a shorter overflow viewport")
+    assert(not tail:IsShown() and not tail:GetAttribute("type")
+      and env.BuffRadarRow15 and not env.BuffRadarRow16,
+      "a hidden pooled row remained shown or armed under maxShown")
+    db.maxShown = 0
+    refresh()
+    for _ = 1, 25 do scroll(frame, -1) end
+    position(head, "raid6")
+    position(tail, "raid20")
 
     db.twoCol = true
     refresh()

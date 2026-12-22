@@ -1,6 +1,7 @@
 -- BuffRadar - settings sub-panels for assignments, coverage, raid preparation
 -- and coordination. Consumes the settings window's widget helpers through
--- X.CfgUI (published by Config.lua) and its own panels through X.AssignmentUI.
+-- X.CfgUI (published by Config.lua); publishes its own panel entry points via
+-- X.AssignmentUI and does not own the settings shell.
 -- Copyright (C) 2026 Malikor. GPLv3 or later.
 
 local addonName, ns = ...

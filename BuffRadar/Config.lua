@@ -1,4 +1,6 @@
--- BuffRadar - settings window, controls and keyboard navigation.
+-- BuffRadar - settings shell, controls and keyboard navigation.
+-- Owns the settings frame and publishes widget helpers as X.CfgUI for
+-- Assignments.lua; feature panels remain owned by their respective modules.
 -- Copyright (C) 2026 Malikor. GPLv3 or later.
 
 local _, ns = ...

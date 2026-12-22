@@ -27,6 +27,10 @@
 --  * Players outside your party/raid are found through friendly nameplates (and your
 --    target and mouseover). Turn friendly nameplates on (Shift+V, or /br plates)
 --    to see strangers. There is no API that lists nearby players directly.
+--
+-- Module contract: Data.lua creates the addon-private X namespace. This module
+-- owns shared runtime state and exposes narrow X.Core entry points to later TOC
+-- modules; modules do not require one another or communicate through globals.
 
 local ADDON, namespace = ...
 local X = namespace.X

@@ -191,6 +191,8 @@ The [Forever TOC](editions/forever/BuffRadar.toc) and the historical
 - [Report a bug or request a feature](https://github.com/SeanShaffer88/BuffRadar/issues/new/choose).
   Use the [security policy](SECURITY.md) for private reports.
 - [Contributing](CONTRIBUTING.md) and [local checks](tools/README.md).
+- [Architecture and module contracts](docs/ARCHITECTURE.md), including the secure
+  row pool and overflow behavior.
 - Translators: the [language packs](BuffRadar/Locales) are machine-assisted;
   native review is welcome — see [Contributing](CONTRIBUTING.md).
 
@@ -205,7 +207,7 @@ The [Forever TOC](editions/forever/BuffRadar.toc) and the historical
 | `.luacheckrc` | luacheck settings used by the checks |
 | `AGENTS.md` | Project rule sheet (prompt in force, frozen foundation, gate) |
 | `QUALITY.md` | Quality scorecard, scored from evidence |
-| `docs/` | Capability matrix, decision log, status API, and roadmap |
+| `docs/` | Architecture, capability matrix, decision log, status API, and roadmap |
 | `SECURITY.md` | How to report a security problem, privately |
 
 ## Making a Release
