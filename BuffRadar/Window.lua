@@ -1,5 +1,6 @@
--- BuffRadar - main window, rows, layout and secure click surfaces.
--- Consumes the core's scan results; this file owns the frames and their caches.
+-- BuffRadar - main window, row viewport, layout and secure click surfaces.
+-- Consumes the core's scan snapshot; owns the fixed secure-button pool and all
+-- presentation caches. Scrolling rebinds pooled rows, never the scan queue.
 -- Copyright (C) 2026 Malikor. GPLv3 or later.
 
 local _, addon = ...
@@ -18,6 +19,8 @@ local string_format, table_sort = string.format, table.sort
 local wipe = wipe or function(t) for k in pairs(t) do t[k] = nil end return t end
 local GetTime, InCombatLockdown, UnitLevel = GetTime, InCombatLockdown, UnitLevel
 
+-- Hard cap on pre-created secure action buttons, not on scan results. The
+-- visible viewport pages through overflow without allocating more buttons.
 local MAX_ROWS  = 15
 local ROW_H     = 24
 local WIDTH     = X.Settings.Defaults.width

@@ -1,6 +1,6 @@
--- BuffRadar - spellbook knowledge: known buffs, ranks, blessings, assignments,
--- cooldowns and the per-unit Missing() check. Publishes its tables and
--- accessors on X.Core for the scan, casting, events and macro modules.
+-- BuffRadar - spellbook knowledge and eligibility: known buffs, ranks,
+-- blessings, assignments, cooldowns and Missing(). Publishes the shared
+-- read/decision helpers on X.Core; it does not scan or paint roster rows.
 -- Copyright (C) 2026 Malikor. GPLv3 or later.
 
 local _, namespace = ...

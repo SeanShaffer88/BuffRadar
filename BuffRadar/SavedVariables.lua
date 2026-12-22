@@ -1,5 +1,6 @@
 -- BuffRadar - SavedVariables schema, validation and load lifecycle.
--- WoW supplies BuffRadarDB before ADDON_LOADED; never read it at file load.
+-- Owns detached validation, migrations and DB publication; WoW supplies
+-- BuffRadarDB before ADDON_LOADED, so never read or rewrite it at file load.
 -- Copyright (C) 2026 Malikor. GPLv3 or later.
 
 local _, ns = ...

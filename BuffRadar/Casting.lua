@@ -1,5 +1,6 @@
--- BuffRadar - casting decisions: rank selection, subgroup duties, group
--- blockers and offers, reagent estimates, and the secure cast click path.
+-- BuffRadar - cast planning: rank selection, subgroup duties, blockers,
+-- group offers, reagent estimates and secure-button bindings. This module
+-- decides and validates cast intent; only WoW's secure click path casts.
 -- Copyright (C) 2026 Malikor. GPLv3 or later.
 
 local _, namespace = ...

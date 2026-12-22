@@ -167,6 +167,18 @@ worst budget) is documented in [docs/PERF_FIELD.md](docs/PERF_FIELD.md).
 
 The Lua smoke suite includes regressions for combat entry/exit, secure action arming, combat visibility, death/ghost suspension and recovery, stale cast recipients, in-combat aura events, city pauses, flight-path pauses, and delayed event refreshes. The tests verify addon logic against controlled API stubs. A passing fake-client assertion is **not** a live taint or protected-action test.
 
+### Secure row pool and overflow
+
+`Window.lua` creates 15 secure row buttons once. A longer filtered result is a
+scrollable viewport, not a larger pool or a truncated scan. In
+`tools/smoke51.py`, the scrolling regression asserts the initial `1–15 of 20`
+page, a later page, the final clamped page, no sixteenth button, and no scan or
+Cast Next queue-head change while paging. It also checks the optional eight-row
+cap, a two-column layout, stale-recipient revalidation, folded view, roster
+shrink, and scroll refusal during combat lockdown. See
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the behavior contract and the
+distinction between this frame pool and `Scan.lua`'s reusable entry records.
+
 ### API coverage in the fake client
 
 Tests exercise the read-only `BuffRadarAPI` status surface, including `GetSummary`, `GetStatus`, `GetUnit`, and `GetDisplay`; unavailable/stale states; independent returned snapshots; change notifications; and status changes across combat. Game API responses in the automated suite are supplied by test doubles. The maintainer reported that the real Forever client's scenarios and diagnostics passed on the build above; no raw diagnostic output was attached.

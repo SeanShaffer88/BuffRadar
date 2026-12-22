@@ -1,4 +1,5 @@
--- One bounded local preference restore point; no automatic restoration.
+-- One bounded local preference restore point. Preview/apply is explicit;
+-- loading or repairing SavedVariables never restores preferences silently.
 -- Copyright (C) 2026 Malikor. GPLv3 or later.
 local _, ns = ...
 local X = ns.X
