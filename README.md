@@ -1,6 +1,23 @@
-# BuffRadar
+<p align="center"><img src="BuffRadar/Media/logo.png" alt="BuffRadar logo" width="160"></p>
 
-See who needs your buffs in WoW: Forever. Click to cast, or coordinate assignments with other BuffRadar users.
+<h1 align="center">BuffRadar</h1>
+
+<p align="center"><strong>See who needs your buffs. Cast with a click, key or controller.</strong></p>
+<p align="center">Smart buffing, assignments and raid readiness for WoW: Forever.</p>
+
+<div align="center">
+
+[English](README.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Italiano](docs/i18n/README.it.md) · [Português (Brasil)](docs/i18n/README.pt-BR.md) · [Polski](docs/i18n/README.pl.md) · [日本語](docs/i18n/README.ja.md) · [简体中文](docs/i18n/README.zh-Hans.md)
+
+[![Release](https://img.shields.io/github/v/release/SeanShaffer88/BuffRadar?label=release)](https://github.com/SeanShaffer88/BuffRadar/releases/latest) · [![CI](https://github.com/SeanShaffer88/BuffRadar/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SeanShaffer88/BuffRadar/actions/workflows/ci.yml) · [![WoW Forever](https://img.shields.io/badge/WoW-Forever-blue)](editions/forever/README.md) · [![License](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
+
+[Download 1.33.6 ZIP](https://github.com/SeanShaffer88/BuffRadar/releases/download/v1.33.6/BuffRadar-1.33.6-Forever.zip) · [SHA-256 checksums](https://github.com/SeanShaffer88/BuffRadar/releases/download/v1.33.6/SHA256SUMS.txt) · [Release notes](https://github.com/SeanShaffer88/BuffRadar/releases/tag/v1.33.6) · [Forever Player Guide](editions/forever/README.md) · [Changelog](editions/forever/CHANGELOG.md)
+
+</div>
+
+> **Current release: 1.33.6 — WoW: Forever.** This maintenance patch adds no gameplay changes. Offline checks passed; live party, raid, battleground and post-combat casting remain **Unverified**. See the [release checklist](docs/FOREVER_RELEASE_CHECKLIST.md) and [feature verification status](editions/forever/FEATURES.md). Retail support ended with 1.7.0.
+
+Localized quick guides are machine-assisted and await native-language review. The English guide remains the detailed reference.
 
 **On this page:** [Start here](#start-here) · [Guide](#help-and-reference)
 
@@ -69,7 +86,7 @@ Use **Class & Role Assignments** to choose buffs by class, role and outdoor use.
 
 Preview the current group to see which rule applies to each player. When the game does not provide a role, you can add a temporary role choice for assignment purposes.
 
-Paladins can choose blessings by class and set exceptions for individual group members. The optional nearby-blessing setting can offer a suitable alternative when an ungrouped player already has your preferred blessing from another Paladin.
+Paladins can choose blessings by class and set exceptions for individual group members. When another Paladin gave a player your preferred blessing, **Complement Nearby Blessings** can suggest a different blessing you know. It works in or out of your group. Group blessing plans and explicit class and role rules come first. See the [Forever Player Guide](editions/forever/README.md).
 
 If a group cast conflicts with someone's assignment, inspect the blocking players and their rules. Open the exact rule with Edit Rule, then use Review Changes to see who would gain or lose a buff offer before applying the draft. Copy assignment cells or rows when several classes need similar rules. Practice Mode lets you try the blocker-editing workflow with sample players.
 
