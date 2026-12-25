@@ -19,9 +19,14 @@ ranks, blessings, assignments), `Scan.lua` (roster scan, ignore list),
 refresh driver) and `Macro.lua` (keybinds, managed macro). `BuffRadar.lua`
 owns the shared state tables and publishes the addon-private `X.Core`
 interface; each module aliases what it needs at load and publishes its own
-entry points there. `Window.lua` and `Minimap.lua` own their frames and
-caches; `Config.lua` owns the settings shell and publishes widget helpers on
-`X.CfgUI` for `Assignments.lua`.
+entry points there. `Window.lua` owns the fixed secure row pool, cast
+bindings, viewport and frame lifecycle. Its TOC-loaded companions own saved
+window/panel positions (`WindowPosition.lua`), theme resolution and preview
+state (`WindowTheme.lua`), row visuals and tooltips (`WindowRows.lua`), and
+coverage summaries (`WindowCoverage.lua`). They take the relevant widgets
+from the frame owner; they do not allocate another secure pool or own cast
+bindings. `Minimap.lua` owns its frame and caches. `Config.lua` owns the
+settings shell and publishes widget helpers on `X.CfgUI` for `Assignments.lua`.
 Keep implementation state local and share entry points through the addon table.
 `BuffRadarAPI` is a versioned, read-only external interface, not a module bridge.
 Every feature is reachable through `/br` as well as through its settings control

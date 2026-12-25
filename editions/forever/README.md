@@ -18,13 +18,24 @@ addon becomes a minimal list plus a single **Cast Next** button:
   window, `/br config`).
 - The main window keeps only the clickable list and the Cast Next control; the
   title, counters, finder, strips and buttons are hidden.
-- Settings collapse to the essential Window tab; search, Actions and the
-  advanced raid/assignment/diagnostic tabs are hidden. `/br` shows only the
-  essential commands.
+- Settings show thirteen everyday controls on the Window tab, including
+  theme and scale, text size, reduced motion, compact rows, visibility and
+  Quick Setup. Search, Actions and advanced tabs are hidden. `/br` shows
+  the essential commands.
 - Nothing is deleted: every saved setting is remembered, and `/br simple off`
   restores the full Power Mode exactly as you left it. Lite Mode
   (`/br lite on`) and Performance Mode (`/br performance on`) remain
   one-command opt-in reductions.
+
+## 1.33.7 candidate (unreleased)
+
+Essential row status remains visible when decorative tags are disabled.
+Portrait Grid and compact rows use clear O (offline), X (dead), R
+(out of range) and ? (unknown) badges, with the full reason on hover.
+A > marker identifies the selected row independently of color. Quick
+Setup has opt-in keyboard navigation (`/br wizard navigate`), and Simple
+Mode settings keep everyday appearance and accessibility controls visible.
+These changes still need real-client field verification.
 
 ## New In 1.33.6
 

@@ -29,7 +29,7 @@ local MIN_WIDTH, MAX_WIDTH = X.Settings.MinWidth, X.Settings.MaxWidth
 local simpleAllowed = {
   [""]=true, show=true, hide=true, config=true, help=true, simple=true, performance=true, plates=true,
   status=true, sound=true, mute=true, minimap=true, minimapstatus=true, visual=true,
-  lite=true, macro=true, key=true, gamepad=true,
+  lite=true, macro=true, key=true, gamepad=true, wizard=true, quicksetup=true,
 }
 local diagnosticCommands = {
   why=true, nearby=true, apicheck=true, buffcheck=true, perf=true, diff=true, debug=true,
@@ -784,7 +784,7 @@ local function HandleSlash(msg)
       Print(why or L["Usage: /br preset raid|dungeon|solo"])
     end
   elseif cmd == "wizard" or cmd == "quicksetup" then
-    X.OpenWizard()
+    X.OpenWizard(rest:lower() == "navigate", true)
     return
   elseif cmd == "pill" then
     db.pill = not db.pill

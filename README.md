@@ -11,7 +11,7 @@
 
 [![Release](https://img.shields.io/github/v/release/SeanShaffer88/BuffRadar?label=release)](https://github.com/SeanShaffer88/BuffRadar/releases/latest) · [![CI](https://github.com/SeanShaffer88/BuffRadar/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SeanShaffer88/BuffRadar/actions/workflows/ci.yml) · [![WoW Forever](https://img.shields.io/badge/WoW-Forever-blue)](editions/forever/README.md) · [![License](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
-[Download 1.33.6 ZIP](https://github.com/SeanShaffer88/BuffRadar/releases/download/v1.33.6/BuffRadar-1.33.6-Forever.zip) · [SHA-256 checksums](https://github.com/SeanShaffer88/BuffRadar/releases/download/v1.33.6/SHA256SUMS.txt) · [Release notes](https://github.com/SeanShaffer88/BuffRadar/releases/tag/v1.33.6) · [Forever Player Guide](editions/forever/README.md) · [Changelog](editions/forever/CHANGELOG.md)
+[Download 1.33.6 ZIP](https://github.com/SeanShaffer88/BuffRadar/releases/download/v1.33.6/BuffRadar-1.33.6-Forever.zip) · [SHA-256 checksums](https://github.com/SeanShaffer88/BuffRadar/releases/download/v1.33.6/SHA256SUMS.txt) · [Release notes](https://github.com/SeanShaffer88/BuffRadar/releases/tag/v1.33.6) · [Forever Player Guide](editions/forever/README.md) · [Changelog](editions/forever/CHANGELOG.md) · [CurseForge](https://www.curseforge.com/wow/addons/buffradar)
 
 </div>
 
@@ -19,7 +19,20 @@
 
 Localized quick guides are machine-assisted and await native-language review. The English guide remains the detailed reference.
 
-**On this page:** [Start here](#start-here) · [Guide](#help-and-reference)
+**On this page:** [Start here](#start-here) · [Guide](#help-and-reference) · [Volunteer testing](#volunteer-testers-wanted)
+
+## Volunteer testers wanted
+
+Play WoW: Forever in a party or raid? We need volunteers to test group
+coordination with everyone on the same BuffRadar version, including leadership
+handoffs, shared assignments, safe casting before combat, blocked casting
+during combat and recovery afterward. Each buff must require one deliberate
+click, key or controller input; the addon must never cast automatically.
+
+Please [report your results on GitHub](https://github.com/SeanShaffer88/BuffRadar/issues/new/choose)
+with the addon version, game client build, class/role, scenario, expected and
+observed behavior. Screenshots or logs are helpful after removing character
+names and other personal details. Both passes and failures are welcome.
 
 ## Start here
 
@@ -165,7 +178,7 @@ English, German, French, Spanish, Russian and Simplified Chinese interface text 
 
 [Source Code, Player Guide and Bug Reports](https://github.com/SeanShaffer88/BuffRadar)
 
-Created by **Sean Shaffer**. Released under **GPLv3**.
+Created by **Sean Shaffer (CurseForge: [Malikor](https://www.curseforge.com/members/malikor))**. Released under **GPLv3**.
 
 ## Player Guides
 
@@ -244,7 +257,9 @@ must match. Test the exact ZIP in Forever with the
 copy. Record the digest, game build and results. See the
 [audit ledger](docs/AUDIT_1.15.38.md) for offline coverage and limits.
 After a tagged release, verify the hosted ZIP against its published checksum
-and the tested artifact.
+and the tested artifact. Then follow the [GitHub and CurseForge distribution
+checklist](docs/FOREVER_RELEASE_CHECKLIST.md#github-and-curseforge-distribution)
+to publish the same verified ZIP without creating duplicate files.
 
 ## License
 

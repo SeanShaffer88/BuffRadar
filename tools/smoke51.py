@@ -5546,7 +5546,12 @@ step("settings controls and long labels stay within their columns", function()
     local row=assert(layout.rows[control]);assert(row.top+row.height<=layout.pages[row.page].height,"setting exceeds scroll content")
   end
   for _,check in ipairs({cfg.pillCheck,cfg.findCheck,cfg.muteInstCheck,cfg.consCheck,cfg.fastAuraCheck,cfg.readyPostCheck,cfg.enterCheck,cfg.modClickCheck})do
-    assert(check.label.width==250,"long settings label must wrap inside its column")
+    local row=assert(layout.rows[check])
+    local label,control=check.label.points[1],check.points[1]
+    assert(label[1]=="TOPLEFT" and label[2]==row.frame and label[5]==control[5]
+      and control[2]==row.frame and control[4]+check.size[1]+8<=label[4]
+      and check.label.width>0 and label[4]+check.label.width<=row.frame.width-12,
+      "long settings label must wrap beside its own checkbox within the row")
   end
   for _,control in ipairs(NS.X.cfgReg)do if control.w.text==NS.X.L["Reset buff order"]then
     assert(layout.rows[control.w].section=="self","reset buff order lost its named section");return
@@ -11122,6 +11127,92 @@ step("German client uses the translation", function()
   local found
   for _, fs in ipairs(env.__fontstrings) do if fs.text == "Kampf" then found = true end end
   assert(found, "combat label not translated ('Kampf' not found)")
+end)
+step("Quick Setup opt-in keyboard traversal cancels safely", function()
+  local X, db = NS.X, NS.X.GetDB()
+  local oldActivity, oldRole, oldSeen = db.sortMode, db.smartPriority, db.wizardSeen
+  X.OpenWizard()
+  local w=X.wizardFrame
+  assert(w:IsShown() and not w.navActive and not w.keyboard, "wizard must not capture keyboard on regular open")
+  local function key(k) w.scripts.OnKeyDown(w,k) end
+  w.navButton:Click()
+  assert(w.keyboard and w.navActive and w.navIndex==1 and w.navOutline:IsShown())
+  key("W")
+  assert(w.propagate==true, "unrelated game input consumed")
+  key("ENTER")
+  assert(w.page==2 and w.draft.activity=="solo" and w.navIndex==1)
+  key("TAB");key("SPACE")
+  assert(w.page==3 and w.draft.role=="HEALER" and w.navIndex==4)
+  assert(not w.body:IsShown() and #w.reviewRows==6,"review not broken into six labeled cards")
+  local previous=0
+  for _,row in ipairs(w.reviewRows)do
+    local top=-row.points[1][5]
+    assert(row:IsShown() and #row.heading:GetText()>0 and #row.value:GetText()>0
+      and top>=previous and row.value.width==360 and row.height>=36,"review row missing, clipped or overlapping")
+    previous=top+row.height+6
+  end
+  assert(w.reviewRows[1].heading:GetText()==X.L["Activity"]
+    and w.reviewRows[1].value:GetText()==X.L["Solo play"]
+    and w.reviewRows[2].heading:GetText()==X.L["Role"]
+    and w.reviewRows[2].value:GetText()==X.L["Heal"],"review choice labels or values not localized")
+  assert(w.reviewRows[3].value:GetText():find(string.format(X.L["Order: %s · Forecast: %ds (0 = off)"],X.L["Name"],0),1,true)
+    and w.reviewRows[5].value:GetText()==X.L["Quiet alerts and the minimap status are enabled. Buff selections and keybinds are kept."],
+    "review lost preset or retained-settings details")
+  assert(w.size[2]>=previous+54 and (w.size[1]-w.navButton.size[1])/2-16-w.back.size[1]>=12
+    and (w.size[1]-w.navButton.size[1])/2-16-w.next.size[1]>=12,"review footer overlaps a card or navigation button")
+  local oldSize=env.UIParent.GetSize
+  env.UIParent.GetSize=function()return 480,320 end
+  w.scripts.OnEvent(w,"DISPLAY_SIZE_CHANGED")
+  assert(w:GetScale()<1 and w.size[1]*w:GetScale()<=468.01 and w.size[2]*w:GetScale()<=308.01,
+    "review and footer exceeded a small native viewport fixture")
+  env.UIParent.GetSize=function()return 1200,900 end
+  w.scripts.OnEvent(w,"UI_SCALE_CHANGED")
+  assert(w:GetScale()==1,"roomy viewport failed to restore normal wizard scale")
+  env.UIParent.GetSize=oldSize
+  key("ENTER")
+  assert(w.page==2 and w.navIndex==1 and w.body:IsShown())
+  for _,row in ipairs(w.reviewRows)do assert(not row:IsShown(),"Back retained a review card")end
+  env.IsShiftKeyDown=function() return true end
+  key("TAB")
+  env.IsShiftKeyDown=function() return false end
+  assert(w.navControls[w.navIndex]==w.close, "backward wrap must skip hidden controls")
+  key("ESCAPE")
+  assert(w:IsShown() and w.propagate==false and w.terminalPending and w.terminalPending.draft==w.draft,
+    "Escape released native key propagation before cancellation")
+  runQueued()
+  assert(not w:IsShown() and not w.keyboard and not w.navActive and not w.navOutline:IsShown() and not w.draft)
+  assert(db.sortMode==oldActivity and db.smartPriority==oldRole and db.wizardSeen==oldSeen, "cancel committed draft")
+  env.SlashCmdList.BUFFRADAR("wizard navigate")
+  assert(w:IsShown() and w.page==1 and not w.draft.activity)
+  if env.C_Timer and env.C_Timer.After then
+    assert(not w.navActive and not w.keyboard,"slash submission captured its own Enter")
+    key("ENTER")
+    assert(w.page==1 and not w.draft.activity,"slash submission advanced the first choice")
+    runQueued()
+  end
+  assert(w.navActive and w.navIndex==1 and w.page==1 and not w.draft.activity)
+  env.__combat=true
+  w.scripts.OnEvent(w,"PLAYER_REGEN_DISABLED")
+  assert(not w:IsShown() and not w.keyboard and not w.draft, "combat interruption retained capture or draft")
+  env.__combat=false
+  X.OpenWizard(true)
+  key("TAB");key("ENTER");key("TAB");key("TAB");key("ENTER")
+  assert(w.page==3 and w.draft.activity=="dungeon" and w.draft.role=="DAMAGER")
+  key("ESCAPE")
+  w.next:Click();w.back:Click()
+  assert(w:IsShown() and w.terminalPending and w.terminalPending.draft==w.draft and w.page==3
+    and db.sortMode==oldActivity and db.smartPriority==oldRole and db.wizardSeen==oldSeen,
+    "pointer Apply or Back defeated an already requested Escape cancellation")
+  runQueued()
+  assert(not w:IsShown() and not w.draft,"deferred Escape failed after blocked pointer activation")
+  X.OpenWizard(true)
+  key("TAB");key("ENTER");key("TAB");key("TAB");key("ENTER")
+  assert(w.page==3)
+  w.next:Disable();key("TAB")
+  assert(w.navControls[w.navIndex]~=w.next, "disabled Apply was focused")
+  w.next:Enable()
+  w.scripts.OnEvent(w,"PLAYER_DEAD")
+  assert(not w:IsShown() and not w.keyboard and not w.draft, "death interruption retained input")
 end)
 step("coordination and wizard share the live settings", function()
   local X, db = NS.X, NS.X.GetDB()

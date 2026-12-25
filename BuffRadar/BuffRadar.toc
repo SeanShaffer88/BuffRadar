@@ -27,6 +27,10 @@ Readiness.lua
 Minimap.lua
 Coordination.lua
 UIStyle.lua
+WindowPosition.lua
+WindowTheme.lua
+WindowRows.lua
+WindowCoverage.lua
 Window.lua
 Wizard.lua
 SettingsLayout.lua

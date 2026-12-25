@@ -17,5 +17,11 @@
     "Scan paused",
     "Unavailable",
     "Unknown"
+  ],
+  "WindowRows.lua:availability": [
+    "Offline",
+    "Dead",
+    "out of range",
+    "Unknown"
   ]
 }
