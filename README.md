@@ -19,7 +19,7 @@
 
 Localized quick guides are machine-assisted and await native-language review. The English guide remains the detailed reference.
 
-**On this page:** [Start here](#start-here) · [Guide](#help-and-reference) · [Volunteer testing](#volunteer-testers-wanted)
+**On this page:** [Start here](#start-here) · [Guide](#help-and-reference) · [Volunteer testing](#volunteer-testers-wanted) · [1.33.7 screenshots](#1337-preview-screenshots)
 
 ## Volunteer testers wanted
 
@@ -28,6 +28,23 @@ coordination with everyone on the same BuffRadar version, including leadership
 handoffs, shared assignments, safe casting before combat, blocked casting
 during combat and recovery afterward. Each buff must require one deliberate
 click, key or controller input; the addon must never cast automatically.
+
+**Opt-in 1.33.7 test build:** [Download the verified test artifact](https://github.com/SeanShaffer88/BuffRadar/actions/runs/51808515554/artifacts/17856918328)
+([build run](https://github.com/SeanShaffer88/BuffRadar/actions/runs/51808515554)).
+GitHub sign-in is required; the artifact expires January 24, 2027. This is a
+nonrelease candidate for volunteer testing only; the stable release remains
+1.33.6, and live party/raid behavior still needs field verification.
+
+1. Exit the game and back up your current BuffRadar addon folder and
+   SavedVariables/settings before testing.
+2. Extract the outer GitHub artifact and verify the SHA-256 of the inner
+   `BuffRadar-1.33.7-Forever.zip` against `SHA256SUMS.txt`. Its exact digest is
+   `38fad74f9451c85fc17f650b8011cc11125cf299fdea64a1d0f506fdfcb32aea`.
+   Extract that inner ZIP into `_forever_/Interface/AddOns` after moving the
+   backed-up old BuffRadar folder out of AddOns; do not mix versions.
+3. Confirm the addon version is 1.33.7. Everyone participating in a coordinated
+   test should use this same test build. Exit the game and restore the backed-up
+   addon and settings if you need to revert.
 
 Please [report your results on GitHub](https://github.com/SeanShaffer88/BuffRadar/issues/new/choose)
 with the addon version, game client build, class/role, scenario, expected and
@@ -49,6 +66,41 @@ Download the add-on ZIP. The guide below links to installation and explains whic
 3. Open `/br config` or `/br wizard` to choose what you want to track.
 4. Click a player, bind Cast Next Buff through `/br key` or `/br gamepad`, or create the action-bar macro with `/br macro`.
 5. Use `/br coverage`, `/br prep` and `/br readiness` when preparing a group.
+
+## 1.33.7 preview screenshots
+
+These are actual, sanitized in-game captures from the **unreleased 1.33.7
+candidate**. The stable download above is still **1.33.6**. The preview shows
+visual states only; it does not establish party/raid coordination or live
+casting verification. Names in the nearby-player list were replaced with
+neutral labels. Older images are preserved in the
+[Forever player guide](editions/forever/README.md#screenshots).
+
+**Main window** — three nearby-player rows with portraits, buff icons and
+neutral names.
+
+![1.33.7 preview main window with three anonymized nearby players, role tabs, buff icons and footer cast count.](docs/screenshots/1.33.7-preview/01-main-window-preview.png)
+
+<details>
+<summary>Preview: full settings, Simple Mode and Quick Setup</summary>
+
+**Full settings**
+
+![Dark full settings panel showing the Theme and Color and Size and Spacing sections, with a Keyboard Navigation button.](docs/screenshots/1.33.7-preview/02-full-settings-preview.png)
+
+**Simple Mode**
+
+![Simple Mode settings showing title and compact-row toggles, visibility options, Quick Setup and keyboard navigation.](docs/screenshots/1.33.7-preview/03-basic-settings-preview.png)
+
+**Quick Setup: activity selection**
+
+![Quick Setup step one offers solo play, dungeons or Mythic Plus, raids and keyboard navigation.](docs/screenshots/1.33.7-preview/04-quick-setup-step1-preview.png)
+
+**Quick Setup: review (suggestions not applied)**
+
+![Quick Setup final review showing suggested Solo play and DPS settings, with Back, Keyboard Navigation and Apply buttons.](docs/screenshots/1.33.7-preview/05-quick-setup-review-preview.png)
+
+</details>
 
 ## Help and reference
 
