@@ -76,6 +76,12 @@ frames, no guessing who you missed.
 `/br` shows or hides the window, `/br config` opens settings, `/br help`
 lists every command.
 
+## 1.33.7 candidate (unreleased)
+
+Essential status and selection have non-color cues; Quick Setup offers
+optional keyboard navigation; Simple Mode keeps everyday settings visible.
+Native verification for this candidate is still pending.
+
 ## What's new in 1.33.6
 
 Maintenance release. No gameplay behavior or settings changed. The addon
@@ -94,6 +100,19 @@ The full history is in the
 - In some PvP matches and boss fights the game hides buff data from addons;
   BuffRadar says so instead of showing a stale list.
 
+## Volunteer testers wanted
+
+Play WoW: Forever in a party or raid? We need volunteers to test group
+coordination with everyone on the same BuffRadar version, including leadership
+handoffs, shared assignments, safe casting before combat, blocked casting
+during combat and recovery afterward. Each buff must require one deliberate
+click, key or controller input; the addon must never cast automatically.
+
+Please [report your results on GitHub](https://github.com/SeanShaffer88/BuffRadar/issues/new/choose)
+with the addon version, game client build, class/role, scenario, expected and
+observed behavior. Screenshots or logs are helpful after removing character
+names and other personal details. Both passes and failures are welcome.
+
 ## Found a bug?
 
 Type `/br support`, copy the report it shows, and post it in the comments or
@@ -102,5 +121,5 @@ few words on what happened.
 
 ---
 
-BuffRadar is by Malikor, licensed GPLv3. Casting approach and buff coverage
-were informed by BuffYou by datdata (MIT).
+BuffRadar is by Sean Shaffer (CurseForge: Malikor), licensed GPLv3. Casting
+approach and buff coverage were informed by BuffYou by datdata (MIT).

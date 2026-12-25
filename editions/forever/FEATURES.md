@@ -7,6 +7,27 @@ WoW: Forever (Interface 16001). For the short version see
 The shipping Forever TOC requires Interface 16001. The historical Retail
 TOC remains a test fixture; 1.7.0 was the last Retail release.
 
+## 1.33.7: Accessibility and maintainability (unreleased candidate)
+
+- Essential unavailable/cached recipient status is never hidden by the
+  optional tag setting. A full localized list label is used when it fits;
+  compact, Grid, enlarged or narrow rows use O/X/R/? badges and tooltips.
+  A separate > marker makes selection independent of color. No extra
+  secure buttons or cast handlers are introduced.
+- Quick Setup offers explicit keyboard navigation and a labeled review
+  with separated controls. It hides Settings while the foreground dialog
+  owns input and restores the previous keyboard context on normal close.
+  Simple Mode retains thirteen everyday Settings controls and reconciles
+  deferred viewport visibility without changing its saved preference
+  or main HUD behavior.
+- The original secure pool, scanner, and cast decisions remain in their
+  established owners; row visuals, coverage, theme and placement are
+  separated into focused window modules.
+
+**Verification:** offline regression coverage exists. Native 1.33.7
+rendering, keyboard input, group/combat behavior and live performance
+remain **Unverified** pending the exact-candidate field gate.
+
 ## 1.33.6: Maintenance
 
 No user-facing features or gameplay behavior changed. The module boundaries

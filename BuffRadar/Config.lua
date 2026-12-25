@@ -31,6 +31,7 @@ local OpenConfig, RefreshConfig, ApplyConfigMode  -- assigned in the block below
 
 do
 local cfg
+local wizardReturn
 local appliedSimpleMode
 local SelectTab
 local CONFIG_WIDTH, CONFIG_HEIGHT = 776, 700
@@ -139,7 +140,7 @@ function K.Controls()
   end)
   for _, entry in ipairs(controls) do entries[#entries + 1] = entry end
   if not modal then
-    for _, widget in ipairs({ cfg.searchToggle, cfg.actionsToggle, cfg.searchBox, cfg.closeButton }) do
+    for _, widget in ipairs({ cfg.simpleModeBtn, cfg.searchToggle, cfg.actionsToggle, cfg.searchBox, cfg.closeButton }) do
       if K.Available(widget.navigation) then entries[#entries + 1] = widget.navigation end
     end
   end
@@ -308,6 +309,7 @@ function K.Act(delta)
 end
 
 function K.Start(narrate)
+  if not cfg or not cfg:IsShown() or (X.wizardFrame and X.wizardFrame:IsShown()) then return end
   if X.PlayerSuspended() or InCombatLockdown() then
     Print(L["Settings keyboard navigation is unavailable in combat or while dead."])
     return
@@ -1044,10 +1046,11 @@ local function BuildConfig()
     panel:SetPoint("BOTTOMRIGHT",cfg,"BOTTOMRIGHT",-8,38)
     panel:Hide();cfg.panels[key]=panel
   end
-  cfg.simpleModeBtn = MakeButton(cfg, "", 150, function()
+  cfg.simpleModeBtn = MakeButton(cfg, "", 168, function()
     X.SetPreference("simpleMode", not (db and db.simpleMode))
     if X.RefreshConfig then X.RefreshConfig() end
   end)
+  K.Register(cfg.simpleModeBtn, cfg, function() return cfg.simpleModeBtn:GetText() end, "button")
   cfg.simpleModeBtn.preferenceKey = "simpleMode"
   cfg.simpleModeBtn:SetPoint("TOPRIGHT", cfg.closeButton, "TOPLEFT", -6, 0)
   cfg.advancedPanels = { cfg.themePreviewPanel, cfg.themePriorityPanel, cfg.displayPanel,
@@ -1245,7 +1248,6 @@ local function BuildConfig()
   cfg.alignBtn:SetPoint("TOPLEFT", 300, -522)
 
   cfg.wizardBtn = MakeButton(look, L["Quick Setup"], 150, function()
-    K.Stop()
     X.OpenWizard()
   end)
   cfg.wizardBtn:SetPoint("TOPLEFT", 134, -244)
@@ -2850,9 +2852,41 @@ RefreshConfig = function()
   if not ok then error(err, 0) end
 end
 
+-- Quick Setup is a separate dialog, not a child of the settings shell.
+-- Hide settings instead of stacking interactive siblings: its existing
+-- OnHide releases search/edit and navigation focus. The one-use token
+-- records the original keyboard owner, not any saved preference.
+function X.SuspendSettingsForWizard()
+  if not cfg or not cfg:IsShown() or wizardReturn then return end
+  wizardReturn = { frame = cfg, db = X.GetDB(), active = K.active, narrate = K.narrate, entry = K.current }
+  cfg:Hide()
+  return wizardReturn
+end
+
+function X.EndSettingsWizard(token, resume)
+  if not token or token ~= wizardReturn then return false end
+  wizardReturn = nil
+  if not resume or token.frame ~= cfg or cfg:IsShown() or InCombatLockdown()
+      or X.combatLatch or X.PlayerSuspended() then return false end
+  db = X.GetDB()
+  ApplyConfigMode()
+  cfg:Show()
+  if token.active and token.db == db then
+    K.Start(token.narrate)
+    if K.active then
+      if K.InScope(token.entry) then K.Focus(token.entry)
+      elseif K.InScope(cfg.wizardBtn.navigation) then K.Focus(cfg.wizardBtn.navigation) end
+    end
+  end
+  return true
+end
+
 -- Toggles the settings window; forceShow opens it without toggling it closed.
 OpenConfig = function(forceShow)
   if X.PlayerSuspended() then return end
+  -- An explicit request to open Settings replaces (and cancels) its
+  -- wizard, rather than reopening an interactive window behind it.
+  if X.CancelWizardForSettings then X.CancelWizardForSettings() end
   db = X.GetDB()
   if not cfg then BuildConfig() end
   ApplyConfigMode()
@@ -2882,7 +2916,7 @@ end
 function BuffRadar_OpenActions() return X.OpenActions() end  -- optional Bindings.xml launcher
 
 function X.OpenSettingsNavigation(narrate)
-  if X.PlayerSuspended() or InCombatLockdown() or X.AdvancedHidden() then
+  if X.PlayerSuspended() or InCombatLockdown() then
     Print(L["Settings keyboard navigation is unavailable in combat or while dead."])
     return
   end

@@ -74,14 +74,18 @@ return function(step,fresh,_,_,forever)
         if row.kind~='text' then assert(layout.rows[row.widget]==row,'detached layout control')end
         seen[row.widget]=true
         if row.primary:IsShown() then
+          if row.kind~='text' then
+            local style=assert(row.frame.uiStyleState,'setting card missing native chrome')
+            assert(style.nativePaint and style.role=='row' and style.background and style.background[4]>=.9,'setting card is not bounded native chrome')
+          end
           assert(row.top>=0 and row.top==row.top and row.height>0 and row.top+row.height<=state.height,'row escapes finite content bounds')
           if row.kind=='check' or row.kind=='buff' then
             local label=assert(row.label.points[1]);local control=assert(row.widget.points[1])
-            assert(label[2]==row.frame and control[2]==row.frame and label[4]+row.label.width<=control[4]-20,'label/control columns overlap')
+            assert(label[2]==row.frame and control[2]==row.frame and control[4]+row.widget.size[1]+8<=label[4],'label/control columns overlap')
             assert(control[4]+row.widget.size[1]<=row.frame.width,'control intrudes into scroll gutter')
             local inset=assert(row.widget.settingsTestInsets,'label-inclusive native hit rectangle missing')
-            assert(control[4]+inset[1]>=0 and control[4]+inset[1]<=label[4],'checkbox label cannot be clicked inside its row')
-            assert(inset[3]==0 and 8+24-inset[4]<=row.height,'checkbox hit rectangle overlaps the next row')
+            assert(control[4]+inset[1]>=0 and control[4]+row.widget.size[1]-inset[2]>=label[4]+row.label.width,'checkbox label cannot be clicked inside its row')
+            assert(inset[3]==0 and 8+24-inset[4]<=row.height and control[4]+row.widget.size[1]-inset[2]<=row.frame.width,'checkbox hit rectangle escapes its row')
           end
         end
       end
@@ -200,6 +204,78 @@ return function(step,fresh,_,_,forever)
       layout:Reveal(rule.remove);onscreen(layout,rule.remove)
     end
   end)
+  step('WoW settings: mode transition repairs deferred viewport and resets active scroll',function()
+    local f,cfg=New();local X=f.X;local layout=assert(cfg.settingsLayout)
+    cfg.tabBtns.look:Click()
+    local state=layout.pages.look
+    assert(layout:SetOffset('look',500) and state.offset>0)
+    cfg.simpleModeBtn:Click()
+    assert(f.db.simpleMode and state.offset==0 and state.viewport:IsVisible() and state.content:IsVisible())
+    -- Reproduce a deferred native visibility reconciliation explicitly.
+    state.viewport:Hide();state.content:Hide()
+    X.combatLatch=true
+    assert(not layout:Select('look') and layout.pending)
+    X.combatLatch=false
+    X.RefreshConfig()
+    assert(state.viewport:IsVisible() and state.content:IsVisible(),'safe refresh left active page blank')
+    cfg.simpleModeBtn:Click()
+    assert(not f.db.simpleMode and state.offset==0)
+    for key,p in pairs(layout.pages)do
+      assert(p.viewport:IsShown()==(key=='look') and p.content:IsShown()==(key=='look'))
+    end
+  end)
+  step('WoW settings: boxed controls keep label and helper associated in Simple and Full',function()
+    local function luminance(c)
+      local function channel(v) return v<=.04045 and v/12.92 or ((v+.055)/1.055)^2.4 end
+      return .2126*channel(c[1])+.7152*channel(c[2])+.0722*channel(c[3])
+    end
+    for _,locale in ipairs({'enUS','deDE','esES','frFR','ruRU','zhCN'})do
+      local f,cfg=New(locale,nil,true);local X=f.X;local layout=assert(cfg.settingsLayout)
+      local row=assert(layout.rows[cfg.motionCheck])
+      local before=X.Export()
+      assert(row.frame.uiStyleState.nativePaint and row.frame.uiStyleState.fill and #row.frame.uiStyleState.edges==4,
+        'setting lacks four native bounding edges')
+      cfg.simpleModeBtn:Click()
+      assert(row.frame:IsVisible() and row.label.points[1][4]==48 and row.widget.points[1][4]==12,
+        'checkbox and label are separated')
+      assert(row.help:IsShown() and row.help.points[1][2]==row.frame and row.help.points[1][4]==row.label.points[1][4],
+        'helper not associated with its label in '..locale)
+      assert(-row.help.points[1][5]+row.helpHeight<=row.height,'helper escapes card')
+      local bg=row.frame.uiStyleState.background
+      local fg=row.help.color
+      assert(fg and (luminance(fg)+.05)/(luminance(bg)+.05)>=4.5,'helper token contrast below 4.5')
+      local slider=assert(layout.rows[cfg.textSlider])
+      assert(slider.widget.points[1][4]+slider.widget.width<=slider.value.points[1][4]
+        and slider.value.points[1][4]+slider.value.width<=slider.frame.width,'slider/value overlap')
+      cfg.simpleModeBtn:Click()
+      assert(row.frame:IsVisible() and row.frame.uiStyleState.edges and X.Export()==before,
+        'layout mode toggle changed settings')
+    end
+  end)
+  step('WoW settings: Simple Mode has useful controls and restores full settings and navigation',function()
+    for _,locale in ipairs({'enUS','deDE','esES','frFR','ruRU','zhCN'})do
+      local f,cfg=New(locale);local X=f.X;local layout=assert(cfg.settingsLayout)
+      local state=layout.pages.look;local fullHeight=state.height
+      local oldTheme,oldText=f.db.theme,f.db.textScale
+      cfg.simpleModeBtn:Click()
+      local count=0
+      for _,row in ipairs(state.rows)do if row.frame:IsVisible()then
+        count=count+1;assert(row.top+row.height<=state.height)
+      end end
+      assert(count==13 and state.height<fullHeight,'Simple Mode is blank or overwhelming: '..locale)
+      assert(cfg.scaleDrop:IsVisible() and cfg.themeBtn:IsVisible() and cfg.motionCheck:IsVisible()
+        and cfg.textSlider:IsVisible() and cfg.wizardBtn:IsVisible(),'missing everyday settings')
+      assert(not cfg.themePriorityBtn:IsVisible() and not cfg.searchToggle:IsVisible(),'advanced row leaked')
+      f.slash('config navigate')
+      assert(cfg.navInput:HasFocus(),'Simple keyboard capture unavailable')
+      focus(cfg,cfg.simpleModeBtn)
+      cfg.navInput.scripts.OnEnterPressed(cfg.navInput)
+      assert(not f.db.simpleMode and cfg.themePriorityBtn:IsVisible() and cfg.searchToggle:IsVisible())
+      assert(f.db.theme==oldTheme and f.db.textScale==oldText,'mode toggle changed a saved setting')
+      assert(state.height==fullHeight,'full layout not recovered')
+      cfg:Hide()
+    end
+  end)
   step('WoW settings: locale Simple Mode future-schema and modal return retain policy',function()
     for _,locale in ipairs({'enUS','deDE','esES','frFR','ruRU','zhCN'})do
       local f,cfg=New(locale);local X=f.X;local layout=assert(cfg.settingsLayout)
@@ -212,7 +288,7 @@ return function(step,fresh,_,_,forever)
           end
           occupied[#occupied+1]=row
           if row.kind=='check' or row.kind=='buff'then
-            assert(row.label.points[1][4]+row.label.width<=row.widget.points[1][4]-20,'localized label/control columns overlap: '..locale)
+            assert(row.widget.points[1][4]+row.widget.size[1]+8<=row.label.points[1][4],'localized label/control columns overlap: '..locale)
           end
         end end
       end
@@ -327,6 +403,186 @@ return function(step,fresh,_,_,forever)
     assert(cfg.navOutline:IsShown(),'header focus unavailable')
     state.slider:SetValue(0)
     assert(cfg.navOutline:IsShown() and focused(cfg,cfg.searchToggle),'manual scrolling hid unrelated header outline')
+  end)
+  step('Quick Setup owns foreground mouse/keyboard and returns to original Settings focus',function()
+    local f,cfg=New(nil,{simpleMode=true,autoHide=false,bgAlpha=0});local X,c=f.X,f.client
+    local K=X.CfgUI.K
+    local original=X.Export()
+    local oldAutoHide=f.db.autoHide
+    X.OpenSettingsNavigation(false)
+    assert(K.active and cfg.navInput:HasFocus(),"fixture did not own Settings navigation")
+    K.Focus(cfg.wizardBtn.navigation)
+    cfg.navInput.scripts.OnEnterPressed(cfg.navInput)
+    local w=assert(X.wizardFrame)
+    assert(w:IsShown() and not cfg:IsShown() and not cfg.autoHideCheck:IsVisible(),
+      "Settings remained interactive behind Quick Setup")
+    assert(not K.active and not cfg.navInput:HasFocus() and not cfg.searchBox:HasFocus(),
+      "Settings retained keyboard input behind wizard")
+    assert(w.strata=="FULLSCREEN_DIALOG" and w.mouseEnabled==true
+      and w.uiStyleState.palette and w.uiStyleState.background[4]==1,
+      "wizard did not own an opaque foreground surface")
+    for _,button in ipairs(w.navControls)do
+      assert(button.strata==w.strata and button:GetFrameLevel()>w:GetFrameLevel() and button.mouseEnabled==true,
+        "wizard button did not own foreground mouse input")
+    end
+    assert(w.navOutline.mouseEnabled==false and not w.navActive and not w.keyboard)
+    w.navButton:Click()
+    assert(w.navActive and w.keyboard and not cfg:IsShown())
+    -- The ordinary coalesced/full queue refresh re-applies Basic's mode
+    -- mask. In the live predecessor it closed the wizard and reopened
+    -- Settings beneath the next input. Exercise that actual path.
+    for _=1,3 do
+      X.Core.QueueRefresh();f.advance(2,true)
+      assert(w:IsShown() and not cfg:IsShown() and w.navActive and w.page==1,
+        "ordinary Basic queue refresh canceled wizard and reopened Settings")
+    end
+    K.Start(false)
+    assert(not K.active and not cfg.navInput:HasFocus(),"hidden Settings reacquired navigation")
+    w.scripts.OnKeyDown(w,"ENTER")
+    assert(w.page==2 and w.draft.activity=="solo")
+    X.Core.QueueRefresh();f.advance(2,true)
+    assert(w:IsShown() and not cfg:IsShown() and w.draft.activity=="solo",
+      "ordinary refresh discarded the selected activity")
+    w.scripts.OnKeyDown(w,"ESCAPE")
+    assert(w:IsShown() and w.propagate==false and not cfg:IsShown(),"Escape propagated before wizard owned cancel")
+    f.advance(0)
+    assert(not w:IsShown() and not w.draft and not w.keyboard and cfg:IsShown(),
+      "cancel did not return to original Settings owner")
+    assert(K.active and cfg.navInput:HasFocus() and focused(cfg,cfg.wizardBtn),
+      "cancel did not restore original Settings keyboard focus")
+    assert(f.db.autoHide==oldAutoHide and X.Export()==original,"wizard cancel changed a live setting")
+    K.Stop()
+    cfg.wizardBtn:Click();assert(w:IsShown() and not cfg:IsShown())
+    w:Hide()
+    assert(not cfg:IsShown() and not w:IsShown() and not w.draft and not K.active,
+      "incidental Hide reopened Settings")
+    X.OpenConfig(true)
+    cfg.wizardBtn:Click();assert(w:IsShown() and not cfg:IsShown())
+    w.close:Click();assert(cfg:IsShown() and not w:IsShown() and not K.active,
+      "pointer cancel unexpectedly captured Settings keyboard")
+    cfg.wizardBtn:Click();assert(w:IsShown())
+    X.OpenConfig(true)
+    assert(cfg:IsShown() and not w:IsShown() and not w.draft and not w.keyboard,
+      "explicit Settings open stacked over an active wizard")
+    cfg.wizardBtn:Click();assert(w:IsShown() and not cfg:IsShown())
+    c.__combat=true
+    w.scripts.OnEvent(w,"PLAYER_REGEN_DISABLED")
+    assert(not w:IsShown() and not cfg:IsShown() and not w.keyboard and not w.draft,
+      "combat interruption reopened Settings or kept the draft")
+    c.__combat=false
+    f.slash("wizard navigate")
+    assert(w:IsShown() and w.page==1 and not w.draft.activity,"Basic rejected its supported wizard command")
+    if c.C_Timer and c.C_Timer.After then
+      assert(not w.keyboard and not w.navActive)
+      w.scripts.OnKeyDown(w,"ENTER");assert(w.page==1 and not w.draft.activity)
+      X.OpenWizard();f.advance(0)
+      assert(w:IsShown() and not w.navActive,"pending slash capture affected a reopened mouse-only draft")
+      w.close:Click()
+      f.slash("quicksetup navigate")
+      w.navButton:Click();w.navButton:Click();f.advance(0)
+      assert(w:IsShown() and not w.navActive,"pending slash capture defeated explicit Exit Navigation")
+      w.close:Click()
+      f.slash("wizard navigate");f.advance(0)
+      assert(w:IsShown() and w.navActive and w.page==1 and not w.draft.activity)
+    end
+    X.OpenWizard(true);assert(w:IsShown())
+    local canceled=w.draft;w.scripts.OnKeyDown(w,"ESCAPE")
+    X.OpenWizard(true);assert(w.draft~=canceled)
+    f.advance(0)
+    assert(w:IsShown() and w.navActive,"deferred Escape canceled a newer wizard draft")
+    local after=c.C_Timer.After;c.C_Timer.After=nil
+    w.scripts.OnKeyDown(w,"ESCAPE")
+    assert(not w:IsShown() and not w.draft and w.propagate==false,"no-timer Escape fallback leaked propagation")
+    c.C_Timer.After=after
+    X.OpenWizard();assert(w:IsShown() and w.propagate==true)
+    w.close:Click()
+    assert(not cfg:IsShown() and not w:IsShown(),"standalone wizard opened Settings on cancel")
+    assert(X.Export()==original and f.db.autoHide==oldAutoHide,"modal ownership changed preferences")
+  end)
+  step('Quick Setup consumes terminal Enter/Space before releasing keyboard ownership',function()
+    local f,cfg=New(nil,{simpleMode=true,autoHide=false});local X,c=f.X,f.client
+    local timer=c.C_Timer and c.C_Timer.After
+    local original=X.Export()
+    local function key(k) local w=X.wizardFrame;w.scripts.OnKeyDown(w,k) end
+    local function focusWizard(button)
+      local w=X.wizardFrame
+      for _=1,#w.navControls do
+        if w.navControls[w.navIndex]==button then return end
+        key("TAB")
+      end
+      error("wizard could not focus exact terminal control")
+    end
+    local function open()
+      X.OpenWizard(true)
+      local w=X.wizardFrame;assert(w:IsShown() and w.keyboard and w.page==1)
+      return w
+    end
+    local w=open();focusWizard(w.close)
+    key("ENTER")
+    assert(w.propagate==false,"keyboard Close released the original Enter")
+    if timer then
+      assert(w:IsShown() and w.keyboard and not cfg:IsShown())
+      local pending=w.terminalPending
+      assert(pending and pending.button==w.close and pending.draft==w.draft)
+      key("SPACE");assert(w.terminalPending==pending and w.propagate==false)
+    end
+    f.advance(0)
+    assert(not w:IsShown() and not w.keyboard and cfg:IsShown())
+    w=open();focusWizard(w.navButton)
+    key("SPACE")
+    assert(w.propagate==false,"Exit Navigation released the original Space")
+    if timer then assert(w:IsShown() and w.keyboard and w.terminalPending.button==w.navButton) end
+    f.advance(0)
+    assert(w:IsShown() and not w.keyboard and not w.navActive and not cfg:IsShown() and w.page==1)
+    w.navButton:Click();assert(w.navActive)
+    if timer then
+      focusWizard(w.close);key("ENTER")
+      local pending=w.terminalPending
+      X.OpenWizard(true);assert(w.draft~=pending.draft)
+      f.advance(0)
+      assert(w:IsShown() and w.navActive and w.page==1,"stale Close canceled new draft")
+      focusWizard(w.navButton);key("ENTER")
+      X.OpenWizard(true);f.advance(0)
+      assert(w:IsShown() and w.navActive and w.page==1,"stale Exit disabled new draft")
+    end
+    -- Observe real synthetic Apply exactly once, with no write before its
+    -- consumed originating event and no overtaking pointer or repeat.
+    local apply,applies=X.ApplyPreset,0
+    X.ApplyPreset=function(...) applies=applies+1;return apply(...) end
+    local function review()
+      X.OpenWizard(true)
+      w.choice[2]:Click();w.choice[3]:Click();assert(w.page==3)
+      focusWizard(w.next)
+    end
+    review()
+    if timer then
+      key("ENTER");assert(w.propagate==false and w:IsShown() and applies==0 and X.Export()==original)
+      w.next:Click();w.back:Click();key("ENTER")
+      assert(w.page==3 and applies==0 and w.terminalPending.button==w.next)
+      w.close:Click();review()
+      f.advance(0)
+      assert(w:IsShown() and w.page==3 and applies==0,"stale Apply modified newer draft")
+      key("SPACE")
+      assert(w.propagate==false and w:IsShown() and applies==0)
+      key("ENTER");w.next:Click()
+    else
+      key("SPACE")
+      assert(w.propagate==false,"synchronous Apply released the original Space")
+    end
+    f.advance(0)
+    assert(applies==1 and not w:IsShown() and cfg:IsShown(),"terminal Apply did not commit exactly once")
+    assert(f.db.wizardSeen and f.db.forecastSeconds==45 and f.db.smartPriority,"synthetic reviewed preset missing")
+    f.advance(0);assert(applies==1)
+    X.ApplyPreset=apply
+    -- Even when this host normally has timers, explicitly check the
+    -- old-client fallback during the originating callback.
+    if timer then c.C_Timer.After=nil end
+    w=open();focusWizard(w.close);key("ENTER")
+    assert(not w:IsShown() and w.propagate==false and cfg:IsShown())
+    w=open();focusWizard(w.navButton);key("SPACE")
+    assert(w:IsShown() and not w.keyboard and w.propagate==false)
+    if timer then c.C_Timer.After=timer end
+    w.close:Click()
   end)
   step('WoW settings: first combat open defers allocation then attaches once on safe visible refresh',function()
     local f=fresh({},true);local X,c=f.X,f.client

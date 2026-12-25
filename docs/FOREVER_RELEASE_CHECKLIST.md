@@ -2,15 +2,107 @@
 
 Run this against the exact candidate ZIP after CI passes. Record the version, client build, tester, and pass/fail for each check. Do not mark a build field-tested until the applicable checks pass.
 
+## GitHub and CurseForge distribution
+
+Use the same **verified Forever ZIP** on both channels. This is a distribution
+check, not an in-game test. Keep the GitHub tag, game-version support and
+verification labels consistent; Retail stays frozen. The GitHub tag-triggered
+release workflow publishes and verifies GitHub assets only. CurseForge is a
+separate, explicitly authorized publishing step.
+
+1. Reconcile the exact release tag, tested source and required gate results.
+   Download `BuffRadar-X.Y.Z-Forever.zip` and `SHA256SUMS.txt` from that tag's
+   [GitHub release](https://github.com/SeanShaffer88/BuffRadar/releases).
+   Verify the downloaded ZIP against the published SHA-256 and byte count
+   recorded for the tested package. For example, in a scratch directory:
+
+   ```sh
+   sha256sum -c SHA256SUMS.txt
+   ```
+
+   On Windows, use `Get-FileHash -Algorithm SHA256` on the exact ZIP and compare
+   it with the same checksum. Do not repackage a later checkout or publish a
+   ZIP that differs from the tested bytes.
+2. Open the existing [CurseForge Files list](https://www.curseforge.com/wow/addons/buffradar/files/all)
+   (project ID **1742512**). Search for the exact version and filename, including
+   any file currently awaiting review in the author dashboard. If it already
+   exists, do not upload again. For a public file, verify its file ID, Release
+   type, Forever flavor, supported game version and ZIP SHA-256 by downloading
+   that exact file. If a file is pending, wait for its review. Stop on mismatched
+   bytes or metadata and reconcile with the maintainer; never silently replace,
+   archive, delete or duplicate an existing file.
+3. Only if the matching file is absent and publication is authorized, upload
+   the exact verified ZIP to the existing project using the supported
+   [author dashboard](https://authors.curseforge.com/) or
+   [CurseForge Upload API](https://support.curseforge.com/support/solutions/articles/9000197321).
+   Select Release and the supported Forever version(s) from current game metadata
+   (1.60.1 for 1.33.6); use the same version and factual release notes, including
+   in-game verification limits. Resolve current version IDs before API use;
+   never guess them. Keep credentials outside repositories, logs, commands
+   shared with other people, and public evidence. A tag alone does not authorize
+   a CurseForge upload; do not create or transfer accounts or projects.
+4. Record the returned CurseForge file ID. After moderation, verify the public
+   file page and download that exact ZIP into a separate scratch directory.
+   Compute its SHA-256 and byte count against the original tested package and
+   GitHub readback. Record the source commit/tag, GitHub asset ID, both download
+   hashes and sizes, CurseForge file ID and URL, release type/flavor/game version,
+   date, and gate/field-test status. Do not mark synchronized bytes or publication
+   as verified based on a successful upload, matching names or rounded sizes.
+   If public access or byte readback is blocked, record the unresolved check;
+   retry the readback when available, not the upload.
+
+### Distribution baseline: 1.33.6
+
+- GitHub [v1.33.6](https://github.com/SeanShaffer88/BuffRadar/releases/tag/v1.33.6)
+  (December 22, 2026) at commit `bf9b698f15ef25c1a395593c6e7a18e4dc1bdc8b`;
+  ZIP asset ID `923860084`, 2,749,530 bytes, SHA-256
+  `2749d99f68eabe7c6382cd610587423d566c86949f14d63dc40f85d50af043cf`.
+  [Release workflow 51165064715](https://github.com/SeanShaffer88/BuffRadar/actions/runs/51165064715)
+  completed successfully, including hosted ZIP/checksum readback.
+- CurseForge [file 10534762](https://www.curseforge.com/wow/addons/buffradar/files/10534762):
+  public main and latest file, `BuffRadar-1.33.6-Forever.zip`, Release, Forever,
+  game version 1.60.1, uploaded December 22, 2026 by Malikor. Public listing
+  verified; an independent exact CurseForge ZIP byte-count/SHA-256 readback
+  is **Unverified**. Do not re-upload this version merely to verify it.
+- Sean Shaffer is credited in the repository; Malikor is the existing
+  CurseForge author name. Preserve the legal copyright, GPLv3 license and
+  existing account identity. Native-client validation remains **Partially Verified (solo UI only)**
+  as recorded in the 1.33.6 section below.
+
 ## Open sections
 
-Sections marked **Unverified** below: 1.33.6, 1.33.2, 1.33.1, 1.33.0, 1.32.0,
+Sections marked **Partially Verified**: unreleased 1.33.7 R4 (solo Settings/Quick Setup only), released 1.33.6 (solo UI only).
+Sections marked **Unverified** below:  1.33.2, 1.33.1, 1.33.0, 1.32.0,
 1.27.1, 1.27.0, 1.26.0, 1.25.1, 1.24.1, 1.24.0 (partly; see its notes),
 1.23.1, 1.16.1, 1.15.37, 1.15.35 and General Release Checks. These record no
 result at all: 1.22.0, Controller support, 1.21.0, 1.16.2, 1.16.0, 1.15.34,
 1.15.30 and 1.15.17–1.15.29. Run the newest first; a later pass does not
 cover an older section's checks unless that section says so. Update this list
 whenever a section passes.
+
+## 1.33.7 R4 accessibility and maintainability (unreleased)
+
+**Partially Verified, not release-certified.** Exact package
+`38fad74f9451c85fc17f650b8011cc11125cf299fdea64a1d0f506fdfcb32aea`
+(2,777,153 bytes), source `34c28c88c7c11cf1e2155c3cc721500f03132a9b`.
+Maintainer-controlled solo check, Forever 1.60.1 build 71619,
+Interface 16001, December 25, 2026. See the
+[exact field record](FOREVER_1.33.7_R4_FIELD_20261225.md).
+
+- **Pass:** Full and Basic Settings, bounded section jump, opaque
+  Quick Setup, focused Enter Close to Basic without chat focus, terminal
+  Enter Exit Navigation, complete six-card draft, mouse Close, standalone
+  slash navigation at step 1 and keyboard Close. Exact original package
+  and both SavedVariables hashes matched after normal exit.
+- **Offline pass only:** 4,265/4,265 smoke steps and zero Luacheck findings;
+  one synthetic Apply; all timer/raid stress fixtures passed.
+- **Open:** live Apply, casts, protected input/taint, actual combat/death
+  and recovery, recipient identity and scroll, party/raid/coordination,
+  battlegrounds, actual controller, TTS, native localized/small layout
+  and row-state cues, 40-player performance; hosted CI and Windows/POSIX
+  package parity. Run applicable general checks below; no exclusion
+  follows from historical verification. Current public distribution remains
+  1.33.6; do not publish 1.33.7 from a solo UI pass.
 
 ## 1.33.6 Maintenance patch
 
@@ -22,8 +114,10 @@ Package verification passed. Windows/POSIX package parity passed on candidate
 commit `2292c0059f7c2d0e071ca02362285f1cd83632fc` in
 [release PR CI run 51157158763](https://github.com/SeanShaffer88/BuffRadar/actions/runs/51157158763).
 
-**In-game: Unverified.** No live-client check was run. This release changes
-no gameplay behavior. Existing open game checks remain open.
+**In-game: Partially Verified (solo UI only).** The original release-time
+record had no live-client check; the later
+[solo observation](FOREVER_1.33.6_SOLO_FIELD_20261225.md) is separate.
+This release changes no gameplay behavior. Existing open game checks remain open.
 
 ## 1.33.4 Pet readiness chat
 

@@ -75,6 +75,101 @@ return function(step,fresh)
       assert(c.BuffRadarFrame.uiStyleState and c.BuffRadarRow1.size==nil,'flat skin rewrote main row geometry contract')
     end
   end)
+  step('flat window: essential status and selection survive every row layout and recycle',function()
+    local f=New({includeSelf=true,showRowTags=false,tooltipLevel="minimal",maxShown=1});local X,c,db=f.X,f.client,f.db
+    X.Refresh()
+    local row=assert(c.BuffRadarRow1)
+    local actual=assert(row.entry,"fixture needs a real scanned recipient")
+    local originalCast=assert(row:GetAttribute("type"),"fixture needs a real bound cast")
+    local function copy(e)
+      local out={};for k,v in pairs(e)do out[k]=v end;return out
+    end
+    local function tooltip()
+      local lines,old={},c.GameTooltip
+      c.GameTooltip={SetOwner=function()end,SetUnit=function()end,Show=function()end,
+        AddLine=function(_,text)lines[#lines+1]=text end}
+      row.scripts.OnEnter(row)
+      c.GameTooltip=old
+      return lines
+    end
+    local function noCast(reason, label)
+      assert(row.brAvailability==reason and row:GetAlpha()==1 and row.name:GetAlpha()==1,
+        "unavailable state dimmed essential row text")
+      assert(row.portrait:GetAlpha()<1 and not row:GetAttribute("type"),
+        "unavailable decoration/binding did not clear")
+      local lines=tooltip()
+      local found=false;for _,line in ipairs(lines)do
+        if line==X.L[label]then found=true end
+        assert(not line:find(X.L["Click to cast: %s"]:match("^(.-)%%s") or "Click to cast:",1,true),
+          "unavailable tooltip advertised a cast")
+      end
+      assert(found,"full localized availability missing from tooltip")
+    end
+    local cases={{"offline","Offline","O"},{"dead","Dead","X"},{"far","out of range","R"},{"unknown","Unknown","?"}}
+    for _,layout in ipairs({"list","grid","compact","list"})do
+      db.layoutMode=layout=="grid" and "grid" or "list";db.compact=layout=="compact"
+      X.ApplyRowLayout()
+      for _,case in ipairs(cases)do
+        local entry=copy(actual);entry.everyone=case[1];entry.missing={};entry.allMissing={}
+        X.selectedGuid=entry.guid
+        X.RenderQueue({entry},1,true,false)
+        noCast(case[1],case[2])
+        assert(row.selectedSymbol:IsShown() and row.selectedSymbol:GetText()==">" and row.selectedBacking:IsShown(),
+          "selection lost non-color marker")
+        if layout=="list"then
+          assert(row.tag:IsShown() and row.tag:GetText()==X.L[case[2]] and row.tagBacking:IsShown()
+            and row.tag:GetAlpha()==1 and row.tagBacking.vcolor[4]==1 and not row.statusSymbol:IsShown(),
+            "essential list reason hidden by cosmetic tag setting")
+        else
+          assert(not row.tag:IsShown() and row.statusSymbol:IsShown() and row.statusBacking:IsShown()
+            and row.statusSymbol:GetText()==case[3] and row.statusSymbol:GetAlpha()==1
+            and row.statusBacking.vcolor[4]==1 and row.statusBacking.size[1]==14,
+            "compact/grid status missing or not bounded")
+        end
+      end
+    end
+    -- Long translations and scaled text must not overflow the normal
+    -- status line; the compact symbol still has the full hover explanation.
+    local offline=copy(actual);offline.everyone="offline";offline.missing={};offline.allMissing={}
+    local unbounded=row.tag.GetUnboundedStringWidth
+    row.tag.GetUnboundedStringWidth=function()return 500 end
+    X.RenderQueue({offline},1,true,false)
+    assert(row.statusSymbol:IsShown() and row.statusSymbol:GetText()=="O" and not row.tag:IsShown(),
+      "long essential translation spilled outside its list slot")
+    row.tag.GetUnboundedStringWidth=unbounded
+    db.textScale=1.5;X.ApplyRowLayout();X.RenderQueue({offline},1,true,false)
+    noCast("offline","Offline")
+    assert(row.statusSymbol:IsShown() and not row.tag:IsShown(),"enlarged essential text did not take bounded fallback")
+    db.textScale=1;X.ApplyRowLayout()
+    -- A cached unavailable row can also retain a stale token. Its status
+    -- reason still applies, but a tooltip must not read another unit's auras.
+    local staleOffline=copy(offline);staleOffline.guid="fixture-recycled-offline"
+    local oldAura=f.O.Aura;local reads=0
+    f.O.Aura=function(...)reads=reads+1;return oldAura(...)end
+    X.RenderQueue({actual,staleOffline},2,true,false);assert(X.ScrollRows(1))
+    db.tooltipLevel="normal";local before=reads;tooltip()
+    assert(reads==before,"offline cached tooltip read a recycled unit's auras")
+    db.tooltipLevel="minimal";f.O.Aura=oldAura
+    assert(X.ScrollRows(-1))
+    -- Actual cached viewport recycling, not an injected paint call: the
+    -- unit token is still live but no longer identifies the cached entry.
+    local stale=copy(actual);stale.guid="fixture-recycled";stale.castGuid=nil
+    X.selectedGuid=nil;db.layoutMode="list";db.compact=false;X.ApplyRowLayout()
+    X.RenderQueue({actual,stale},2,true,false)
+    assert(X.ScrollRows(1),"fixture needs cached viewport movement")
+    noCast("unknown","Unknown")
+    assert(row.tag:IsShown() and row.tag:GetText()==X.L["Unknown"] and row.icons[1]:GetAlpha()<1,
+      "recycled row lost its explicit unknown state")
+    assert(X.ScrollRows(-1),"fixture needs return to original recipient")
+    assert(row:GetAttribute("type")==originalCast and row:GetAlpha()==1 and row.portrait:GetAlpha()==1
+      and row.icons[1]:GetAlpha()==1 and not row.tagBacking:IsShown() and not row.statusSymbol:IsShown()
+      and not row.selectedSymbol:IsShown() and row.brAvailability==nil,
+      "live recipient inherited a retired availability or selection marker")
+    X.RenderQueue({},0,true,false)
+    assert(not row:IsShown() and not row.statusSymbol:IsShown() and not row.selectedSymbol:IsShown()
+      and not row.tagBacking:IsShown() and row.brAvailability==nil and not c.BuffRadarRow16,
+      "retired row retained a marker or allocated a new secure button")
+  end)
   step('flat window: protected appearance defers until safe and previews remain transient',function()
     local f=New();local X,c=f.X,f.client;local frame=c.BuffRadarFrame
     local state=frame.uiStyleState;assert(state,'main style missing')

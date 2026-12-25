@@ -58,7 +58,23 @@ return function(step,fresh)
       local f=New(locale);local X,c=f.X,f.client;X.OpenConfig(true);local cfg=c.BuffRadarConfig
       for _,check in ipairs({cfg.pillCheck,cfg.findCheck,cfg.cityCheck,cfg.townCheck,cfg.consCheck,cfg.fastAuraCheck,cfg.syncCheck,cfg.requestsCheck,cfg.enterCheck,cfg.modClickCheck})do
         local label=check.label;assert(label.points[1][1]=='TOPLEFT','wrapped label still vertically centered')
-        assert(label.width<=250 and check.hitInsets and check.hitInsets[3]==0,'wrapped label or hitbox escapes above its row')
+        local row=assert(cfg.settingsLayout.rows[check])
+        local lp,cp=label.points[1],check.points[1]
+        local inset=assert(check.hitInsets)
+        assert(lp[2]==row.frame and cp[2]==row.frame and lp[5]==cp[5]
+          and cp[4]+check.size[1]+8<=lp[4] and lp[4]+label.width<=row.frame.width-12
+          and label.width>0 and label:GetStringHeight()+8<=row.height,
+          'wrapped label escapes its own checkbox row')
+        local hitLeft=cp[4]+inset[1]
+        local hitRight=cp[4]+check.size[1]-inset[2]
+        local hitTop=-cp[5]+inset[3]
+        local hitBottom=-cp[5]+check.size[2]-inset[4]
+        assert(hitLeft==cp[4] and hitRight==lp[4]+label.width
+          and hitRight<=row.frame.width-12 and inset[3]==0 and hitTop == -cp[5]
+          and inset[4]==-math.max(0,row.labelHeight-24) and hitBottom<=row.height
+          and hitBottom>=-lp[5]+label:GetStringHeight()
+          and (not row.help:IsShown() or hitBottom<=-row.help.points[1][5]),
+          'checkbox hitbox fails label coverage or escapes its own row')
       end
       local layout=cfg.settingsLayout
       for _,page in ipairs({'look','alerts','buffs','behavior','data','readiness'})do

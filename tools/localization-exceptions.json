@@ -33,11 +33,11 @@
   "Status.lua": {
     "/br status [export]": "Literal command syntax with no ordinary explanatory prose."
   },
-  "Window.lua": {
-    "|cff00ff00": "Markup-only or numeric diagnostic trace format.",
-    "|r": "Markup-only or numeric diagnostic trace format."
-  },
   "Casting.lua": {
     "|cffaaaaaa#%d %.3f %s: %s|r": "Markup-only or numeric diagnostic trace format."
+  },
+  "WindowRows.lua": {
+    "|cff00ff00": "Markup-only or numeric diagnostic trace format.",
+    "|r": "Markup-only or numeric diagnostic trace format."
   }
 }

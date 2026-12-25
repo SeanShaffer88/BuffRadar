@@ -93,7 +93,13 @@ return function(step,fresh,_,_,forever)
     assert(sliderRow and sliderRow.value.color and sliderRow.value.color[2]==0.82,"slider value is not gold")
     -- 1.27.1: the value sits at the right end of the slider's own line.
     local valuePoint=sliderRow.value.points[1]
-    assert(valuePoint and valuePoint[4]==508 and valuePoint[5]==-11,"slider value is not anchored at the right end of its line")
+    local sliderPoint=sliderRow.widget.points[1]
+    assert(valuePoint and sliderPoint and valuePoint[2]==sliderRow.frame and sliderPoint[2]==sliderRow.frame
+      and valuePoint[4]>=sliderPoint[4]+sliderRow.widget.width+4
+      and valuePoint[4]<=sliderPoint[4]+sliderRow.widget.width+16
+      and valuePoint[4]+sliderRow.value.width<=sliderRow.frame.width-12
+      and math.abs(valuePoint[5]-sliderPoint[5])<=4,
+      "slider value is not adjacent to the right end of its line within the row")
     -- 1.27.1: slider thumbs are sized, and the scrollbar is wider with a tall gold thumb.
     local thumb=sliderRow.widget:GetThumbTexture()
     assert(thumb and thumb.size and thumb.size[1]==16 and thumb.size[2]==16,"content slider thumb is not sized")

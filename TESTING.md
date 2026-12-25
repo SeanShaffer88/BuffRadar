@@ -1,6 +1,21 @@
 # Testing and verification
 
-**Version:** BuffRadar 1.33.6 · WoW: Forever · Interface 16001 · Release candidate
+**Current stable release:** BuffRadar 1.33.6 · WoW: Forever · Interface 16001
+
+**Unreleased 1.33.7 R4:** exact package SHA-256
+`38fad74f9451c85fc17f650b8011cc11125cf299fdea64a1d0f506fdfcb32aea`
+(2,777,153 bytes; 52 files, 42 TOC entries, seven bindings). All 4,265
+fake-client steps passed across seven setups; official Luacheck 1.2.0
+library reported zero findings on 42 files. **Partially Verified** in
+WoW: Forever 1.60.1 build 71619: actual Basic/Full Settings, modal
+ownership, six-card review, keyboard Close and Exit Navigation passed.
+Original installation and SavedVariables bytes were restored and verified.
+Live Apply, casts, combat, group/raid/battleground, actual controller,
+TTS and performance remain Unverified; hosted CI and Windows package
+parity are pending. See the exact [R4 field record](docs/FOREVER_1.33.7_R4_FIELD_20261225.md).
+No certification, tag or publication follows from this scoped pass.
+
+## Released 1.33.6 verification
 
 Candidate `BuffRadar-1.33.6-Forever.zip` SHA-256:
 `2749d99f68eabe7c6382cd610587423d566c86949f14d63dc40f85d50af043cf`
@@ -10,10 +25,9 @@ Package verification simulated startup with 48 files, 38 TOC entries and
 7 bindings. Windows/POSIX package parity passed on candidate commit
 `2292c0059f7c2d0e071ca02362285f1cd83632fc` in
 [PR CI run 51157158763](https://github.com/SeanShaffer88/BuffRadar/actions/runs/51157158763).
-Live
-party, raid, battleground and post-combat casting remain **Unverified**;
-no live-client check was run. See the
-[1.33.6 validation record](docs/FOREVER_1.33.6_VALIDATION.md).
+Live party, raid, battleground and post-combat casting remain **Unverified**.
+The release-time [1.33.6 validation record](docs/FOREVER_1.33.6_VALIDATION.md)
+precedes the limited [solo UI observation](docs/FOREVER_1.33.6_SOLO_FIELD_20261225.md).
 
 1.33.3 (grouped blessing complement) passed the offline gate and Windows/POSIX package parity. In-game checks: **PASS (reported)** on WoW: Forever 1.60.1.71427. Tested candidate ZIP SHA-256: `2631bc1f1fe4f268269e8319bb7058887f2b123fc82b49489944e2867b403617`; see the [1.33.3 release checklist](docs/FOREVER_RELEASE_CHECKLIST.md#1333-grouped-blessing-complement).
 

@@ -2,6 +2,28 @@
 
 All notable changes to BuffRadar are listed here. Newest first.
 
+## 1.33.7 — WoW: Forever (unreleased candidate)
+
+- The main window is organized into smaller modules; its original fixed
+  15-button secure pool and cast ownership are retained.
+- Essential offline, dead, out-of-range and unknown recipient states stay
+  visible independently of optional row tags. Normal list rows show a
+  localized reason when it fits; compact, Grid, enlarged or narrow rows
+  display a contrast-backed symbol (O, X, R or ?), with full reason on hover.
+  Selection has a distinct > marker alongside the existing highlight.
+- Quick Setup offers opt-in keyboard navigation, including Tab, Shift+Tab,
+  activation and cancellation. It uses a separate opaque foreground dialog,
+  suspending Settings input and restoring its prior owner on normal close.
+  The final labeled review has a separated footer. Simple Mode recovers
+  its Settings viewport after deferred transitions and shows thirteen
+  everyday choices with help.
+- The field evidence and release checklist keep native solo observations,
+  offline verification and untested group/combat behavior separate.
+
+This is a private maintenance candidate, not a published release.
+Real Forever rendering, keyboard/focus, protected casts, group coordination
+and live performance remain **Unverified** on 1.33.7 until exact-build tests.
+
 ## 1.33.6 — WoW: Forever
 
 Maintenance patch. No new features or gameplay changes.

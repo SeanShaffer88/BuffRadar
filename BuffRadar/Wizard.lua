@@ -30,6 +30,8 @@ local UnitIsPlayer, UnitCanAssist = UnitIsPlayer, UnitCanAssist
 ---------------------------------------------------------------------------
 local activities = { { "solo", "Solo play" }, { "dungeon", "Dungeons / Mythic+" }, { "raid", "Raids" } }
 local roles = { { "TANK", "Tank" }, { "HEALER", "Heal" }, { "DAMAGER", "DPS" } }
+local WIZARD_WIDTH, WIZARD_CHOICE_HEIGHT = 540, 360
+local REVIEW_LABEL_WIDTH, REVIEW_VALUE_WIDTH = 108, 360
 
 local function DraftSettings(draft)
   local group = draft.activity ~= "solo"
@@ -37,21 +39,168 @@ local function DraftSettings(draft)
   return group and (support and "role" or "need") or "name", group and (support and 60 or 45) or 0, group
 end
 
+-- Only this opt-in, addon-owned wizard handles navigation. Never route these
+-- keys through the live buff rows or a secure action button.
+local function WizardFocus(w, index)
+  w.navIndex = index
+  local button = w.navControls[index]
+  if not button then w.navOutline:Hide(); return end
+  w.navOutline:ClearAllPoints()
+  w.navOutline:SetPoint("TOPLEFT", button, "TOPLEFT", -3, 3)
+  w.navOutline:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 3, -3)
+  w.navOutline:Show()
+end
+
+local function WizardEligible(button)
+  return button and button:IsShown() and button:IsEnabled()
+end
+
+local function WizardMove(w, delta)
+  local count = #w.navControls
+  local start = w.navIndex or 0
+  if start == 0 and delta < 0 then start = 1 end
+  for offset = 1, count do
+    local index = (start - 1 + delta * offset) % count + 1
+    if WizardEligible(w.navControls[index]) then WizardFocus(w, index); return end
+  end
+  WizardFocus(w, 0)
+end
+
+local function WizardNavigation(w, enabled)
+  enabled = enabled and w:IsShown() and not InCombatLockdown() and not X.PlayerSuspended()
+  w.navActive = enabled == true
+  if not InCombatLockdown() and not w.suppressPropagationReset then w:SetPropagateKeyboardInput(true) end
+  w:EnableKeyboard(w.navActive)
+  w.navButton:SetText(L[w.navActive and "Exit Navigation" or "Keyboard Navigation"])
+  WizardFocus(w, 0)
+  if w.navActive then WizardMove(w, 1) end
+end
+
+-- Match the Settings window's existing viewport-fit policy: full-size
+-- text when space permits, uniformly fit the whole dialog only if needed.
+-- No review rows or controls are clipped away to force a fixed height.
+local function FitWizard(w, height)
+  w.wizardHeight = height
+  w:SetSize(WIZARD_WIDTH, height)
+  local scale = 1
+  local ok, width, screenHeight = pcall(UIParent.GetSize, UIParent)
+  if ok and Readable(width) and Readable(screenHeight) and type(width) == "number"
+      and type(screenHeight) == "number" and width > 12 and screenHeight > 12 then
+    scale = math_min(scale, (width - 12) / WIZARD_WIDTH, (screenHeight - 12) / height)
+  end
+  if w:GetScale() ~= scale then w:SetScale(scale) end
+end
+
+local function ReviewTextHeight(fs, text, width)
+  local height = X.ReadUnitNumber(fs.GetStringHeight, fs)
+  if height and height > 0 then return height end
+  local lines, chars = 0, math.max(1, math_floor(width / 7))
+  for line in (text .. "\n"):gmatch("(.-)\n") do
+    lines = lines + math.max(1, math.ceil(#line:gsub("[\128-\191]", "") / chars))
+  end
+  return math.max(1, lines) * 14
+end
+
+local function BuildReviewRows(w)
+  local labels = { L["Activity"], L["Role"], L["Settings"], L["Group"], L["Alerts"], L["Buffs"] }
+  w.reviewRows = {}
+  for i, label in ipairs(labels) do
+    local row = X.PanelWidget("Frame", nil, w, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    X.UIStyle.Register(row, "section", { alpha=1, border=true })
+    row:EnableMouse(false)
+    row.heading = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    X.UIStyle.Register(row.heading, "section", { font="title" })
+    row.heading:SetWidth(REVIEW_LABEL_WIDTH)
+    row.heading:SetJustifyH("LEFT")
+    row.heading:SetWordWrap(true)
+    row.heading:SetText(label)
+    row.heading:SetPoint("TOPLEFT", row, "TOPLEFT", 10, -8)
+    row.value = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    X.UIStyle.Register(row.value, "section", { font="body" })
+    row.value:SetWidth(REVIEW_VALUE_WIDTH)
+    row.value:SetJustifyH("LEFT")
+    row.value:SetWordWrap(true)
+    row.value:SetPoint("TOPLEFT", row, "TOPLEFT", 134, -8)
+    row:Hide()
+    w.reviewRows[i] = row
+  end
+end
+
+local function ShowReviewRows(w, values)
+  local top = 52
+  for i, row in ipairs(w.reviewRows) do
+    local value = values[i]
+    row.value:SetText(value)
+    local height = math.max(36, 16 + math.max(
+      ReviewTextHeight(row.heading, row.heading:GetText(), REVIEW_LABEL_WIDTH),
+      ReviewTextHeight(row.value, value, REVIEW_VALUE_WIDTH)))
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", w, "TOPLEFT", 18, -top)
+    row:SetPoint("TOPRIGHT", w, "TOPRIGHT", -18, -top)
+    row:SetHeight(height)
+    row:Show()
+    top = top + height + 6
+  end
+  -- Reserve the entire footer after the last wrapped information row.
+  FitWizard(w, math.max(WIZARD_CHOICE_HEIGHT, top + 54))
+end
+
+local function CloseWizard(w)
+  -- Return only for an affirmative wizard exit, never an incidental Hide
+  -- from another display owner, the game, or a lifecycle interruption.
+  if not w:IsShown() then return end
+  w.returnToSettings = true
+  w:Hide()
+end
+
+-- Keyboard terminal actions must not release the current native key event
+-- into chat/game input. Defer one explicit activation (Escape or the
+-- exact focused terminal button), not the next choice or a global binding.
+local function TerminalWizardKey(w, button)
+  if w.terminalPending then return end
+  local draft = w.draft
+  local function Activate()
+    if not w:IsShown() or not w.navActive or w.draft ~= draft
+        or InCombatLockdown() or X.PlayerSuspended() then return end
+    if not button then CloseWizard(w)
+    elseif WizardEligible(button) then button:Click() end
+  end
+  if C_Timer and C_Timer.After then
+    local pending = { draft = draft, button = button }
+    w.terminalPending = pending
+    C_Timer.After(0, function()
+      if w.terminalPending ~= pending then return end
+      w.terminalPending = nil
+      Activate()
+    end)
+  else
+    -- Old hosts without timers keep propagation suppressed through the
+    -- same key dispatch even if the action synchronously dismisses input.
+    w.suppressPropagationReset = true
+    Activate()
+    w.suppressPropagationReset = nil
+  end
+end
+
 function X.WizardPage(n)
   local w = X.wizardFrame
-  if not w or not w.draft then return end
+  if not w or not w.draft or w.terminalPending then return end
   w.page = n
   w.title:SetText(string.format(L["Quick Setup · Step %d of 3"], n))
   w.back:SetShown(n > 1)
   w.next:SetShown(n == 3)
   for i = 1, 3 do w.choice[i]:Hide() end
   if n < 3 then
+    for _,row in ipairs(w.reviewRows) do row:Hide() end
+    FitWizard(w, WIZARD_CHOICE_HEIGHT)
+    w.body:Show()
     w.body:SetText(L[n == 1 and "What do you play most often?" or "What is your primary role?"])
     local field = n == 1 and "activity" or "role"
     for i, option in ipairs(n == 1 and activities or roles) do
       local button, id, label = w.choice[i], option[1], option[2]
       button:SetText((w.draft[field] == id   and   "+ "   or   "") .. L[label])
       button:SetScript("OnClick", function()
+        if InCombatLockdown() or X.PlayerSuspended() or not w.draft or w.terminalPending or w.page ~= n then return end
         w.draft[field], w.draft[field .. "Label"] = id, label
         X.WizardPage(n + 1)
       end)
@@ -65,24 +214,28 @@ function X.WizardPage(n)
     if X.HasKnownBlessings() then names[#names + 1] = L["Blessings"] end
     if #myBuffs > 3 then names[#names + 1] = "…" end
     local sortLabels = { role = "Tanks first", need = "Most buffs needed", name = "Name" }
-    local lines = { L[w.draft.activityLabel] .. " · " .. L[w.draft.roleLabel],
+    local settings = {
       string.format(L["Order: %s · Forecast: %ds (0 = off)"], L[sortLabels[sort]], lead),
-      string.format(L["Smart priority: %s"], L[group and "On" or "Off"]) .. " · "
-        .. string.format(L["Adaptive scan throttle: %s"], L[w.draft.activity == "raid" and "On" or "Off"]),
+      string.format(L["Smart priority: %s"], L[group and "On" or "Off"]) .. " · " ..
+        string.format(L["Adaptive scan throttle: %s"], L[w.draft.activity == "raid" and "On" or "Off"]),
+    }
+    if db.liteMode and lead > 0 then settings[#settings + 1] = L["Forecasts are paused in Lite mode."] end
+    w.body:Hide()
+    ShowReviewRows(w, {
+      L[w.draft.activityLabel], L[w.draft.roleLabel], table.concat(settings, "\n"),
       string.format(L["Group only: %s · Group casts: %s · Pause in cities: %s"],
         L[preset.groupOnly and "On" or "Off"], L[CLASSIC_FEATURES and preset.groupCast and "On" or "Off"],
         L[preset.pauseInCities and "On" or "Off"]),
       L["Quiet alerts and the minimap status are enabled. Buff selections and keybinds are kept."],
       #names > 0 and string.format(L["Your supported buffs: %s"], table.concat(names, ", "))
         or L["No supported buffs in your spellbook."],
-    }
-    if db.liteMode and lead > 0 then lines[#lines + 1] = L["Forecasts are paused in Lite mode."] end
-    w.body:SetText(table.concat(lines, "\n\n"))
+    })
   end
+  if w.navActive then WizardFocus(w, 0); WizardMove(w, 1) end
 end
 
 local function FinishSetup(w)
-  if InCombatLockdown() or X.PlayerSuspended() or not w.draft or w.page ~= 3 then return end
+  if InCombatLockdown() or X.PlayerSuspended() or not w.draft or w.terminalPending or w.page ~= 3 then return end
   local ok, why = X.ApplyPreset(w.draft.activity)
   if not ok then
     -- A refused preset (for example a save from a newer version) must not
@@ -95,7 +248,7 @@ local function FinishSetup(w)
   db.sortMode, db.forecastSeconds, db.smartPriority = DraftSettings(w.draft)
   db.scanThrottle = w.draft.activity == "raid"
   db.visualAlerts, db.statusMinimap, db.wizardSeen = true, true, true
-  w:Hide()
+  CloseWizard(w)
   ApplyGeometry()
   ApplyAppearance()
   X.ApplyRowLayout()
@@ -106,7 +259,7 @@ local function FinishSetup(w)
   Print(L["Quick Setup is complete. Use /br firstcast for a guided first cast."])
 end
 
-function X.OpenWizard()
+function X.OpenWizard(navigate, deferNavigation)
   if not db or X.PlayerSuspended() then return end
   if InCombatLockdown() then
     Print(L["Quick Setup is unavailable in combat."])
@@ -116,20 +269,27 @@ function X.OpenWizard()
   if not w then
     w = X.PanelWidget("Frame", "BuffRadarWizard", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     X.wizardFrame = w
-    w:SetSize(422, 334)
+    w:Hide()
+    FitWizard(w, WIZARD_CHOICE_HEIGHT)
     w:SetPoint("CENTER")
     w:SetClampedToScreen(true)
-    w:SetFrameStrata("DIALOG")
+    -- Settings has elevated child scroll panels. The wizard is its own
+    -- opaque, mouse-owning foreground dialog, never a peer layered below
+    -- those controls. Its own children are raised above its backdrop.
+    w:SetFrameStrata("FULLSCREEN_DIALOG")
+    w:SetFrameLevel(math.max(w:GetFrameLevel() or 0, 30))
     w:EnableMouse(true)
-    X.UIStyle.Register(w,"panel")
+    X.UIStyle.Register(w,"panel",{palette=true,alpha=1,border=true})
     w.title = w:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    X.UIStyle.Register(w.title,"section",{font="title"})
+    X.UIStyle.Register(w.title,"section",{font="title",palette=true,themeText="title"})
     w.title:SetPoint("TOP", 0, -17)
     w.body = w:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    X.UIStyle.Register(w.body,"section",{font="body",palette=true})
     w.body:SetPoint("TOPLEFT", 20, -54)
     w.body:SetPoint("TOPRIGHT", -20, -54)
     w.body:SetJustifyH("LEFT")
     w.body:SetWordWrap(true)
+    BuildReviewRows(w)
     w.choice = {}
     for i = 1, 3 do
       local b = X.PanelWidget("Button", nil, w, "UIPanelButtonTemplate")
@@ -141,7 +301,9 @@ function X.OpenWizard()
     w.back:SetSize(94, 24)
     w.back:SetPoint("BOTTOMLEFT", 16, 14)
     w.back:SetText(L["Back"])
-    w.back:SetScript("OnClick", function() X.WizardPage(w.page - 1) end)
+    w.back:SetScript("OnClick", function()
+      if not InCombatLockdown() and not X.PlayerSuspended() and w.draft and not w.terminalPending and w.page > 1 then X.WizardPage(w.page - 1) end
+    end)
     w.next = X.PanelWidget("Button", nil, w, "UIPanelButtonTemplate")
     w.next:SetSize(112, 24)
     w.next:SetPoint("BOTTOMRIGHT", -16, 14)
@@ -149,14 +311,104 @@ function X.OpenWizard()
     w.next:SetScript("OnClick", function() FinishSetup(w) end)
     local close = X.PanelWidget("Button", nil, w, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -5, -5)
-    close:SetScript("OnClick", function() w:Hide() end)
+    close:SetScript("OnClick", function() CloseWizard(w) end)
     w.close = close
-    w:SetScript("OnHide", function() w.draft = nil end)
+    w.navButton = X.PanelWidget("Button", nil, w, "UIPanelButtonTemplate")
+    w.navButton:SetSize(190, 24)
+    w.navButton:SetPoint("BOTTOM", w, "BOTTOM", 0, 14)
+    w.navButton:SetText(L["Keyboard Navigation"])
+    w.navButton:SetScript("OnClick", function()
+      if not w.terminalPending then
+        w.navigationPending = nil
+        WizardNavigation(w, not w.navActive)
+      end
+    end)
+    w.navControls = { w.choice[1], w.choice[2], w.choice[3], w.back, w.next, w.navButton, w.close }
+    for _,button in ipairs(w.navControls) do
+      button:SetFrameStrata("FULLSCREEN_DIALOG")
+      button:SetFrameLevel(w:GetFrameLevel()+1)
+      button:EnableMouse(true)
+    end
+    w.navOutline = X.PanelWidget("Frame", nil, w, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    X.UIStyle.Register(w.navOutline, "section", {selected=true, alpha=0})
+    w.navOutline:SetFrameStrata("FULLSCREEN_DIALOG")
+    w.navOutline:SetFrameLevel(w:GetFrameLevel()+10)
+    w.navOutline:EnableMouse(false)
+    w.navOutline:Hide()
+    w:EnableKeyboard(false)
+    w:SetScript("OnKeyDown", function(self, key)
+      if not self.navActive or not self:IsShown() or InCombatLockdown() or X.PlayerSuspended() then return end
+      if self.terminalPending then
+        self:SetPropagateKeyboardInput(not (key == "ESCAPE" or key == "TAB" or key == "ENTER" or key == "SPACE"))
+        return
+      end
+      if key == "ESCAPE" then
+        self:SetPropagateKeyboardInput(false)
+        TerminalWizardKey(self)
+      elseif key == "TAB" then
+        self:SetPropagateKeyboardInput(false)
+        WizardMove(self, IsShiftKeyDown and IsShiftKeyDown() and -1 or 1)
+      elseif key == "ENTER" or key == "SPACE" then
+        self:SetPropagateKeyboardInput(false)
+        local button = self.navControls[self.navIndex]
+        if WizardEligible(button) then
+          if button == self.close or button == self.next or button == self.navButton then
+            TerminalWizardKey(self, button)
+          else
+            button:Click()
+          end
+        else WizardMove(self, 1) end
+      else self:SetPropagateKeyboardInput(true) end
+    end)
+    w:RegisterEvent("PLAYER_REGEN_DISABLED")
+    w:RegisterEvent("PLAYER_DEAD")
+    w:RegisterEvent("DISPLAY_SIZE_CHANGED")
+    w:RegisterEvent("UI_SCALE_CHANGED")
+    w:SetScript("OnEvent", function(self, event)
+      if not self:IsShown() then return end
+      if event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
+        if not InCombatLockdown() and not X.PlayerSuspended() then FitWizard(self, self.wizardHeight) end
+      else
+        -- Keep the existing cancel-only behavior: interruption cannot commit.
+        self:Hide()
+      end
+    end)
+    w:SetScript("OnHide", function(self)
+      local token, resume = self.settingsReturn, self.returnToSettings == true
+      self.settingsReturn, self.returnToSettings, self.terminalPending, self.navigationPending = nil, nil, nil, nil
+      WizardNavigation(self, false)
+      self.draft = nil
+      if token and X.EndSettingsWizard then X.EndSettingsWizard(token, resume) end
+    end)
     if UISpecialFrames then table.insert(UISpecialFrames, "BuffRadarWizard") end
   end
-  w.draft = {}
+  if not w:IsShown() and X.SuspendSettingsForWizard then
+    w.settingsReturn = X.SuspendSettingsForWizard()
+  end
+  w.draft, w.terminalPending, w.navigationPending = {}, nil, nil
   X.WizardPage(1)
   w:Show()
+  if navigate and deferNavigation and C_Timer and C_Timer.After then
+    -- A slash command is submitted with Enter. Do not enable a newly
+    -- shown keyboard owner until that submission event has unwound.
+    WizardNavigation(w, false)
+    local draft = w.draft
+    w.navigationPending = draft
+    C_Timer.After(0, function()
+      if w.navigationPending ~= draft then return end
+      w.navigationPending = nil
+      if w:IsShown() and w.draft == draft then WizardNavigation(w, true) end
+    end)
+  else
+    WizardNavigation(w, navigate == true)
+  end
+end
+
+function X.CancelWizardForSettings()
+  local w = X.wizardFrame
+  if w and w:IsShown() then
+    w:Hide()
+  end
 end
 
 -- Apply a color theme (1.8.0). Defined here because it needs

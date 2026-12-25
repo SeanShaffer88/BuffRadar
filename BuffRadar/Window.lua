@@ -10,11 +10,11 @@ local db
 X.OnDBLoaded(function(value) db = value end)
 
 local L, Print, IsOn, QueueRefresh = X.L, X.Print, core.IsOn, core.QueueRefresh
-local Bind, SpellIcon, SpellName = core.Bind, core.SpellIcon, core.SpellName
-local Readable, SafeString, Ignore = X.Readable, core.SafeString, X.Ignore
+local Bind, SpellIcon = core.Bind, core.SpellIcon
+local SafeString, Ignore = core.SafeString, X.Ignore
 local myBuffs, myBlessing = core.Buffs, core.BlessingsByClass
-local ALL, BUFF_DEFS, CLASSIC_FEATURES = X.ALL, X.BUFF_DEFS, X.classic
-local math_floor, math_min, math_max, math_ceil, math_huge = math.floor, math.min, math.max, math.ceil, math.huge
+local CLASSIC_FEATURES = X.classic
+local math_floor, math_min, math_max, math_ceil = math.floor, math.min, math.max, math.ceil
 local string_format, table_sort = string.format, table.sort
 local wipe = wipe or function(t) for k in pairs(t) do t[k] = nil end return t end
 local GetTime, InCombatLockdown, UnitLevel = GetTime, InCombatLockdown, UnitLevel
@@ -26,7 +26,7 @@ local ROW_H     = 24
 local WIDTH     = X.Settings.Defaults.width
 local MIN_WIDTH, MAX_WIDTH = X.Settings.MinWidth, X.Settings.MaxWidth
 local HEADER_H  = 24
-local MAX_ICONS = 5
+local MAX_ICONS = X.WindowRows.IconCount
 local GRID_CELL = 38  -- portrait-grid button size (layoutMode = "grid")
 local function Minimal() return db and db.minimalChrome end
 local function Grid() return db and db.layoutMode == "grid" end
@@ -49,7 +49,8 @@ local grip, leftGrip, widthHandle, groupBtn, pill
 local simpleApplied, simpleNextLabel, simpleNextTexture, simpleNextShown, simpleVisualPending
 local advancedFrameNames = {
   "BuffRadarNearbyDiagnostics", "BuffRadarSupplies", "BuffRadarFirstCast",
-  "BuffRadarWizard", "BuffRadarExportFrame", "BuffRadarDebuffWatch",
+  -- Quick Setup is an everyday Basic-mode action, not an advanced surface.
+  "BuffRadarExportFrame", "BuffRadarDebuffWatch",
   "BuffRadarReadyCheck", "BuffRadarBlessingPreferences", "BuffRadarDailyOptions",
   "BuffRadarAssignmentPicker", "BuffRadarPractice", "BuffRadarBlockerExceptionEditor",
   "BuffRadarAssignmentBlockers", "BuffRadarAssignmentRoleEditor", "BuffRadarAssignmentPreview",
@@ -72,16 +73,6 @@ end
 local titleLayoutState, titleKey, geometryPending, appearancePending, flashPending
 local currentAlpha, pillPeek, groupWrapped
 local lastCounterSession, lastCounterTotal, lastCounterRoom
-local themePreview
-
-local function OwnsThemePreview(owner)
-  return owner and owner == themePreview and db == owner.db
-    and X.Preferences.Generation() == owner.generation
-    and not InCombatLockdown() and not X.PlayerSuspended() and X.Settings.SaveState() ~= "future"
-    and db.theme == owner.theme and db.autoThemePriority == owner.priority
-    and db.bgColor[1] == owner.color[1] and db.bgColor[2] == owner.color[2] and db.bgColor[3] == owner.color[3]
-end
-
 -- Widget writes only when the value actually changes (no redundant redraws).
 local function SetTextIfChanged(fs, text)
   if fs.cText ~= text then fs.cText = text; fs:SetText(text) end
@@ -188,141 +179,11 @@ function X.UpdateFade()
   end
 end
 
--- Anchor at the growing edge's opposite corner so row count changes never
--- move the saved position. Legacy anchors are converted when restored.
-local function SavePosition()
-  -- A self-sizing grid sits alignOffset inside its full-width spot; the
-  -- saved point always describes the full-width spot (see ApplyGeometry).
-  local offset = frame.alignOffset or 0
-  if db.growUp then
-    -- Grow-up form: the bottom-left corner is the anchor (see X.ApplyAnchor).
-    local left, bottom = frame:GetLeft(), frame:GetBottom()
-    if left and bottom then
-      frame:ClearAllPoints()
-      frame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, bottom)
-      db.point = { "BOTTOMLEFT", "BOTTOMLEFT", left - offset, bottom }
-      if db.charPoint then
-        local k = X.CharKey()
-        X.SaveCharacterPoint(k)
-      end
-      return
-    end
-  end
-  local left, top = frame:GetLeft(), frame:GetTop()
-  if left and top then
-    -- Store the top-left corner in screen coordinates (origin bottom-left;
-    -- GetLeft/GetTop and SetPoint offsets use the same coordinate system
-    -- for this frame). Re-anchor in that form right away, too:
-    -- StopMovingOrSizing can leave the frame anchored by whatever point
-    -- the drag used, which would bring the jumping back until next reload.
-    frame:ClearAllPoints()
-    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
-    db.point = { "TOPLEFT", "BOTTOMLEFT", left - offset, top }
-  else
-    -- Position not measurable yet (frame never laid out): keep whatever
-    -- anchor the drag left rather than saving nothing. RestorePosition
-    -- converts a non-TOPLEFT anchor like this one on the next load.
-    local p, _, rp, x, y = frame:GetPoint()
-    if p then db.point = { p, rp, x, y } end
-  end
-  if db.charPoint then
-    local k = X.CharKey()
-    if db.point then X.SaveCharacterPoint(k) end
-  end
-end
-
--- Where a named anchor point sits inside a frame, as fractions of its
--- width (from the left edge) and height (from the bottom edge).
-local POINT_FRACTION = {
-  TOPLEFT = { 0, 1 },     TOP = { 0.5, 1 },   TOPRIGHT = { 1, 1 },
-  LEFT = { 0, 0.5 },      CENTER = { 0.5, 0.5 }, RIGHT = { 1, 0.5 },
-  BOTTOMLEFT = { 0, 0 },  BOTTOM = { 0.5, 0 },   BOTTOMRIGHT = { 1, 0 },
-}
-
-local function UsablePoint(point, widget)
-  if not X.Settings.CopyPoint(point) then return false end
-  local to, from = POINT_FRACTION[point[1]], POINT_FRACTION[point[2]]
-  local width = X.ReadUnitNumber(UIParent.GetWidth, UIParent)
-  local height = X.ReadUnitNumber(UIParent.GetHeight, UIParent)
-  if not width or width <= 0 or not height or height <= 0 then return true end
-  local scale = X.ReadUnitNumber(widget.GetScale, widget) or 1
-  local w, h = X.ReadUnitNumber(widget.GetWidth, widget), X.ReadUnitNumber(widget.GetHeight, widget)
-  if not w or not h or w <= 0 or h <= 0 then return true end
-  local left = from[1] * width + (point[3] - to[1] * w) * scale
-  local bottom = from[2] * height + (point[4] - to[2] * h) * scale
-  return left < width and bottom < height and left + w * scale > 0 and bottom + h * scale > 0
-end
-
--- Forget the saved window spot (shared and per-character), so the next
--- RestorePosition lands on the default anchor.
-local function ClearSavedPoint()
-  db.point = nil
-  if db.charPoint then
-    local k = X.CharKey()
-    if k then db.pointByChar[k] = nil end
-  end
-end
-
-local function PlaceSavedPosition()
-  if db.charPoint then
-    local k = X.CharKey()
-    if k and db.pointByChar[k] then db.point = db.pointByChar[k] end
-  end
-  frame:ClearAllPoints()
-  if db.point and not UsablePoint(db.point, frame) then ClearSavedPoint() end
-  local offset = frame.alignOffset or 0  -- self-sizing grid alignment (ApplyGeometry)
-  if db.growUp and db.point and db.point[1] == "BOTTOMLEFT" then
-    -- Grow-up form (1.8.0): restore the bottom anchor as saved.
-    frame:SetPoint("BOTTOMLEFT", UIParent, db.point[2], db.point[3] + offset, db.point[4])
-    return
-  end
-  if not db.point then
-    -- Default spot, in top-left form: the pre-1.3.1 default anchored the
-    -- frame's LEFT point at (40, 80) from the screen's left edge; at the
-    -- height the frame is built with, that puts the top-left corner half
-    -- a build-height above it.
-    frame:SetPoint("TOPLEFT", UIParent, "LEFT", 40 + offset, 80 + (HEADER_H + 30) / 2)
-    return
-  end
-  local p, rp, x, y = db.point[1], db.point[2], db.point[3], db.point[4]
-  local f = POINT_FRACTION[p]
-  if p == "TOPLEFT" or not f then
-    frame:SetPoint(p, UIParent, rp, x + offset, y)
-    return
-  end
-  -- Legacy save (1.3.0 and earlier stored the drag anchor verbatim, e.g.
-  -- LEFT or CENTER): convert it to a TOPLEFT anchor against the same
-  -- point of UIParent. The top-left corner sits (-fx * W, (1 - fy) * H)
-  -- from the old anchor point, so with the frame's current size the
-  -- window does not move at all in this conversion -- it just stops
-  -- moving afterwards, when its height starts changing. The height at
-  -- drag time was never saved, so this preserves the position as
-  -- restored now, not necessarily the exact top edge seen while dragging.
-  local w, h = frame:GetWidth(), frame:GetHeight()
-  db.point = { "TOPLEFT", rp, x - f[1] * w, y + (1 - f[2]) * h }
-  frame:SetPoint("TOPLEFT", UIParent, rp, db.point[3], db.point[4])
-end
-
-local function RestorePosition()
-  if not X.SecureWriteAllowed() then return end
-  if not pcall(PlaceSavedPosition) then
-    ClearSavedPoint()
-    PlaceSavedPosition()
-  end
-end
-
-function X.SaveCharacterPoint(key)
-  if key and X.Settings.PlainString(key, 128) and X.Settings.CanAdd(db.pointByChar, "pointByChar", key) then
-    db.pointByChar[key] = X.Settings.CopyPoint(db.point)
-  end
-end
-
-function X.ResetWindowPosition()
-  if not X.SecureWriteAllowed() then return false end
-  ClearSavedPoint()
-  if frame then RestorePosition() end
-  return true
-end
+-- Position operations take the live frame from its sole owner.
+local position = X.WindowPosition
+local function SavePosition() position.Save(frame) end
+local function RestorePosition() position.Restore(frame) end
+function X.ResetWindowPosition() return position.Reset(frame) end
 
 local function InstallCombatDriver(button, snippet)
   if not RegisterStateDriver or not X.SecureWriteAllowed() then return false end
@@ -647,139 +508,7 @@ function X.ClearKeybindCasts()
   if X.RefreshSelectedStatus then X.RefreshSelectedStatus() end
 end
 
-local function ClassColor(class)
-  local c = (CUSTOM_CLASS_COLORS and CUSTOM_CLASS_COLORS[class])
-         or (RAID_CLASS_COLORS and RAID_CLASS_COLORS[class])
-  if c then return c.r, c.g, c.b end
-  return 1, 1, 1
-end
-
-local function Row_OnEnter(self)
-  if not self.entry then return end
-  local e = self.entry
-  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-  if X.UnitPresent(e.unit) and X.UnitGUIDOf(e.unit) == e.guid then
-    GameTooltip:SetUnit(e.unit)
-  else
-    GameTooltip:AddLine(e.name)
-  end
-  GameTooltip:AddLine(" ")
-  if e.everyone then
-    GameTooltip:AddLine(L["Greyed: dead, offline or out of range -- nothing to cast right now."], 0.7, 0.7, 0.7, true)
-  else
-    GameTooltip:AddLine(string_format(L["Click to cast: %s"], "|cff00ff00" .. (self.bSpellText or e.missing[1]) .. "|r"))
-  end
-  if nextBtn and nextBtn.entry == e and core.KeybindText then
-    GameTooltip:AddLine(string_format(L["Cast next buff: %s"], core.KeybindText()))
-  end
-  if db.modClick and CLASSIC_FEATURES then
-    local gs = self.bGroupText or self.bGroupSpell
-    if gs then
-      GameTooltip:AddLine(string_format(L["Shift-click to cast: %s"], "|cff00ff00" .. gs .. "|r"))
-    end
-    if self.bOfferReason then GameTooltip:AddLine(self.bOfferReason, 1, 0.7, 0.3, true) end
-  end
-  if e.groupCast then
-    GameTooltip:AddLine(L["Group version — one cast buffs the whole party."], 0.4, 0.8, 1)
-  end
-  -- Tooltip detail (1.10.0): minimal stops at the cast line.
-  if db.tooltipLevel == "minimal" then GameTooltip:Show() return end
-  GameTooltip:AddLine(L["Right-click to ignore this player."], 0.6, 0.6, 0.6)
-  GameTooltip:AddLine(L["Shift-right-click to ignore for this session only."], 0.6, 0.6, 0.6)
-  GameTooltip:AddLine(L["Alt-right-click to see why they're listed."], 0.6, 0.6, 0.6)
-  GameTooltip:AddLine(L["Ctrl-right-click to assist them (target their target)."], 0.6, 0.6, 0.6)
-  if e.buffedYou and X.buffedMe then
-    local record = X.buffedMe[e.fullName] or X.buffedMe[e.sortName]
-    if record and record.names and next(record.names) then
-      local list = {}
-      for spell in pairs(record.names) do list[#list + 1] = spell end
-      table_sort(list)
-      GameTooltip:AddLine(string_format(L["Buffed you recently: %s"], table.concat(list, ", ")), 0.4, 0.9, 0.4, true)
-    end
-  end
-  -- Buff locks (1.30.0): say why the row is listed despite the buff.
-  if e.locked and e.lockList then
-    GameTooltip:AddLine(string_format(L["Always listed: %s (buff lock — /br unhold releases it)"],
-      table.concat(e.lockList, ", ")), 1, 0.8, 0.4, true)
-  end
-  if #e.missing > 1 then
-    local rest = {}
-    for i = 2, #e.missing do rest[#rest + 1] = e.missing[i] end
-    GameTooltip:AddLine(string_format(L["Still needs: %s"], table.concat(rest, ", ")), 0.8, 0.8, 0.8, true)
-  end
-  -- The full picture (1.7.0): buffs this player HAS from your set, with
-  -- the time left on each, soonest first — so a hover answers "what do
-  -- they still need, and what's about to run out?" in one look.
-  if X.UnitPresent(e.unit) then
-    local missSet = {}
-    for _, m in ipairs(e.missing) do missSet[m] = true end
-    -- Caster attribution (1.30.0): when a held buff was cast by someone
-    -- else, the tooltip says who -- so you know whether it's yours to
-    -- refresh or a teammate's.
-    local casters = (db.tooltipCasters ~= false and X.ReadHeldCasters)
-      and X.ReadHeldCasters(e.unit) or nil
-    local have, seenHave = {}, {}
-    for _, def in ipairs(myBuffs) do
-      local nm = def.name
-      if nm and not seenHave[nm] and not missSet[nm] then
-        seenHave[nm] = true
-        local left = X.Remaining(e.unit, nm)
-        if left and left < math_huge and left > 0 then
-          have[#have + 1] = { name = nm, left = left }
-        end
-      end
-    end
-    table_sort(have, function(x, y) return x.left < y.left end)
-    for i = 1, math_min(6, #have) do
-      local h = have[i]
-      local t = h.left >= 90 and string_format(L["~%dm left"], math_floor(h.left / 60))
-        or string_format(L["~%ds left"], math_floor(h.left))
-      local hc = casters and casters[h.name]
-      if hc and hc.by then
-        t = t .. " · " .. string_format(L["cast by %s"], hc.by)
-      end
-      GameTooltip:AddLine(h.name .. " — " .. t, 0.55, 0.85, 0.55)
-    end
-  end
-  -- Full tooltips (1.10.0) add the context lines: class and group, the
-  -- range in words, and which other classes could cast the first buff.
-  if db.tooltipLevel == "full" then
-    local bits = {}
-    if e.class then bits[#bits + 1] = e.class:sub(1, 1) .. e.class:sub(2):lower() end
-    bits[#bits + 1] = e.group and "In your group" or "Nearby, not in your group"
-    bits[#bits + 1] = e.approximateRange and L["Estimated range"] or "in cast range"
-    GameTooltip:AddLine(table.concat(bits, " · "), 0.7, 0.7, 0.7)
-    -- Which other classes could cast the first missing buff: scanned
-    -- from the definitions on the spot (a hover is rare; no state kept).
-    local _, myClass = UnitClass("player")
-    local names, seenCls = {}, {}
-    for _, d in ipairs(BUFF_DEFS) do
-      local dn
-      if d.choices then dn = SpellName(d.choices[1][1], d.choices[1][2])
-      else dn = SpellName(d.id, d.name) end
-      if dn == e.missing[1] then
-        for c in pairs(d.classes or ALL) do
-          if c ~= myClass and not seenCls[c] then
-            seenCls[c] = true
-            names[#names + 1] = c:sub(1, 1) .. c:sub(2):lower()
-          end
-        end
-      end
-    end
-    table_sort(names)
-    if #names > 0 then
-      GameTooltip:AddLine(string.format(L["Also castable by: %s"], table.concat(names, ", ")), 0.7, 0.7, 0.7, true)
-    end
-  end
-  GameTooltip:Show()
-end
-
--- The name field stops this far short of the row's right edge to leave
--- room for the buff icons; it follows the icon size (1.10.0).
-local function IconInset()
-  local isz = (db.iconSize or 0) > 0 and db.iconSize or (db.compact and 12 or 16)
-  return MAX_ICONS * (isz + 2) + 4
-end
+local function Row_OnEnter(self) X.WindowRows.OnEnter(self, nextBtn) end
 
 local function RowMouseHeld()
   for button, expires in pairs(rowMouseButtons) do
@@ -905,74 +634,6 @@ local function EndRowMouseHold(_, button)
   rowMouseButtons[button] = nil
 end
 
-local function BuildRowVisuals(b)
-  b.portrait = b:CreateTexture(nil, "ARTWORK")
-  b.portrait:SetSize(ROW_H - 2, ROW_H - 2)
-  b.portrait:SetPoint("LEFT", 1, 0)
-  if b.CreateMaskTexture and b.portrait.AddMaskTexture then
-    local m = b:CreateMaskTexture()
-    m:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask",
-                 "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    m:SetAllPoints(b.portrait)
-    b.portrait:AddMaskTexture(m)
-  end
-
-  b.cMissing = {}  -- render cache: icons currently drawn
-  b.icons = {}
-  for j = 1, MAX_ICONS do
-    local t = b:CreateTexture(nil, "ARTWORK")
-    t:SetSize(16, 16)
-    t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    if j == 1 then
-      t:SetPoint("RIGHT", b, "RIGHT", -2, 0)
-    else
-      t:SetPoint("RIGHT", b.icons[j - 1], "LEFT", -2, 0)
-    end
-    b.icons[j] = t
-  end
-
-  b.name = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  b.name:SetPoint("LEFT", b.portrait, "RIGHT", 6, 0)
-  b.name:SetPoint("RIGHT", b, "RIGHT", -(IconInset()), 0)
-  b.name:SetJustifyH("LEFT")
-  if b.name.SetWordWrap then b.name:SetWordWrap(false) end
-  -- "out of range" under the name of a greyed row, so the state doesn't rest
-  -- on color alone (RenderRow moves the name up to make room).
-  -- Duration bar (1.8.0): a thin bar along the row's bottom edge showing
-  -- how much of a 30-minute span the expiring buff has left.
-  -- Selected player (gamepad D-pad / Select next or previous player).
-  b.selection = b:CreateTexture(nil, "BACKGROUND")
-  b.selection:SetTexture("Interface\\Buttons\\WHITE8X8")
-  b.selection:SetAllPoints(b)
-  b.selection:SetVertexColor(1, 0.82, 0, 0.22)
-  b.selection:Hide()
-  b.tint = b:CreateTexture(nil, "OVERLAY")
-  b.tint:SetTexture("Interface\\Buttons\\WHITE8X8")
-  b.tint:SetPoint("TOPLEFT", b, "TOPLEFT", 0, -1)
-  b.tint:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 1)
-  b.tint:SetWidth(3)
-  b.tint:Hide()
-  b.bar = b:CreateTexture(nil, "ARTWORK")
-  b.bar:SetTexture("Interface\\Buttons\\WHITE8X8")
-  b.bar:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 2, 1)
-  b.bar:SetHeight(3)
-  b.bar:SetWidth(10)
-  b.bar:Hide()
-  -- Raid marker badge (1.8.0): the player's raid target icon, drawn over
-  -- the portrait's top-left corner.
-  b.marker = b:CreateTexture(nil, "OVERLAY")
-  b.marker:SetSize(12, 12)
-  b.marker:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
-  b.marker:Hide()
-
-  -- Short status tag under the name ("recently rezzed"); shares the slot
-  -- with the out-of-range label, which wins when both would apply.
-  b.tag = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  b.tag:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -1)
-  b.tag:SetTextColor(1, 0.85, 0.4)
-  b.tag:Hide()
-end
-
 local function CreateRow(i)
   local b = CreateFrame("Button", "BuffRadarRow" .. i, frame,
                         "SecureActionButtonTemplate,SecureHandlerStateTemplate")
@@ -1002,7 +663,7 @@ local function CreateRow(i)
     end
   ]])
 
-  BuildRowVisuals(b)
+  X.WindowRows.Build(b)
   X.UIStyle.Register(b, "row")
 
   -- HookScript, never SetScript: SetScript would REPLACE the
@@ -1022,141 +683,7 @@ local function CreateRow(i)
   rows[i] = b
 end
 
--- Color themes (1.8.0): a theme is a background color + border color pair.
--- Picking one sets both; picking a custom background color afterwards
--- switches the theme back to "custom" (border returns to the default).
-
--- Saved themes (1.10.0): your own background + border pairs, kept in
--- db.customThemes, usable anywhere a built-in theme is.
-function X.SavedTheme(name)
-  if not db or not name then return nil end
-  local id = name:lower()
-  if X.THEMES[id] or id == "custom" then return nil end
-  for _, t in ipairs(db.customThemes or {}) do
-    if t.name:lower() == id then
-      return { label = t.name, bg = t.bg, border = t.border }
-    end
-  end
-  return nil
-end
-
-function X.ThemeDef(name)
-  if not name then return nil end
-  return X.THEMES[name:lower()] or X.SavedTheme(name)
-end
-
--- The cycle order: built-in themes followed by your saved themes.
-function X.ThemeOrder()
-  local order = {}
-  for _, k in ipairs(X.THEME_ORDER) do order[#order + 1] = k end
-  if db then
-    for _, t in ipairs(db.customThemes or {}) do
-      local id = t.name:lower()
-      if not X.THEMES[id] and id ~= "custom" then order[#order + 1] = t.name end
-    end
-  end
-  return order
-end
-
-function X.EffectiveTheme()
-  if OwnsThemePreview(themePreview) then return X.ThemeCandidate(themePreview.selected) end
-  if db and db.theme == X.AUTO_THEME_ID then
-    return X.THEMES[X.autoThemeResolved or "midnight"]
-  end
-  return db and X.ThemeDef(db.theme)
-end
-
-function X.ThemeBorder()
-  local t = X.EffectiveTheme()
-  if t then return t.border end
-  return { 0.35, 0.55, 0.8 }
-end
-
-function X.ThemeBackground()
-  local candidate = OwnsThemePreview(themePreview) and X.ThemeCandidate(themePreview.selected)
-  if candidate then return candidate.bg end
-  if db and db.theme == X.AUTO_THEME_ID then
-    return X.EffectiveTheme().bg
-  end
-  return db and db.bgColor or X.Settings.Defaults.bgColor
-end
-
-function X.ThemeLabel(detail)
-  if db and db.theme == X.AUTO_THEME_ID then
-    if detail then
-      return string_format(L["Auto (%s)"], X.THEMES[X.autoThemeResolved or "midnight"].label)
-    end
-    return L["Auto"]
-  end
-  local t = db and X.ThemeDef(db.theme)
-  return t and t.label or "Custom"
-end
-
-function X.AutoThemePriority()
-  return X.Settings.AutoThemeOrder(db and db.autoThemePriority)
-end
-
-function X.MoveAutoThemePriority(palette, offset)
-  if not db or (offset ~= -1 and offset ~= 1) then return false end
-  local order = X.AutoThemePriority()
-  for i, entry in ipairs(order) do
-    if entry[2] == palette then
-      local nextIndex = i + offset
-      if not order[nextIndex] then return false end
-      order[i], order[nextIndex] = order[nextIndex], entry
-      db.autoThemePriority = X.Settings.EncodeAutoThemeOrder(order)
-      X.ResolveAutoTheme()
-      return true
-    end
-  end
-  return false
-end
-
-function X.ResetAutoThemePriority()
-  if not db then return false end
-  local changed = db.autoThemePriority ~= ""
-  db.autoThemePriority = ""
-  X.ResolveAutoTheme()
-  return changed
-end
-
-function X.AutoThemeStatus()
-  if not db or db.theme ~= X.AUTO_THEME_ID then
-    return string_format(L["Auto is off. Current theme: %s."], X.ThemeLabel())
-  end
-  if not X.autoThemeAddon then return L["No supported UI addon is loaded. Using Midnight."] end
-  return string_format(L["Selected: %s (%s)"], X.THEMES[X.autoThemeResolved or "midnight"].label, X.autoThemeAddon)
-end
-
--- Grow-up (1.8.0): normally the window hangs from its top-left corner and
--- the list grows downward. With grow-up on, the window stands on its
--- bottom-left corner instead, so the list grows upward and the bottom
--- edge never moves. The saved point records which form it holds.
-function X.ApplyAnchor()
-  -- The main frame is protected: no anchor writes during combat lockdown.
-  if not frame or not X.SecureWriteAllowed() then return false end
-  local left = frame:GetLeft()
-  if not left then return end
-  local offset = frame.alignOffset or 0  -- saved point = the full-width spot
-  if db.growUp then
-    local bottom = frame:GetBottom()
-    if not bottom then return end
-    frame:ClearAllPoints()
-    frame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, bottom)
-    db.point = { "BOTTOMLEFT", "BOTTOMLEFT", left - offset, bottom }
-  else
-    local top = frame:GetTop()
-    if not top then return end
-    frame:ClearAllPoints()
-    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
-    db.point = { "TOPLEFT", "BOTTOMLEFT", left - offset, top }
-  end
-  if db.charPoint then
-    local k = X.CharKey()
-    X.SaveCharacterPoint(k)
-  end
-end
-
+function X.ApplyAnchor() return position.ApplyAnchor(frame) end
 -- Title suffix (1.12.0): "(update pending)" while a size/scale change waits
 -- for combat to end; "(data hidden)" while the game is withholding aura
 -- data from addons (secret values), so a stale-looking list has a reason.
@@ -1174,55 +701,6 @@ end
 
 -- Width and scale. The window holds secure row buttons, so its size can't
 -- change in combat; callers retry after combat (PLAYER_REGEN_ENABLED).
-function X.PanelWidget(kind, name, parent, template)
-  local ok, widget = pcall(CreateFrame, kind, name, parent, template)
-  if not ok or not widget then
-    widget = CreateFrame(kind, name, parent)
-    if template == "UIPanelCloseButton" then widget:SetSize(22, 22) end
-  end
-  if kind == "EditBox" and widget.SetFontObject then widget:SetFontObject(GameFontHighlight) end
-  local role
-  if template == "UIPanelCloseButton" then role = "close"
-  elseif template == "UIPanelButtonTemplate" or template == "PanelTabButtonTemplate" then role = "button"
-  elseif template == "InputBoxTemplate" then role = "edit"
-  elseif template == "ButtonFrameTemplate" then role = "panel" end
-  if role then X.UIStyle.Register(widget, role) end
-  return widget
-end
-
-do
-  local panels = {}
-  local function RestorePanel(widget, key, offset)
-    local point = db.rememberPanelPositions and db.panelPoints[key]
-    widget:ClearAllPoints()
-    if point and UsablePoint(point, widget) and pcall(widget.SetPoint, widget, point[1], UIParent, point[2], point[3], point[4]) then return end
-    db.panelPoints[key] = nil
-    widget:SetPoint("CENTER", UIParent, "CENTER", 0, offset)
-  end
-
-  function X.BindPanelPosition(widget, key, offset)
-    panels[key] = { frame = widget, offset = offset }
-    RestorePanel(widget, key, offset)
-    widget:HookScript("OnShow", function(self) RestorePanel(self, key, offset) end)
-    widget:SetScript("OnDragStop", function(self)
-      self:StopMovingOrSizing()
-      if db.rememberPanelPositions then
-        local p, relative, rp, x, y = self:GetPoint(1)
-        if relative == UIParent then db.panelPoints[key] = X.Settings.CopyPoint({ p, rp, x, y }) end
-      end
-    end)
-  end
-
-  function X.PanelPositions(mode)
-    if mode == "on" then db.rememberPanelPositions = true
-    elseif mode == "off" or mode == "reset" then
-      if mode == "off" then db.rememberPanelPositions = false end
-      wipe(db.panelPoints)
-      for key, info in pairs(panels) do RestorePanel(info.frame, key, info.offset) end
-    else return false end
-    return true
-  end
-end
 
 local function ApplyGeometry()
   if not frame then return end
@@ -1247,7 +725,7 @@ local function ApplyGeometry()
   frame:SetWidth(width)
   if offset ~= (frame.alignOffset or 0) then
     frame.alignOffset = offset
-    PlaceSavedPosition()
+    position.Place(frame)
   end
   frame:SetScale(db.scale or 1)
   UpdateTitleMarks()
@@ -1313,104 +791,7 @@ function X.Flash(soft)
   return true
 end
 
-do
-  local function LoadFinished(ok, loaded, ...)
-    if not ok or not Readable(loaded) then return false end
-    -- The two-result API can report loaded while the addon's load is
-    -- still in progress. A legacy one-result API has no separate flag.
-    if select("#", ...) == 0 then return loaded == true or loaded == 1 end
-    local finished = ...
-    return loaded == true and Readable(finished) and finished == true
-  end
-
-  function X.ThemeCandidate(name)
-    if name == "custom" and db then return { label = L["Custom theme"], bg = db.bgColor, border = { 0.35, 0.55, 0.8 } } end
-    if name ~= X.AUTO_THEME_ID then return X.ThemeDef(name) end
-    local resolved, selectedAddon
-    if db then
-      resolved = "midnight"
-      local isLoaded = _G.C_AddOns and _G.C_AddOns.IsAddOnLoaded
-      if type(isLoaded) ~= "function" then isLoaded = _G.IsAddOnLoaded end
-      if type(isLoaded) == "function" then
-        for _, entry in ipairs(X.AutoThemePriority()) do
-          if LoadFinished(pcall(isLoaded, entry[1])) then
-            resolved, selectedAddon = entry[2], entry[1]
-            break
-          end
-        end
-      end
-    end
-    return X.THEMES[resolved or "midnight"], selectedAddon
-  end
-
-  function X.ResolveAutoTheme()
-    local resolved, selectedAddon
-    if db and db.theme == X.AUTO_THEME_ID then
-      local candidate
-      candidate, selectedAddon = X.ThemeCandidate(X.AUTO_THEME_ID)
-      for id, definition in pairs(X.THEMES) do if definition == candidate then resolved = id; break end end
-    end
-    if X.autoThemeResolved == resolved and X.autoThemeAddon == selectedAddon then
-      if X.RefreshAutoThemePriority then X.RefreshAutoThemePriority() end
-      if themePreview then
-        ApplyAppearance()
-        if X.RefreshThemePreview then X.RefreshThemePreview() end
-      end
-      return false
-    end
-    X.autoThemeResolved, X.autoThemeAddon = resolved, selectedAddon
-    ApplyAppearance()
-    if X.RefreshConfig then X.RefreshConfig() end
-    if X.RefreshAutoThemePriority then X.RefreshAutoThemePriority() end
-    return true
-  end
-
-  function X.CancelThemePreview(owner)
-    if not themePreview or (owner and owner ~= themePreview) then return false end
-    themePreview = nil
-    ApplyAppearance()
-    return true
-  end
-
-  function X.BeginThemePreview()
-    X.CancelThemePreview()
-    if not db or not X.SecureWriteAllowed() or X.PlayerSuspended() then return end
-    themePreview = { db = db, generation = X.Preferences.Generation(), theme = db.theme,
-      priority = db.autoThemePriority, color = { db.bgColor[1], db.bgColor[2], db.bgColor[3] }, selected = db.theme }
-    return themePreview
-  end
-
-  function X.ThemePreviewState(owner)
-    owner = owner or themePreview
-    if not OwnsThemePreview(owner) then X.CancelThemePreview(owner); return end
-    local candidate, selectedAddon = X.ThemeCandidate(owner.selected)
-    if not candidate then X.CancelThemePreview(owner); return end
-    return { id = owner.selected, label = candidate.label, bg = candidate.bg, border = candidate.border, addon = selectedAddon }
-  end
-
-  function X.PreviewTheme(owner, name)
-    if not OwnsThemePreview(owner) or type(name) ~= "string" or not X.ThemeCandidate(name) then return false end
-    owner.selected = name
-    ApplyAppearance()
-    return true
-  end
-
-  function X.ApplyThemePreview(owner)
-    if not owner then return false end
-    local candidate = X.ThemePreviewState(owner)
-    if not candidate then return false end
-    local changes = { theme = candidate.id }
-    if candidate.id ~= X.AUTO_THEME_ID then changes.bgColor = { candidate.bg[1], candidate.bg[2], candidate.bg[3] } end
-    themePreview = nil
-    local ok = X.Preferences.Transaction(changes, "ui")
-    X.ResolveAutoTheme()
-    ApplyAppearance()
-    if X.RefreshConfig then X.RefreshConfig() end
-    return ok
-  end
-
-  X.OnDBLoaded(function() X.CancelThemePreview() end)
-end
+X.InitializeWindowTheme(ApplyAppearance)
 
 local function ApplyRowWheel()
   if not frame or not X.SecureWriteAllowed() then return end
@@ -1513,8 +894,8 @@ function X.ApplyRowLayout()
     row:ClearAllPoints()
     if grid then
       -- Portrait grid: the same secure row buttons become square portrait
-      -- buttons, wrapping after gridCols; name, tag and buff icons stay
-      -- hidden (the row tooltip still carries the details).
+      -- buttons, wrapping after gridCols. Cosmetic name/tag/icons stay
+      -- hidden; essential availability and selection badges remain visible.
       local col = (i - 1) % gridCols
       local idx = math_floor((i - 1) / gridCols)
       local inRow = math_min(gridCols, math_max(1, shownN - idx * gridCols))
@@ -1593,7 +974,7 @@ end
 
 local function ClearRow(row)
   row.entry, row.guid = nil, nil
-  if row.selection then SetShownIfChanged(row.selection, false) end
+  X.WindowRows.ClearMarkers(row)
   if row.bGuid ~= nil then ClearRowCast(row) end
   if row:IsShown() then row:Hide() end
 end
@@ -1611,27 +992,6 @@ local function InvalidateRows()
   end
   if nextBtn then nextBtn.bGuid, nextBtn.isClear = nil, false end
 end
-
--- row rendering: block-scoped helpers (main-chunk local budget).
-local RenderRow
-do
--- The name shown on a row (1.10.0): optionally with the realm, and
--- optionally shortened.
-local function DispName(e)
-  local nm = (db.showRealm and e.fullName) or e.name or ""
-  local trim = db.nameTrim or 0
-  if trim > 0 and Readable(nm) and type(nm) == "string" and #nm > trim then
-    local count = 0
-    -- Skip UTF-8 continuation bytes when looking for the first character
-    -- beyond the display limit. Keep the engine's original text if unreadable.
-    for offset in nm:gmatch("()[^\128-\191]") do
-      if count == trim then return nm:sub(1, offset - 1) .. "…" end
-      count = count + 1
-    end
-  end
-  return nm
-end
-
 -- Tag symbols (1.12.0): with tagSymbols on, a status tag also carries a
 -- symbol, so its meaning never rests on color alone.
 function X.InvalidateTags()
@@ -1639,195 +999,28 @@ function X.InvalidateTags()
   QueueRefresh()
 end
 
--- Label and symbol are keyed by the same status, not translated text.
--- Earlier entries win when more than one status applies.
-local ROW_TAGS = {
-  { "locked", "missing by your lock", "L" },
-  { "expired", "a buff just expired", "!" },
-  { "rezzed", "recently rezzed", "+" },
-  { "buffedYou", "buffed you recently", "b" },
-  { "queued", "up next", ">" },
-  { "handled", "being buffed", "~" },
-  { "mine", "your assignment", "#" },
-  { "theirs", "assigned elsewhere", "x" },
-  { "buddy", "buddy's watch", "&" },
-  { "pinned", "pinned", "^" },
-  { "weapon", "weapon enchant missing", "/" },
-  { "drinking", "drinking", "o" },
-  { "asked", "asked for a buff", "?" },
-  { "pet", "pet", "p" },
-}
-
--- Show-everyone rows (1.30.0) name the reason they are greyed instead of
--- a buff timer.
-local EVERYONE_TAGS = { offline = "Offline", dead = "Dead", far = "out of range" }
-
-local function RowTag(entry, symbols)
-  if entry.everyone then
-    local key = EVERYONE_TAGS[entry.everyone]
-    return key and L[key] or nil
-  end
-  for _, tag in ipairs(ROW_TAGS) do
-    if entry[tag[1]] then return symbols and (tag[3] .. " " .. L[tag[2]]) or L[tag[2]] end
-  end
-  local left = entry.remain1
-  if left then
-    return left >= 90 and string_format(L["~%dm left"], math_floor(left / 60))
-      or string_format(L["~%ds left"], math_floor(left))
-  end
-end
-
-local function SetNameOffset(row, y)
-  row.name:ClearAllPoints()
-  row.name:SetPoint("LEFT", row.portrait, "RIGHT", 6, y)
-  row.name:SetPoint("RIGHT", row, "RIGHT", -IconInset(), y)
-end
-
-local function RenderRowName(row, e)
-  if row.cGuid == e.guid and row.cUnit == e.unit then return end
-  if SetPortraitTexture then pcall(SetPortraitTexture, row.portrait, e.unit) end
-  row.name:SetText(DispName(e))
-  row.cGuid, row.cUnit = e.guid, e.unit
-  if db.classColors then row.name:SetTextColor(ClassColor(e.class))
-  else
-    local theme = X.EffectiveTheme and X.EffectiveTheme()
-    local c = theme and theme.text or { 0.92, 0.92, 0.92 }
-    row.name:SetTextColor(c[1], c[2], c[3])
-  end
-end
-
-local function RenderRowTag(row, entry)
-  local tag = db.showRowTags ~= false and RowTag(entry, db.tagSymbols) or nil
-  if Grid() then row.cTag = tag; row.tag:Hide(); return end
-  if row.cTag == tag then return end
-  row.cTag = tag
-  if tag then
-    row.tag:SetText(tag)
-    SetNameOffset(row, 5)
-    row.tag:Show()
-  else
-    row.tag:Hide()
-    SetNameOffset(row, 0)
-  end
-end
-
-local function RenderDurationBar(row, e)
-  -- Duration bar (1.8.0): the expiring buff's remaining time as a share
-  -- of 30 minutes; the color band shifts green -> yellow -> red.
-  local barKey
-  if not Grid() and db.durationBars and e.remain1 and e.remain1 < math_huge then
-    local frac = math_min(1, e.remain1 / 1800)
-    local band = e.remain1 < 300 and 1 or (e.remain1 < 900 and 2 or 3)
-    barKey = math_floor(frac * 40) .. ":" .. band
-    if row.cBar ~= barKey then
-      row.cBar = barKey
-      row.bar:SetWidth(math_max(2, (row:GetWidth() - 4) * frac))
-      if band == 1 then row.bar:SetVertexColor(1, 0.3, 0.3)
-      elseif band == 2 then row.bar:SetVertexColor(1, 0.85, 0.4)
-      else row.bar:SetVertexColor(0.4, 0.9, 0.4) end
-      row.bar:Show()
-    end
-  end
-  if not barKey then
-    -- Unconditional: InvalidateRows clears the cache without touching
-    -- the texture, so the hide can't ride on the cache alone.
-    row.cBar = nil
-    row.bar:Hide()
-  end
-end
-
-local function RenderRaidMarker(row, e)
-  -- Raid marker badge (1.8.0).
-  local mk = (db.raidMarkers and e.marker) or nil
-  if row.cMarker ~= mk then
-    row.cMarker = mk
-    if mk then
-      row.marker:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_" .. mk)
-      row.marker:Show()
-    else
-      row.marker:Hide()
-    end
-  end
-  if not mk then row.marker:Hide() end
-end
-
-local function RenderRowTint(row, e)
-  -- Row color mark (1.10.0): a colored strip on the row's left edge for
-  -- the first matching rule you switched on — yours, tanks, expiring
-  -- soon, your split partner's half.
-  local tint
-  local rc = db.rowColors
-  if rc then
-    if rc.mine and e.mine then tint = rc.mine
-    elseif rc.tank and e.role == 1 then tint = rc.tank
-    elseif rc.expiring and (e.expired or (e.remain1 and e.remain1 < 300)) then tint = rc.expiring
-    elseif rc.buddy and e.buddy then tint = rc.buddy end
-  end
-  if row.cTint ~= tint then
-    row.cTint = tint
-    if tint then
-      row.tint:SetVertexColor(tint[1], tint[2], tint[3])
-      row.tint:Show()
-    else
-      row.tint:Hide()
-    end
-  end
-  if not tint then row.tint:Hide() end
-end
-
-local function RenderRowIcons(row, m)
-  if Grid() or db.showRowIcons == false then
-    for j = 1, MAX_ICONS do row.icons[j]:Hide(); row.cMissing[j] = nil end
-    return
-  end
-  local cm, changed = row.cMissing, false
-  for j = 1, MAX_ICONS do
-    if cm[j] ~= m[j] then changed = true; break end
-  end
-  if changed then
-    for j = 1, MAX_ICONS do
-      local t, spell = row.icons[j], m[j]
-      if spell then
-        t:SetTexture(SpellIcon(spell))
-        t:SetAlpha(j == 1 and 1 or 0.5)
-        t:Show()
-      else
-        t:Hide()
-      end
-      cm[j] = spell
-    end
-  end
-end
-
-function RenderRow(row, e, cached)
-  row.entry, row.guid = e, e.guid
-  RenderRowName(row, e)
-  RenderRowTag(row, e)
-  RenderDurationBar(row, e)
-  RenderRaidMarker(row, e)
-  RenderRowTint(row, e)
-  if row.selection then SetShownIfChanged(row.selection, X.selectedGuid ~= nil and e.guid == X.selectedGuid) end
-  X.UIStyle.Apply(row, "row", (Minimal() or db.showRowBoxes == false) and { alpha = 0, border = false }
-    or { alpha = 0.97, border = true })
+-- Render visuals first; the secure cast decision and pool remain owned here.
+local function RenderRow(row, e, cached)
+  X.WindowRows.Paint(row, e)
   local m = e.missing
-  RenderRowIcons(row, m)
   if e.everyone then
     -- Show-everyone row (1.30.0): greyed and never castable -- the player
     -- is dead, offline or out of range, so there is nothing to bind.
-    row:SetAlpha(0.45)
+    row:SetAlpha(1)
+    X.WindowRows.PaintAvailability(row, e, e.everyone, 0.45)
     if row.bGuid ~= nil then ClearRowCast(row) end
   elseif cached and not X.RowTargetMatches(e) then
     -- A cached entry whose unit token was recycled is display-only.
-    row:SetAlpha(0.6)
+    row:SetAlpha(1)
+    X.WindowRows.PaintAvailability(row, e, "unknown", 0.6)
     if row.bGuid ~= nil then ClearRowCast(row) end
   else
     row:SetAlpha(1)
+    X.WindowRows.PaintAvailability(row, e, nil, 1)
     BindCached(row, e.unit, m[1], e.castGuid or e.guid)
   end
   if not row:IsShown() then row:Show() end
 end
-end -- row rendering
-
 -- Row color marks (1.10.0): named colors for the row edge strip.
 X.ROW_PALETTE = {
   gold = { 1, 0.8, 0.2 }, sky = { 0.4, 0.7, 1 }, red = { 1, 0.35, 0.35 },
@@ -1922,12 +1115,6 @@ local function EmptyStatusHint()
   return NoCastReason()
 end
 
--- Coverage-line parts (1.10.0): the line is assembled from parts, each
--- with its own switch in db.coverParts; absent means on.
-local function CoverOn(part)
-  local cp = db and db.coverParts
-  return not cp or cp[part] ~= false
-end
 
 -- Group-by-buff view (1.10.0): fold the people entries into one row
 -- per buff still needed. Each folded row stands for the buff itself:
@@ -2165,160 +1352,6 @@ function X.RevealSelection(entry)
   return ok
 end
 
--- coverage line: block-scoped helpers (main-chunk local budget).
-local RenderCoverage
-do
-local function AppendBuffCoverage(parts)
-  for _, b in ipairs(myBuffs) do
-    local t = not b.self and X.tally[b.key] or nil
-    if t and t.total > 0 then
-      local nm = b.key:lower():gsub("_", " ")
-      local seg = string_format("%s %d/%d", nm:sub(1, 1):upper() .. nm:sub(2),
-        t.total - t.miss, t.total)
-      -- A buff on a real cooldown is never counted as missing (you can't
-      -- cast it anyway), so its count can look complete while people
-      -- still need it -- flag the cooldown so the number isn't trusted
-      -- blindly.
-      local left = core.CooldownLeft(b.name)
-      if left > 5 then
-        seg = seg .. (left >= 60 and string_format(L[" (~%dm cd)"], math_floor(left / 60 + 0.5))
-                      or string_format(L[" (~%ds cd)"], math_floor(left + 0.5)))
-      end
-      parts[#parts + 1] = seg
-    end
-  end
-  local tb = X.tally.BLESSINGS
-  if tb and tb.total > 0 then
-    parts[#parts + 1] = string_format(L["Blessings %d/%d"], tb.total - tb.miss, tb.total)
-  end
-end
-
-local function CoverageRoster()
-  local nowC = GetTime()
-  -- Assignment counts keyed by short name: holders are recorded as
-  -- typed (often short), users are known by full name.
-  local held = {}
-  for _, who in pairs(X.assign) do
-    local wk = Ignore.Key(who:match("^[^%-]+") or who)
-    held[wk] = (held[wk] or 0) + 1
-  end
-  local duty = {}
-  local meF = Ignore.UnitNames("player")
-  if meF then
-    local mk = Ignore.Key(meF:match("^[^%-]+") or meF)
-    duty[#duty + 1] = (meF:match("^[^%-]+") or meF)
-      .. (held[mk] and (" (" .. held[mk] .. ")") or "")
-  end
-  local peerNames = {}
-  for k, p in pairs(X.peers) do
-    if nowC - p.t < 90 then peerNames[#peerNames + 1] = k end
-  end
-  table_sort(peerNames)
-  for _, k in ipairs(peerNames) do
-    local p = X.peers[k]
-    local short = (p.name:match("^[^%-]+") or p.name)
-    for cname, exp in pairs(X.cover) do
-      if exp > nowC and X.SameUser(p.name, cname) then
-        short = short .. " (" .. L["Away"] .. ")" break
-      end
-    end
-    local hk = Ignore.Key(p.name:match("^[^%-]+") or p.name)
-    if held[hk] then short = short .. " (" .. held[hk] .. ")" end
-    duty[#duty + 1] = short
-  end
-  if #duty > 1 then return "Radar: " .. table.concat(duty, ", ") end
-end
-
-local function ExpiringGroupBuffs()
-  local worstKey, worstSoon, worstTotal = nil, 0, 0
-  for key, soon in pairs(X.expiryTally) do
-    local t = X.tally[key]
-    if t and soon >= 3 and soon * 2 >= t.total and soon > worstSoon then
-      worstKey, worstSoon, worstTotal = key, soon, t.total
-    end
-  end
-  if worstKey then
-    local nm = worstKey == "BLESSINGS" and L["Blessings"] or worstKey
-    if worstKey ~= "BLESSINGS" then
-      for _, def in ipairs(myBuffs) do
-        if def.key == worstKey then nm = def.name break end
-      end
-    end
-    return string_format(L["%s <5m on %d/%d"], nm, worstSoon, worstTotal)
-  end
-end
-
-function RenderCoverage(entries, n)
-  if X.tallyUnits <= 1 and (X.tallyUnits == 0 or X.tallyUnknownUnits == 0) then
-    SetShownIfChanged(coverText, false)
-    return false
-  end
-  local parts = {}
-  if CoverOn("progress") then
-    parts[#parts + 1] = string_format(L["%d/%d fully buffed"], X.tallyUnits - X.tallyMissingUnits, X.tallyUnits)
-  end
-  if CoverOn("buffs") then AppendBuffCoverage(parts) end
-  -- Consumable strictness (1.30.0): outside strict contexts (raid, combat,
-  -- pull timer) the "context" mode leaves consumables off the coverage line;
-  -- the scan keeps tallying either way. /br strict changes this.
-  if db.consumables and X.ConsumStrictActive() then
-    for _, cd in ipairs(X.CONS_DEFS) do
-      local t = X.consTally[cd.key]
-      if t then
-        local text = t.total > 0 and string_format("%s %d/%d", L[cd.label], t.total - t.miss, t.total) or L[cd.label]
-        parts[#parts + 1] = text .. (t.unknown > 0 and (" · " .. string_format(L["%d unknown"], t.unknown)) or "")
-      end
-    end
-  end
-  -- Coverage uptime (1.6.0): the share of grouped scans this run that
-  -- found nobody missing anything. A scan-based score, reset when a
-  -- Mythic+ run starts and when the group ends.
-  if X.tallyUnknownUnits == 0 then
-    X.upTotal = X.upTotal + 1
-    if X.tallyMissingUnits == 0 then X.upFull = X.upFull + 1 end
-  end
-  if X.upTotal >= 10 and CoverOn("uptime") then
-    parts[#parts + 1] = string_format(L["Uptime %d%%"],
-      math_floor(100 * X.upFull / X.upTotal + 0.5))
-  end
-  if db.sync and CoverOn("roster") then parts[#parts + 1] = CoverageRoster() end
-  if CoverOn("expiry") then parts[#parts + 1] = ExpiringGroupBuffs() end
-  -- Weapon watch (1.7.0): when your own row isn't on the list to
-  -- carry the tag, the coverage line carries the reminder instead.
-  if db.weaponWatch and not db.liteMode and X.ConsumStrictActive() and X.WeaponEnchantMissing() then
-    local selfListed = false
-    for i = 1, n do
-      if entries[i].isSelf then selfListed = true break end
-    end
-    if not selfListed then
-      parts[#parts + 1] = L["Your weapon has no enchant"]
-    end
-  end
-  -- World-buff watch (1.8.0): your active world buffs, with time left.
-  if db.worldWatch and not db.liteMode and CoverOn("world") then
-    local wb = X.WorldBuffsText()
-    if wb then parts[#parts + 1] = wb end
-  end
-  -- Healer drinking (1.8.0): healers sitting down to drink between
-  -- pulls — the group waits for them, not the other way round.
-  if db.drinkWatch and not db.liteMode and CoverOn("drink") and (X.drinkHealers or 0) > 0 then
-    parts[#parts + 1] = X.drinkHealers == 1 and L["Healer drinking"]
-      or string_format(L["%d healers drinking"], X.drinkHealers)
-  end
-  -- Pull countdown (1.15.0): while a pull timer runs (Extras tracks it
-  -- in X.pull), the coverage line itself counts down -- the part of the
-  -- pull-timer feature 1.14.0 trimmed. The steady ticker rebuilds this
-  -- line after each completed scan while the list is live, and Extras refreshes again
-  -- the moment the timer ends, so the number never goes stale.
-  if X.pull and X.pull.endsAt then
-    local left = math_ceil(X.pull.endsAt - GetTime())
-    if left > 0 then parts[#parts + 1] = string_format(L["Pull in %ds"], left) end
-  end
-  SetTextIfChanged(coverText, table.concat(parts, "  ·  "))
-  SetShownIfChanged(coverText, #parts > 0)
-  return #parts > 0
-end
-end -- coverage line
 
 function X.RenderQueue(entries, n, sessionShow, wasAfterCombat)
   -- group-by-buff view folds the render list; everything above this
@@ -2343,7 +1376,7 @@ function X.RenderQueue(entries, n, sessionShow, wasAfterCombat)
   end
   SetShownIfChanged(emptyText, n == 0)
 
-  local coverShown = RenderCoverage(entries, n)
+  local coverShown = X.RenderWindowCoverage(coverText, entries, n)
   if Minimal() then coverShown = false; SetShownIfChanged(coverText, false) end
   local focusLine = not Minimal() and db.focusWatch and not db.liteMode and focusText and core.FocusLine()
   if focusText then

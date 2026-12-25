@@ -23,13 +23,19 @@ addons.
 | `Casting.lua` | Turn the snapshot into validated cast plans and secure-button bindings; it never casts through an ordinary Lua call. |
 | `Events.lua` | Coalesce game events into refreshes, schedule bounded presentation/readiness work, and publish refresh entry points. |
 | `Macro.lua`, `Coordination.lua` | Own keybind/macro helpers and opt-in group synchronization/plans, respectively. |
-| `Window.lua`, `Minimap.lua` | Own their frames and presentation caches. `Window.lua` owns the fixed secure row pool and viewport. |
+| `Window.lua` | Own the main frame, fixed secure row pool, cast bindings, viewport, and layout/interaction lifecycle. |
+| `WindowPosition.lua` | Own saved main-window anchors and remembered auxiliary panel positions; accept the main frame from its owner. |
+| `WindowTheme.lua` | Own saved/custom/automatic theme resolution and preview identity; the main window supplies its appearance-refresh callback. |
+| `WindowRows.lua` | Paint row content, tags, icons, tint and tooltip details; never bind or clear a cast. |
+| `WindowCoverage.lua` | Build the coverage line from the scan snapshot and update its existing label; no scanning or frame allocation. |
+| `Minimap.lua` | Own the minimap frame and presentation caches. |
 | `Config.lua`, `Assignments.lua`, `Wizard.lua`, `Workflow.lua` | Own the settings shell, assignment/coverage subpanels, setup flow and larger review/recovery dialogs. Panels use `X.CfgUI`; the shell does not absorb their feature logic. |
 | Other feature modules | Own focused capabilities such as preferences, status snapshots, readiness, profiles, diagnostics, supplies, recaps and slash commands. Add new work to its existing owner rather than enlarging a neighboring module by convenience. |
 
 The TOCs are authoritative for exact load order. In particular, locale packs and
 `Forever.lua` load before `Data.lua`; the private core is initialized before
-modules that capture its entry points; and `Config.lua` loads before
+modules that capture its entry points; the four window companions load after
+`UIStyle.lua` and before `Window.lua`; and `Config.lua` loads before
 `Assignments.lua`.
 
 ## Refresh, presentation and casting

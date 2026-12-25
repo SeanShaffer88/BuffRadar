@@ -40,6 +40,9 @@ local labelSections = {
   ["Save"]="profiles",["Load"]="profiles",["Delete"]="profiles",["Share BR2"]="share",["Import"]="share",
   ["Raid"]="presets",["Dungeon"]="presets",["Solo"]="presets",
 }
+-- Everyday settings only. Advanced keeps the exact same widgets and values.
+local simpleFields={"themeBtn","swatch","slider","scaleDrop","cfgScaleDrop","textSlider","motionCheck",
+  "lockCheck","compactCheck","titleCheck","minimapCheck","autoHideCheck","wizardBtn"}
 local information = {
   ["Drag either bottom corner to scale the window. Width: /br width <180-400>."]={"look","size"},
   ["Cast next buff works with a keyboard or controller and does not fire in combat."]={"alerts","keys"},
@@ -81,11 +84,13 @@ function Owner:UpdatePointer(state)
     if outline.settingsRow==row then outline:SetShown(not not enabled)end
   end
 end
-function Owner.UpdateSelection(_,state,requested,previous)
+function Owner.UpdateSelection(self,state,requested,previous)
   local valid,inferred
   for _,section in ipairs(state.sections)do
-    if section.id==state.selectedSection then valid=true end
-    if section.top<=state.offset+12 then inferred=section.id end
+    if not self.simpleMode or section.basicVisible then
+      if section.id==state.selectedSection then valid=true end
+      if section.top<=state.offset+12 then inferred=section.id end
+    end
   end
   if requested~=nil then state.selectedSection=requested
   elseif state.offset~=previous or not valid then state.selectedSection=inferred end
@@ -129,24 +134,33 @@ function Owner:Jump(page,id)
   local state=self.pages[page]
   if not state then return false end
   for _,section in ipairs(state.sections)do if section.id==id then
+    if self.simpleMode and not section.basicVisible then return false end
     if self.cfg.curTab~=page then self.options.select(page) end
     return self:SetOffset(page,section.top,id)
   end end
   return false
 end
-function Owner:Select(page)
-  if not Safe() then self.pending=true;return false end
+function Owner:ReconcilePage()
+  local page=self.cfg.curTab
   for key,state in pairs(self.pages)do
-    state.viewport:SetShown(key==page);state.slider:SetShown(key==page and state.height>state.viewportHeight)
-    for _,section in ipairs(state.sections)do section.button:SetShown(key==page and not X.GetDB().simpleMode)end
+    local active=key==page
+    -- A page is owned by its viewport AND its original content frame.
+    -- Repair both after a deferred selection or native scroll visibility change.
+    state.viewport:SetShown(active)
+    state.content:SetShown(active)
+    state.slider:SetShown(active and state.height>state.viewportHeight)
   end
-  self:Reflow()
-  return true
+end
+function Owner:Select()
+  if not Safe() then self.pending=true;return false end
+  return self:Reflow()
 end
 function Owner:FitCheck(row)
   local widget=row.widget
   if not Safe() then self.pending=true;return end
-  widget:SetHitRectInsets(-270,0,0,-math.max(0,(row.height or 40)-40))
+  -- Checkbox sits immediately before its label. Extend only through
+  -- that label, never through a neighbor's rebuff field or helper text.
+  widget:SetHitRectInsets(0,-math.max(0,(row.labelRight or 36)-36),0,-math.max(0,(row.labelHeight or 24)-24))
 end
 function Owner:Add(page,section,entry,options)
   options=options or {}
@@ -158,13 +172,19 @@ function Owner:Add(page,section,entry,options)
   local row={frame=frame,widget=widget,primary=options.primary or widget,widgets=options.widgets or {widget},
     entry=entry,page=page,section=section,kind=options.kind or entry.role,caption=options.caption}
   state.rows[#state.rows+1]=row
+  if row.kind~="text" then
+    -- Reuse native settings chrome; outlines convey grouping without
+    -- competing with the existing, brighter selected/focused border.
+    X.UIStyle.Register(frame,"row",{native=true,alpha=.97,border=true})
+  end
   for _,member in ipairs(row.widgets)do self.rows[member]=row end
   if options.kind~="cell" then
     widget:SetParent(frame)
     row.label=options.caption or widget.label or frame:CreateFontString(nil,"OVERLAY","GameFontNormal")
     row.label:SetJustifyH("LEFT");row.label:SetWordWrap(true)
   else row.primary:SetParent(frame) end
-  row.help=frame:CreateFontString(nil,"OVERLAY","GameFontDisableSmall")
+  row.help=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+  row.help:SetTextColor(.88,.88,.88)
   row.help:SetJustifyH("LEFT");row.help:SetWordWrap(true)
   if entry.role=="slider" then
     row.value=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
@@ -177,7 +197,7 @@ function Owner:Add(page,section,entry,options)
     row.rebuffLabel:SetTextColor(1,0.82,0)
     row.rebuffLabel:SetText(X.L["Rebuff (s)"])
   end
-  if entry.role=="check" then widget.FitLabel=function()self:FitCheck(row)end end
+  if row.kind=="check" or row.kind=="buff" then widget.FitLabel=function()self:FitCheck(row)end end
   return row
 end
 function Owner:AddText(page,section,font)
@@ -190,14 +210,25 @@ end
 function Owner:Reflow()
   if not Safe() then self.pending=true;return false end
   self.pending=nil
+  self:ReconcilePage()
+  local simple=X.GetDB().simpleMode==true
+  local modeChanged=self.simpleMode~=nil and self.simpleMode~=simple
+  self.simpleMode=simple
+  local function visible(row)
+    return row.primary:IsShown() and (not simple or (row.page=="look" and self.simpleWidgets[row.widget]))
+  end
   for key,state in pairs(self.pages)do
     local y=12
     for _,section in ipairs(state.sections)do
       section.top=y
+      local hasRows=false
+      for _,row in ipairs(state.rows)do if row.section==section.id and visible(row)then hasRows=true;break end end
+      section.basicVisible=hasRows
       section.heading:ClearAllPoints();section.heading:SetPoint("TOPLEFT",state.content,"TOPLEFT",12,-y)
-      section.heading:SetWidth(self.contentWidth-24);section.heading:Show();y=y+30
+      section.heading:SetWidth(self.contentWidth-24);section.heading:SetShown(not simple or hasRows)
+      if not simple or hasRows then y=y+30 end
       for _,row in ipairs(state.rows)do if row.section==section.id then
-        local shown=row.primary:IsShown()
+        local shown=visible(row)
         row.frame:SetShown(shown)
         if shown then
           row.top=y;row.frame:ClearAllPoints();row.frame:SetPoint("TOPLEFT",state.content,"TOPLEFT",0,-y)
@@ -209,11 +240,16 @@ function Owner:Reflow()
             row.label:ClearAllPoints();row.label:SetPoint("TOPLEFT",row.frame,"TOPLEFT",12,-8)
             body=Height(row.label,self.contentWidth-24)
           else
-            row.label:ClearAllPoints();row.label:SetPoint("TOPLEFT",row.frame,"TOPLEFT",12,-8)
+            local check=row.kind=="check" or row.kind=="buff"
+            local labelX=check and 48 or 12
+            local labelWidth=check and (row.kind=="buff" and 254 or self.contentWidth-60) or 216
+            row.label:ClearAllPoints();row.label:SetPoint("TOPLEFT",row.frame,"TOPLEFT",labelX,-8)
             if not row.caption and not row.widget.label then row.label:SetText(Text(row.entry.label))end
-            body=math.max(body,Height(row.label,250))
-            row.widget:ClearAllPoints();row.widget:SetPoint("TOPLEFT",row.frame,"TOPLEFT",282,-8)
-            if row.kind=="check" or row.kind=="buff" then
+            row.labelHeight=Height(row.label,labelWidth)
+            row.labelRight=labelX+labelWidth
+            body=math.max(body,row.labelHeight)
+            row.widget:ClearAllPoints();row.widget:SetPoint("TOPLEFT",row.frame,"TOPLEFT",check and 12 or 244,-8)
+            if check then
               row.widget:SetSize(24,24)
             elseif row.widget==self.cfg.swatch then row.widget:SetSize(20,20)
             elseif row.entry.role=="slider" then row.widget:SetWidth(218)
@@ -236,36 +272,45 @@ function Owner:Reflow()
               row.rebuffLabel:SetShown(row.rebuff:IsShown())
             end
             if row.value then
-              -- Native style: the value sits at the right end of the slider's
-              -- own line (the slider spans 282..500), not underneath it.
+              -- Value is next to its slider, inside the same setting card.
               row.value:SetText(Text(row.entry.value));row.value:ClearAllPoints()
-              row.value:SetPoint("TOPLEFT",row.frame,"TOPLEFT",508,-11);row.value:SetWidth(36)
+              row.value:SetPoint("TOPLEFT",row.frame,"TOPLEFT",470,-11);row.value:SetWidth(66)
               body=math.max(body,38)
             end
           end
           row.focusHeight=body+16
           -- Keep detailed prose on its existing tooltip; the list only repeats
           -- the commit instruction needed to operate an edit field.
-          local help=row.entry.role=="edit" and Text(row.widget.settingsHelp)==X.L["Press Enter to save."]
-            and X.L["Press Enter to save."] or ""
+          local help=simple and Text(row.widget.settingsHelp)
+            or (row.entry.role=="edit" and Text(row.widget.settingsHelp)==X.L["Press Enter to save."]
+              and X.L["Press Enter to save."] or "")
           row.help:SetText(help);row.help:SetShown(help~="")
           if help~=""then
-            row.help:ClearAllPoints();row.help:SetPoint("TOPLEFT",row.frame,"TOPLEFT",12,-body-14)
-            body=body+Height(row.help,self.contentWidth-24)+10
+            local helpX=(row.kind=="check" or row.kind=="buff") and 48 or 12
+            row.help:ClearAllPoints();row.help:SetPoint("TOPLEFT",row.frame,"TOPLEFT",helpX,-body-14)
+            row.helpHeight=Height(row.help,self.contentWidth-helpX-12)
+            body=body+row.helpHeight+10
           end
           row.height=math.max(40,body+16)
+          if row.height<=state.viewportHeight then row.focusHeight=row.height end
           row.frame:SetHeight(row.height)
-          if row.entry.role=="check"then self:FitCheck(row)end
+          if row.kind=="check" or row.kind=="buff" then self:FitCheck(row)end
           y=y+row.height+6
         end
       end end
-      y=y+14
+      if not simple or hasRows then y=y+14 end
     end
     state.height=math.min(20000,y)
     state.content:SetSize(self.contentWidth,state.height)
     state.viewportHeight=math.max(100,Number(state.viewport:GetHeight(),self.viewportHeight))
     state.slider:SetMinMaxValues(0,math.max(0,state.height-state.viewportHeight))
-    self:SetOffset(key,state.offset)
+    if self.cfg.curTab==key and state.viewport.UpdateScrollChildRect then
+      -- Native scroll bounds are computed from the child dimensions; refresh
+      -- after showing the page and before restoring a bounded offset.
+      local ok=pcall(state.viewport.UpdateScrollChildRect,state.viewport)
+      if not ok then self.pending=true end
+    end
+    self:SetOffset(key,(modeChanged and key==self.cfg.curTab) and 0 or state.offset)
     state.slider:SetShown(self.cfg.curTab==key and state.height>state.viewportHeight)
   end
   self:PositionNavigation()
@@ -278,7 +323,7 @@ function Owner:PositionNavigation()
     button:ClearAllPoints();button:SetPoint("TOPLEFT",self.cfg,"TOPLEFT",12,-y);button:SetSize(152,28)
     y=y+32
     for _,section in ipairs(self.pages[key].sections)do
-      local show=key==self.cfg.curTab and not X.GetDB().simpleMode
+      local show=key==self.cfg.curTab and (not self.simpleMode or section.basicVisible)
       section.button:SetShown(show)
       if show then
         section.button:ClearAllPoints();section.button:SetPoint("TOPLEFT",self.cfg,"TOPLEFT",26,-y)
@@ -291,7 +336,8 @@ end
 function S.Attach(cfg,options)
   if not Safe()then return nil,true end
   local self=setmetatable({cfg=cfg,options=options,pages={},rows={},sectionButtons={},keep={},
-    contentWidth=548,viewportHeight=564},Owner)
+    contentWidth=548,viewportHeight=564,simpleWidgets={}},Owner)
+  for _,name in ipairs(simpleFields)do if cfg[name]then self.simpleWidgets[cfg[name]]=true end end
   -- Probe the documented intrinsic interface before changing any existing page.
   -- A missing host capability leaves the original settings layout intact.
   local viewports={}
