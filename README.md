@@ -29,19 +29,23 @@ handoffs, shared assignments, safe casting before combat, blocked casting
 during combat and recovery afterward. Each buff must require one deliberate
 click, key or controller input; the addon must never cast automatically.
 
-**Opt-in 1.33.7 test build:** [Download the verified test artifact](https://github.com/SeanShaffer88/BuffRadar/actions/runs/51808515554/artifacts/17856918328)
-([build run](https://github.com/SeanShaffer88/BuffRadar/actions/runs/51808515554)).
-GitHub sign-in is required; the artifact expires January 24, 2027. This is a
-nonrelease candidate for volunteer testing only; the stable release remains
-1.33.6, and live party/raid behavior still needs field verification.
+**Opt-in 1.33.7 beta:** [Download the verified beta on CurseForge](https://www.curseforge.com/wow/addons/buffradar/files/10609585)
+(choose the download for this Beta file, not the stable release). No account is
+required for that download. The [GitHub Actions test artifact](https://github.com/SeanShaffer88/BuffRadar/actions/runs/51808515554/artifacts/17856918328)
+is a fallback; it requires GitHub sign-in and expires January 24, 2027.
+The stable release remains 1.33.6, and live party/raid behavior still needs
+field verification.
 
 1. Exit the game and back up your current BuffRadar addon folder and
    SavedVariables/settings before testing.
-2. Extract the outer GitHub artifact and verify the SHA-256 of the inner
-   `BuffRadar-1.33.7-Forever.zip` against `SHA256SUMS.txt`. Its exact digest is
+2. Download `BuffRadar-1.33.7-Forever.zip` from the beta file page. If using
+   the GitHub artifact, extract the outer ZIP first and use the inner
+   `BuffRadar-1.33.7-Forever.zip`. Both routes were verified to deliver the
+   same ZIP on December 26, 2026; its expected SHA-256 is
    `38fad74f9451c85fc17f650b8011cc11125cf299fdea64a1d0f506fdfcb32aea`.
-   Extract that inner ZIP into `_forever_/Interface/AddOns` after moving the
-   backed-up old BuffRadar folder out of AddOns; do not mix versions.
+   Verify the digest, then extract that ZIP into `_forever_/Interface/AddOns`
+   after moving the backed-up old BuffRadar folder out of AddOns; do not mix
+   versions.
 3. Confirm the addon version is 1.33.7. Everyone participating in a coordinated
    test should use this same test build. Exit the game and restore the backed-up
    addon and settings if you need to revert.
